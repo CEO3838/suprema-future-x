@@ -45,6 +45,7 @@ h1{font:700 26px Cinzel,serif;color:var(--cy);margin:4px 0 2px;letter-spacing:.0
 label{display:block;text-align:left;font-size:13px;color:var(--gl);margin:12px 0 4px}
 input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--gold);background:#0E1726;color:#fff;font:16px 'JetBrains Mono',monospace;letter-spacing:.06em}
 input:focus{outline:2px solid var(--cy);outline-offset:1px}
+.pwr{position:relative}.pwr input{padding-right:50px}.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;font-size:18px;cursor:pointer;opacity:.75}.eye:hover{opacity:1}
 .rule{font-size:12px;color:var(--mut);text-align:left;margin-top:4px}.rule.ok{color:var(--ok)}
 .btn{width:100%;margin-top:16px;padding:13px;border-radius:14px;border:0;background:linear-gradient(180deg,#F4DF8E,#D4AF37);color:#0A0A0A;font:800 16px Inter;cursor:pointer;min-height:46px}
 .btn:disabled{opacity:.45;cursor:default}
@@ -133,7 +134,7 @@ details.g a:hover,details.g button:hover{background:rgba(0,229,255,.08)}
     <section id="s-setup" hidden>
       <p><b>Primo accesso</b>: crea password e PIN.</p>
       <label for="np">Password (20 caratteri)</label>
-      <input id="np" type="password" maxlength="20" autocomplete="new-password">
+      <div class="pwr"><input id="np" type="password" maxlength="20" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="eye" data-t="np" aria-label="Mostra la password">👁</button></div>
       <div class="rule" id="r1">20 caratteri · lettere · numeri · almeno un simbolo</div>
       <label for="np2">Ripeti la password</label>
       <input id="np2" type="password" maxlength="20" autocomplete="new-password">
@@ -145,7 +146,8 @@ details.g a:hover,details.g button:hover{background:rgba(0,229,255,.08)}
     </section>
     <section id="s-pwd" hidden>
       <label for="pw">Password</label>
-      <input id="pw" type="password" maxlength="20" autocomplete="current-password">
+      <div class="pwr"><input id="pw" type="password" maxlength="20" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="eye" data-t="pw" aria-label="Mostra la password">👁</button></div>
+      <div class="rule" id="pwc">0/20</div>
       <button class="btn" id="bpw">Avanti</button>
     </section>
     <section id="s-pin" hidden>
@@ -286,8 +288,10 @@ $('r1').className='rule'+(PWD.test(p)?' ok':'');$('r1').textContent=PWD.test(p)?
 ['np','np2','npin','npin2'].forEach(function(i){$(i).addEventListener('input',chk)});
 ['npin','npin2','pin'].forEach(function(i){$(i).addEventListener('input',function(e){e.target.value=e.target.value.replace(/\D/g,'').slice(0,10)})});
 $('bset').onclick=function(){$('bset').disabled=true;say('Salvataggio…');api({action:'setup_credentials',password:$('np').value,pin:$('npin').value},function(r){if(r.status==='success'){['np','np2','npin','npin2'].forEach(function(i){$(i).value=''});say('Credenziali salvate. Ora accedi.','ok');show('s-pwd')}else{say(r.message,'err');chk()}})};
-$('bpw').onclick=function(){say('Verifica…');api({action:'verify_password',password:$('pw').value},function(r){$('pw').value='';if(r.status==='success'){chl=r.challengeToken;say('');show('s-pin');$('pin').focus()}else say(r.message,'err')})};
+$('bpw').onclick=function(){say('Verifica…');api({action:'verify_password',password:$('pw').value},function(r){$('pw').value='';$('pwc').textContent='0/20';if(r.status==='success'){chl=r.challengeToken;say('');show('s-pin');$('pin').focus()}else say(r.message,'err')})};
 $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('bpw').click()});
+$('pw').addEventListener('input',function(){var n=$('pw').value.length;$('pwc').textContent=n+'/20'+(n===20?' ✓':'');$('pwc').className='rule'+(n===20?' ok':'')});
+document.querySelectorAll('.eye').forEach(function(b){b.onclick=function(){var i=$(b.dataset.t);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁':'🙈'}});
 $('bpin').onclick=function(){say('Verifica…');api({action:'verify_pin',challengeToken:chl,pin:$('pin').value},function(r){$('pin').value='';if(r.status==='success'){ses=r.sessionToken;try{sessionStorage.setItem('xbox_ses',ses)}catch(e){}say('');entra(true)}else{say(r.message,'err');if(/scaduto/i.test(r.message||''))show('s-pwd')}})};
 $('pin').addEventListener('keydown',function(e){if(e.key==='Enter')$('bpin').click()});
 
@@ -355,7 +359,7 @@ var armato=false;$('cKill').onclick=function(){if(!armato){armato=true;cm('Il Ki
 setInterval(function(){var d=new Date();$('clock').textContent=d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+' · '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})},1000);
 
 /* avvio */
-if(ses){entra(false)}else{api({action:'setup_status'},function(r){if(r.status!=='success'){say(r.message||'Sistema non disponibile','err');return}if(r.configured){show('s-pwd');$('pw').focus()}else if(r.setupOpen)show('s-setup');else show('s-closed')})}
+if(ses){entra(false)}else{api({action:'setup_status'},function(r){if(r.status!=='success'){say(r.message||'Sistema non disponibile','err');return}if(r.setupOpen){show('s-setup')}else if(r.configured){show('s-pwd');$('pw').focus()}else show('s-closed')})}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
 })();
 </script>
