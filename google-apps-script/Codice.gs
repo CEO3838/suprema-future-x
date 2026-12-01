@@ -1,0 +1,1249 @@
+/**
+ * ============================================================================
+ * SUPREMA FUTURE X — DREAM DEFENSE SYSTEM (V33 · 30 novembre 2026)
+ * MOTORE CENTRALE GOOGLE APPS SCRIPT (Codice.gs)
+ * - Webhook Tally per TUTTI i moduli del sito (10 moduli)
+ * - Separazione: Conferenza · Prova 8 giorni · Corsi Academy · Gold Card · Promo SFX 365 · Newsletter · Feedback
+ * - Scrittura: BACKEND_CRM + REGISTRO_UNICO_SFX + schede singole
+ * - Notifiche: email CEO + Telegram + WhatsApp (CallMeBot)
+ * - Doppio registro: Google + Supabase, coda di riserva, controllo notturno, stand-by automatico di Google
+ * - Accesso X-BOX: primo accesso con password (20 caratteri) e PIN (10 cifre), poi verifica
+ * - Pagina di accesso X-BOX servita da questo script: URL_DEL_DEPLOY?page=xbox
+ * ============================================================================
+ */
+
+const IBAN_ = 'LT45 3250 0869 9299 1155 (Giuliano Caratelli · BIC REVOLT21)';
+
+const SFX_V32_CONFIG = {
+  VERSION: 'V33.2-2026-12-01',
+  DEPLOY_URL: 'https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec',
+
+  // Canali di notifica del CEO (tutti arrivano nella stessa casella Google)
+  EMAIL_PRESIDENZA: 'ceo@supremafuturex.com',
+  EMAIL_BACKUP_CEO: 'ceo@supremaofficial.com',
+  TELEGRAM_BOT_USERNAME: '@SupremaFutureX_NocBot',
+  TELEGRAM_CHAT_ID: '6534406542',
+  WHATSAPP_PRESIDENZIALE: '+393474429091',
+  CALLMEBOT_URL: 'https://api.callmebot.com/whatsapp.php',
+
+  // Accesso X-BOX (verifica solo lato server)
+  CHALLENGE_TTL_SEC: 300,      // 5 minuti tra password e PIN
+  SESSION_TTL_SEC: 28800,      // sessione di 8 ore
+  MAX_TENTATIVI: 5,            // dopo 5 errori blocco di 15 minuti
+  BLOCCO_SEC: 900,
+  SETUP_WINDOW_SEC: 900,       // il primo accesso resta aperto 15 minuti dopo ATTIVA_PRIMO_ACCESSO
+
+  IBAN_UFFICIALE: 'LT45 3250 0869 9299 1155 (Giuliano Caratelli · BIC REVOLT21)',
+
+  // Link SumUp (saldo e rata mensile)
+  SUMUP_LINKS: {
+    BASE: 'https://pay.sumup.com/r/s/Q85GFJU2',
+    GOLD: 'https://pay.sumup.com/r/s/QFPW3KFZ',
+    GOLD_RATA: 'https://pay.sumup.com/r/s/QTB7VY09',
+    PREMIUM: 'https://pay.sumup.com/r/s/QSIDFH6V',
+    PREMIUM_RATA: 'https://pay.sumup.com/r/s/QQPYMUC9',
+    ENTERPRISE: 'https://pay.sumup.com/r/s/QGIBEVMZ',
+    ENTERPRISE_RATA: 'https://pay.sumup.com/r/s/QCFPFS69'
+  },
+
+  // Mappa di tutti i moduli Tally del sito
+  TALLY_FORMS: {
+    CONFERENZA_CEO: {
+      id: 'xVM4AJ', url: 'https://tally.so/r/xVM4AJ',
+      categoria: 'CONFERENZA_GRATUITA', codicePercorso: 'CONFERENZA_CEO',
+      titoloUfficiale: 'Conferenza CEO Gratuita', sheetTarget: 'Conferenza CEO',
+      punti: 100, prezzo: 'ACCESSO GRATUITO (0,00 €)', pagamentoLink: 'NESSUN PAGAMENTO RICHIESTO',
+      calendario: true, badge: '🎙️ [CONFERENZA CEO]'
+    },
+    PROVA_8_GIORNI: {
+      id: 'rDPXQR', url: 'https://tally.so/r/rDPXQR',
+      categoria: 'PROVA_GRATUITA', codicePercorso: 'PROVA_8_GIORNI',
+      titoloUfficiale: 'Prova gratuita 8 giorni', sheetTarget: 'Prova Gratuita 8 Giorni',
+      punti: 0, prezzo: 'GRATUITA (0,00 €)', pagamentoLink: 'NESSUN PAGAMENTO RICHIESTO',
+      calendario: true, badge: '🧪 [PROVA GRATUITA 8 GIORNI]'
+    },
+    SUPREMA_BASE: {
+      id: 'WJzypN', url: 'https://tally.so/r/WJzypN',
+      categoria: 'CORSO_ACADEMY', codicePercorso: 'CORSO_SUPREMA_BASE',
+      titoloUfficiale: 'Suprema Base · 40 giorni', sheetTarget: 'Percorso Suprema BASE · 40 giorni',
+      punti: 0, prezzo: '99,00 €',
+      pagamentoLink: 'https://pay.sumup.com/r/s/Q85GFJU2 | IBAN: ' + IBAN_,
+      calendario: false, badge: '🎓 [ISCRIZIONE SUPREMA BASE]'
+    },
+    SUPREMA_GOLD: {
+      id: 'je658E', url: 'https://tally.so/r/je658E',
+      categoria: 'CORSO_ACADEMY', codicePercorso: 'CORSO_SUPREMA_GOLD',
+      titoloUfficiale: 'Suprema Academy — Corso Gold', sheetTarget: 'Suprema Gold',
+      punti: 500, prezzo: '249,00 € (o 3 rate da 83,33 €)',
+      pagamentoLink: 'Saldo https://pay.sumup.com/r/s/QFPW3KFZ | Rata https://pay.sumup.com/r/s/QTB7VY09 | IBAN: ' + IBAN_,
+      calendario: false, badge: '🎓 [ISCRIZIONE CORSO GOLD]'
+    },
+    SUPREMA_PREMIUM: {
+      id: 'xVMez9', url: 'https://tally.so/r/xVMez9',
+      categoria: 'CORSO_ACADEMY', codicePercorso: 'CORSO_SUPREMA_PREMIUM',
+      titoloUfficiale: 'Suprema Academy — Corso Premium', sheetTarget: 'Suprema premium',
+      punti: 1500, prezzo: '299,99 € (o 3 rate da 100 €)',
+      pagamentoLink: 'Saldo https://pay.sumup.com/r/s/QSIDFH6V | Rata https://pay.sumup.com/r/s/QQPYMUC9 | IBAN: ' + IBAN_,
+      calendario: false, badge: '🎓 [ISCRIZIONE CORSO PREMIUM]'
+    },
+    SUPREMA_ENTERPRISE: {
+      id: 'Ge92bQ', url: 'https://tally.so/r/Ge92bQ',
+      categoria: 'CORSO_ACADEMY', codicePercorso: 'CORSO_SUPREMA_ENTERPRISE',
+      titoloUfficiale: 'Suprema Academy — Corso Enterprise', sheetTarget: 'Suprema entreprise',
+      punti: 3000, prezzo: '349,00 € (o 3 rate da 116 €)',
+      pagamentoLink: 'Saldo https://pay.sumup.com/r/s/QGIBEVMZ | Rata https://pay.sumup.com/r/s/QCFPFS69 | IBAN: ' + IBAN_,
+      calendario: false, badge: '🎓 [ISCRIZIONE CORSO ENTERPRISE]'
+    },
+    SUPREMA_GOLDCARD: {
+      id: 'gbdRgM', url: 'https://tally.so/r/gbdRgM',
+      categoria: 'GOLD_CARD_FEDELTA', codicePercorso: 'ATTIVAZIONE_GOLD_CARD',
+      titoloUfficiale: 'Suprema Gold Card — Programma Fedeltà', sheetTarget: 'suoprema goldcard',
+      punti: 200, prezzo: 'ATTIVAZIONE GRATUITA', pagamentoLink: 'PROGRAMMA FEDELTÀ PUNTI',
+      calendario: false, badge: '💳 [RICHIESTA GOLD CARD]'
+    },
+    PROMO_SFX365: {
+      id: 'J1z7BY', url: 'https://tally.so/r/J1z7BY',
+      categoria: 'PROMO_ECOMMERCE', codicePercorso: 'PROMO_SFX_365',
+      titoloUfficiale: 'Promo SFX 365 · 25% Imperya', sheetTarget: 'Promo SFX 365 · Ottieni il 25%',
+      punti: 0, prezzo: 'ADESIONE GRATUITA', pagamentoLink: 'https://www.imperya.com/registratiOra/105455',
+      calendario: false, badge: '🛒 [PROMO SFX 365 · 25%]'
+    },
+    NEWSLETTER: {
+      id: 'yXJYE4', url: 'https://tally.so/r/yXJYE4',
+      categoria: 'NEWSLETTER', codicePercorso: 'NEWSLETTER',
+      titoloUfficiale: 'Newsletter Suprema Future X', sheetTarget: 'Newsletter Suprema Future X',
+      punti: 0, prezzo: '-', pagamentoLink: '-',
+      calendario: false, badge: '📰 [NUOVO ISCRITTO NEWSLETTER]'
+    },
+    FEEDBACK: {
+      id: '9N7Q21', url: 'https://tally.so/r/9N7Q21',
+      categoria: 'FEEDBACK', codicePercorso: 'FEEDBACK_PRESIDENZA',
+      titoloUfficiale: 'Scrivi alla Presidenza · Feedback', sheetTarget: 'Scrivi alla Presidenza · Feedback',
+      punti: 0, prezzo: '-', pagamentoLink: '-',
+      calendario: false, badge: '📩 [MESSAGGIO ALLA PRESIDENZA]'
+    }
+  },
+
+  SHEETS: {
+    BACKEND_CRM: 'BACKEND_CRM',
+    LEADS_UNIFICATO: 'REGISTRO_UNICO_SFX',
+    SOLO_CONFERENZE: 'REGISTRO_CONFERENZE_CEO',
+    SOLO_CORSI_ACADEMY: 'REGISTRO_CORSI_ACADEMY',
+    SOLO_PROVA: 'REGISTRO_PROVA_8_GIORNI',
+    SOLO_PROMO: 'REGISTRO_PROMO_SFX365',
+    SCHEDA_ACCREDITO: 'SCHEDA DI ACCREDITO & REGISTRAZIONE',
+    GOLDCARD_LEDGER: '_SFX_GOLDCARD',
+    LOGS: '_SFX_LOGS_EAL6',
+    SESSIONS: '_SFX_SESSIONS',
+    CONFIG: '_SFX_CONFIG',
+    VAULT: '_SFX_VAULT',
+    CODA_SUPABASE: '_CODA_SUPABASE',
+    CAPACITA: '_SFX_CAPACITA'
+  },
+
+  GOLDCARD_THRESHOLD_METAL: 800,
+
+  FLEET_AGENTS: [
+    { id: 'AG-01', codename: 'ALISON', role: 'Supervisor Concierge & Conversazioni preliminari', status: 'ONLINE' },
+    { id: 'AG-02', codename: 'AEGIS', role: 'Sicurezza perimetrale', status: 'ONLINE' },
+    { id: 'AG-03', codename: 'KRYPTON', role: 'Media Vault', status: 'ONLINE' },
+    { id: 'AG-04', codename: 'JUSTITIA', role: 'Presidio statuto e regolamento', status: 'ONLINE' },
+    { id: 'AG-05', codename: 'HERMES', role: 'Smistamento candidature e convocazioni Meet', status: 'ONLINE' },
+    { id: 'AG-06', codename: 'VANGUARD', role: 'Controllo anti-piramidale (nessun compenso da reclutamento)', status: 'ONLINE' },
+    { id: 'AG-07', codename: 'AURA', role: 'Radio Lounge', status: 'ONLINE' },
+    { id: 'AG-08', codename: 'VESTA', role: 'Archivio verbali di presidenza', status: 'ONLINE' },
+    { id: 'AG-09', codename: 'TALLY', role: 'Webhook Tally e normalizzazione righe', status: 'ONLINE' },
+    { id: 'AG-10', codename: 'PLUTUS', role: 'Registro punti Gold Card', status: 'ONLINE' },
+    { id: 'AG-11', codename: 'MERCURIUS', role: 'Logistica e Store', status: 'ONLINE' },
+    { id: 'AG-12', codename: 'CALLIOPE', role: 'Didattica e corsi', status: 'ONLINE' },
+    { id: 'AG-13', codename: 'CHRONOS', role: 'Orari Europe/Rome e trigger', status: 'ONLINE' },
+    { id: 'AG-14', codename: 'ATLAS', role: 'Telemetria', status: 'ONLINE' },
+    { id: 'AG-15', codename: 'ORION', role: 'Console X-BOX, audit e Kill Switch', status: 'ONLINE' }
+  ]
+};
+
+/* ============================================================================
+ * ROUTER GET
+ *  ?page=xbox                → pagina di accesso X-BOX
+ *  ?action=ping              → stato del sistema (nessun dato personale)
+ *  ?action=download_vault_asset&token=…
+ * ========================================================================== */
+function doGet(e) {
+  const params = (e && e.parameter) ? e.parameter : {};
+
+  if (params.page === 'xbox') {
+    return HtmlService.createHtmlOutputFromFile('XBox')
+      .setTitle('X-BOX · Suprema Future X')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
+  }
+
+  if (isKillSwitchActive_()) {
+    return jsonResponse_({ code: 503, status: 'SERVICE_UNAVAILABLE', message: 'KILL SWITCH ATTIVO' });
+  }
+
+  const action = params.action || 'ping';
+
+  if (action === 'download_vault_asset') {
+    const token = params.token || '';
+    const cachedSlot = CacheService.getScriptCache().get('VAULT_TOKEN_' + token);
+    if (!cachedSlot) return jsonResponse_({ status: 'error', message: 'Token scaduto o non valido (TTL 120 min).' });
+    return jsonResponse_({ status: 'success', slotNumber: cachedSlot, authorized: true, timestamp: new Date().toISOString() });
+  }
+
+  // La ricerca per email NON è più pubblica: si fa solo da X-BOX con sessione (action lookup_goldcard).
+  return jsonResponse_({
+    status: 'ONLINE',
+    version: SFX_V32_CONFIG.VERSION,
+    timezone: 'Europe/Rome (CET)',
+    tallyFormsLinked: Object.keys(SFX_V32_CONFIG.TALLY_FORMS).length,
+    timestamp: Utilities.formatDate(new Date(), 'Europe/Rome', "yyyy-MM-dd'T'HH:mm:ssXXX")
+  });
+}
+
+/* ============================================================================
+ * ROUTER POST (webhook Tally + chiamate dal portale e dalla X-BOX)
+ * ========================================================================== */
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (!e || !e.postData || !e.postData.contents) return jsonResponse_({ status: 'error', message: 'Payload assente' });
+    const body = JSON.parse(e.postData.contents);
+    return jsonResponse_(routeAction_(body));
+  } catch (err) {
+    writeAuditLog_('ERROR_GATEWAY', err.toString());
+    return jsonResponse_({ status: 'error', message: err.toString() });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Chiamata dalla pagina X-BOX (google.script.run). Restituisce un oggetto. */
+function apiCall(body) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    return routeAction_(body || {});
+  } catch (err) {
+    writeAuditLog_('ERROR_XBOX', err.toString());
+    return { status: 'error', message: err.message || String(err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function routeAction_(body) {
+  const action = body.action || '';
+  const libere = ['setup_status', 'setup_credentials', 'verify_password', 'verify_pin', 'trigger_kill_switch'];
+
+  if (isKillSwitchActive_() && libere.indexOf(action) === -1) {
+    return { code: 503, status: 'KILL_SWITCH_ACTIVE', message: 'Gateway bloccato da AG-15 ORION' };
+  }
+
+  // Webhook Tally (tutti i moduli)
+  if (body.eventType === 'FORM_RESPONSE' || (body.data && (body.data.fields || body.data.formId))) {
+    return handleTallyWebhook_(body);
+  }
+
+  switch (action) {
+    case 'submit_candidatura': return handleSubmitCandidatura_(body);
+    case 'submit_newsletter': return handleNewsletterOrFeedback_(body, 'NEWSLETTER');
+    case 'submit_feedback': return handleNewsletterOrFeedback_(body, 'FEEDBACK');
+
+    case 'setup_status': return handleSetupStatus_();
+    case 'setup_credentials': return handleSetupCredentials_(body);
+    case 'verify_password': return handleVerifyPassword_(body);
+    case 'verify_pin': return handleVerifyPin_(body);
+    case 'logout': return handleLogout_(body);
+
+    case 'get_dashboard': requireSession_(body.sessionToken); return handleGetDashboard_();
+    case 'get_crm_leads': requireSession_(body.sessionToken); return handleGetCrmLeads_(body.filterCategory || 'ALL');
+    case 'update_lead_status': requireSession_(body.sessionToken); return handleUpdateLeadStatus_(body);
+    case 'get_goldcard_registry': requireSession_(body.sessionToken); return handleGetGoldCardRegistry_();
+    case 'update_goldcard_points': requireSession_(body.sessionToken); return handleUpdateGoldCardPoints_(body);
+    case 'lookup_goldcard': requireSession_(body.sessionToken); return lookupGoldCardByEmail_(body.email);
+    case 'get_audit_logs': requireSession_(body.sessionToken); return handleGetAuditLogs_(body.limit || 50);
+    case 'trigger_kill_switch': requireSession_(body.sessionToken); return handleTriggerKillSwitch_(body.state);
+    case 'test_notifications': requireSession_(body.sessionToken); return handleTestNotifications_();
+
+    case 'get_vault_catalog': return handleGetVaultCatalog_(body.category || 'ALL');
+    case 'generate_vault_token': return handleGenerateVaultToken_(body);
+    case 'get_fleet_status':
+      return { status: 'success', agents: SFX_V32_CONFIG.FLEET_AGENTS };
+
+    default: return { status: 'error', message: 'Azione non riconosciuta: ' + action };
+  }
+}
+
+/* ============================================================================
+ * 1. CLASSIFICAZIONE DEI MODULI
+ * ========================================================================== */
+function classificaSchedaTallyOCandidatura_(formId, formNameOrProgramma) {
+  const idClean = String(formId || '').trim();
+  const n = String(formNameOrProgramma || '').toLowerCase().trim();
+  const F = SFX_V32_CONFIG.TALLY_FORMS;
+
+  const keys = Object.keys(F);
+  for (let i = 0; i < keys.length; i++) {
+    if (idClean && idClean === F[keys[i]].id) return F[keys[i]];
+  }
+
+  if (n.includes('prova')) return F.PROVA_8_GIORNI;
+  if (n.includes('promo') || n.includes('365') || n.includes('25%')) return F.PROMO_SFX365;
+  if (n.includes('newsletter')) return F.NEWSLETTER;
+  if (n.includes('feedback') || n.includes('presidenza')) return F.FEEDBACK;
+  if (n.includes('goldcard') || n.includes('gold card')) return F.SUPREMA_GOLDCARD;
+  if (n.includes('enterprise') || n.includes('entreprise')) return F.SUPREMA_ENTERPRISE;
+  if (n.includes('premium')) return F.SUPREMA_PREMIUM;
+  if (n.includes('base')) return F.SUPREMA_BASE;
+  if (n.includes('gold')) return F.SUPREMA_GOLD;
+  return F.CONFERENZA_CEO;
+}
+
+/* ============================================================================
+ * 2. CANDIDATURA DAL PORTALE (submit_candidatura)
+ * ========================================================================== */
+function handleSubmitCandidatura_(body) {
+  const nominativo = ((String(body.nome || '').trim()) + ' ' + (String(body.cognome || '').trim())).trim() || 'Candidato SFX';
+  const programmaScelto = String(body.programma || 'Conferenza CEO').trim();
+  const meta = classificaSchedaTallyOCandidatura_(body.formId || '', programmaScelto);
+
+  const record = upsertLeadAndPoints_({
+    formId: meta.id, origineScheda: 'PORTALE_WEB (' + meta.titoloUfficiale + ')',
+    categoriaDistinta: meta.categoria, codicePercorso: meta.codicePercorso,
+    titoloUfficiale: meta.titoloUfficiale, sheetTarget: meta.sheetTarget,
+    nome: nominativo,
+    email: String(body.email || '').toLowerCase().trim() || ('lead-' + new Date().getTime() + '@supremafuturex.com'),
+    whatsapp: String(body.whatsapp || body.telefono || '-').trim(),
+    azienda: String(body.azienda || '-').trim(), citta: String(body.citta || '-').trim(),
+    fasciaMeet: String(body.fasciaMeet || '10:00-13:00').trim(), note: String(body.note || '').trim(),
+    punti: meta.punti, importo: meta.prezzo, pagamentoLink: meta.pagamentoLink, badge: meta.badge
+  });
+
+  const meetInfo = meta.calendario ? creaAppuntamentoCalendar_(record.nome, record.email, meta.titoloUfficiale, record.fasciaMeet, record.protocollo) : '-';
+  dispatchNotifichePresidenza_(record, meetInfo);
+  writeAuditLog_('SUBMIT_CANDIDATURA', record.categoriaDistinta + ' | ' + record.protocollo);
+
+  return { status: 'success', categoria: record.categoriaDistinta, protocollo: record.protocollo, idCode: record.idCode, puntiTotali: record.puntiTotali, pagamentoLink: record.pagamentoLink, meetTime: meetInfo };
+}
+
+/* ============================================================================
+ * 3. WEBHOOK TALLY (tutti i moduli)
+ * ========================================================================== */
+function handleTallyWebhook_(payload) {
+  const formData = payload.data || {};
+  const formId = String(formData.formId || payload.formId || '').trim();
+  const formName = String(formData.formName || payload.formName || 'Modulo Tally SFX').trim();
+  const fields = formData.fields || [];
+
+  let nome = '', email = '', whatsapp = '', citta = '', azienda = '', fasciaMeet = '10:00-13:00', corsoScelto = '', giornoScelto = '', oraScelta = '';
+  const noteExtra = [];
+
+  fields.forEach(function (f) {
+    const label = String(f.label || '').toLowerCase();
+    let val = f.value;
+    if (Array.isArray(val) && Array.isArray(f.options)) {
+      val = val.map(function (optId) { const m = f.options.find(function (o) { return o.id === optId; }); return m ? m.text : optId; }).join(', ');
+    } else if (Array.isArray(val)) {
+      val = val.join(', ');
+    } else if (typeof val === 'boolean') {
+      val = val ? 'Sì' : 'No';
+    }
+    if (val === null || val === undefined) val = '';
+    val = String(val).trim();
+    if (!val) return;
+
+    const isBool = (val === 'Sì' || val === 'No');
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+    const isPhone = !isBool && (val.replace(/\D/g, '').length >= 6);
+    if (isEmail && (f.type === 'INPUT_EMAIL' || /mail/.test(label) || !email)) email = val.toLowerCase();
+    else if (!isBool && (label.includes('nome') || label.includes('cognome') || label.includes('nominativo')) && !label.includes('aziend')) nome = nome ? (nome + ' ' + val) : val;
+    else if (isPhone && (f.type === 'INPUT_PHONE_NUMBER' || /\b(telefono|cellulare|cell|whatsapp|numero)\b/.test(label))) whatsapp = val;
+    else if (label.includes('citt') || label.includes('paese') || label.includes('provincia')) citta = val;
+    else if (label.includes('aziend') || label.includes('attività') || label.includes('professione')) azienda = val;
+    else if (!isBool && (label.includes('lunedì') || label.includes('lunedi') || label.includes('giorno') || /\bdata\b/.test(label))) { giornoScelto = val; noteExtra.push(f.label + ': ' + val); }
+    else if (!isBool && (label.includes('fascia') || label.includes('orario') || label.includes('meet'))) { oraScelta = val; noteExtra.push(f.label + ': ' + val); }
+    else if (label.includes('corso') || label.includes('percorso') || label.includes('programma')) { corsoScelto = val; noteExtra.push(f.label + ': ' + val); }
+    else noteExtra.push(f.label + ': ' + val);
+  });
+
+  if (giornoScelto || oraScelta) fasciaMeet = [giornoScelto, oraScelta].filter(String).join(' · ');
+
+  // L'ID del modulo vince sempre; il nome serve solo se l'ID non è in elenco
+  const meta = classificaSchedaTallyOCandidatura_(formId, formName + ' ' + corsoScelto);
+
+  // Newsletter e Feedback: una riga semplice e una notifica breve
+  if (meta.categoria === 'NEWSLETTER' || meta.categoria === 'FEEDBACK') {
+    return handleNewsletterOrFeedback_({ nome: nome, email: email, messaggio: noteExtra.join(' | ') || formName, whatsapp: whatsapp }, meta.categoria);
+  }
+
+  const record = upsertLeadAndPoints_({
+    formId: formId || meta.id, origineScheda: formName,
+    categoriaDistinta: meta.categoria, codicePercorso: meta.codicePercorso,
+    titoloUfficiale: meta.titoloUfficiale, sheetTarget: meta.sheetTarget,
+    nome: nome || 'Iscritto Tally SFX',
+    email: email || ('lead-' + new Date().getTime() + '@supremafuturex.com'),
+    whatsapp: whatsapp || '-', azienda: azienda || '-', citta: citta || '-',
+    fasciaMeet: fasciaMeet, note: noteExtra.join(' | '),
+    punti: meta.punti, importo: meta.prezzo, pagamentoLink: meta.pagamentoLink, badge: meta.badge
+  });
+
+  const meetInfo = meta.calendario ? creaAppuntamentoCalendar_(record.nome, record.email, meta.titoloUfficiale, fasciaMeet, record.protocollo) : '-';
+  dispatchNotifichePresidenza_(record, meetInfo);
+  writeAuditLog_('WEBHOOK_TALLY_AG09', record.categoriaDistinta + ' | ' + formName + ' (' + record.formId + ') | ' + record.protocollo);
+
+  return { status: 'success', categoria: record.categoriaDistinta, percorso: record.titoloUfficiale, protocollo: record.protocollo, idCode: record.idCode, puntiTotali: record.puntiTotali };
+}
+
+/* ============================================================================
+ * 4. SCRITTURA NEL CRM
+ * ========================================================================== */
+function upsertLeadAndPoints_(item) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const now = Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM-dd HH:mm:ss');
+  const hashSha256 = computeSha256_(item.email + '|' + item.nome + '|' + item.codicePercorso + '|' + now);
+
+  // Google in stand-by: si scrive solo su Supabase
+  if (modalitaSoloSupabase_()) return upsertSoloSupabase_(item, hashSha256);
+
+  // 1) Profilo unico per email
+  const sheetUnico = ensureCrmSheetColumns_(ss, SFX_V32_CONFIG.SHEETS.LEADS_UNIFICATO);
+  const data = sheetUnico.getDataRange().getValues();
+  let foundRow = -1;
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][2]).toLowerCase().trim() === item.email) { foundRow = i + 1; break; }
+  }
+
+  let protocollo = '', idCode = '', puntiTotali = item.punti, programmiUniti = item.titoloUfficiale, categorieUnite = item.categoriaDistinta;
+
+  if (foundRow === -1) {
+    const prog = String(1000 + data.length).slice(-4);
+    protocollo = 'SFX-' + prog + '-2026';
+    idCode = 'NK_2026-' + prog;
+    sheetUnico.appendRow([protocollo, idCode, item.email, item.nome, telTxt_(item.whatsapp), item.azienda, item.citta, item.categoriaDistinta, item.titoloUfficiale, item.fasciaMeet, puntiTotali, 'IN_LAVORAZIONE', item.importo, hashSha256, now, now, item.note]);
+  } else {
+    const r = sheetUnico.getRange(foundRow, 1, 1, 17).getValues()[0];
+    protocollo = r[0]; idCode = r[1];
+    puntiTotali = (Number(r[10]) || 0) + item.punti;
+    categorieUnite = String(r[7] || '');
+    if (!categorieUnite.includes(item.categoriaDistinta)) categorieUnite = categorieUnite ? (categorieUnite + ' + ' + item.categoriaDistinta) : item.categoriaDistinta;
+    programmiUniti = String(r[8] || '');
+    if (!programmiUniti.includes(item.titoloUfficiale)) programmiUniti = programmiUniti ? (programmiUniti + ' + ' + item.titoloUfficiale) : item.titoloUfficiale;
+    sheetUnico.getRange(foundRow, 4).setValue(item.nome || r[3]);
+    sheetUnico.getRange(foundRow, 5).setValue(item.whatsapp !== '-' ? telTxt_(item.whatsapp) : r[4]);
+    sheetUnico.getRange(foundRow, 7).setValue(item.citta !== '-' ? item.citta : r[6]);
+    sheetUnico.getRange(foundRow, 8).setValue(categorieUnite);
+    sheetUnico.getRange(foundRow, 9).setValue(programmiUniti);
+    sheetUnico.getRange(foundRow, 11).setValue(puntiTotali);
+    sheetUnico.getRange(foundRow, 13).setValue(item.importo);
+    sheetUnico.getRange(foundRow, 14).setValue(hashSha256);
+    sheetUnico.getRange(foundRow, 16).setValue(now);
+    sheetUnico.getRange(foundRow, 17).setValue((r[16] ? r[16] + ' || ' : '') + item.note);
+  }
+
+  // 2) Cronologia completa
+  ensureCrmSheetColumns_(ss, SFX_V32_CONFIG.SHEETS.BACKEND_CRM).appendRow([
+    protocollo, idCode, item.email, item.nome, telTxt_(item.whatsapp), item.azienda, item.citta,
+    item.categoriaDistinta, item.titoloUfficiale, item.fasciaMeet, puntiTotali, 'IN_LAVORAZIONE',
+    item.importo, hashSha256, now, now, '[SCHEDA: ' + item.origineScheda + ' | ID: ' + item.formId + '] ' + item.note
+  ]);
+
+  // 3) Registri separati per tipo
+  const registro = {
+    CONFERENZA_GRATUITA: [SFX_V32_CONFIG.SHEETS.SOLO_CONFERENZE, 'CONVOCATO_CONFERENZA'],
+    PROVA_GRATUITA: [SFX_V32_CONFIG.SHEETS.SOLO_PROVA, 'DA_CONFERMARE_LUNEDI'],
+    CORSO_ACADEMY: [SFX_V32_CONFIG.SHEETS.SOLO_CORSI_ACADEMY, 'ATTESA_VERIFICA_PAGAMENTO'],
+    PROMO_ECOMMERCE: [SFX_V32_CONFIG.SHEETS.SOLO_PROMO, 'LINK_IMPERYA_INVIATO']
+  }[item.categoriaDistinta];
+  if (registro) {
+    ensureCrmSheetColumns_(ss, registro[0]).appendRow([
+      protocollo, idCode, item.email, item.nome, telTxt_(item.whatsapp), item.azienda, item.citta,
+      item.categoriaDistinta, item.titoloUfficiale, item.fasciaMeet, puntiTotali, registro[1],
+      item.importo, hashSha256, now, now, (item.pagamentoLink && item.pagamentoLink !== '-' ? 'Pagamento: ' + item.pagamentoLink + ' | ' : '') + item.note
+    ]);
+  }
+
+  // 4) Schede già esistenti nel foglio
+  syncSchedeGiaInEssere_(ss, {
+    now: now, protocollo: protocollo, idCode: idCode, nome: item.nome, email: item.email, whatsapp: telTxt_(item.whatsapp),
+    citta: item.citta, categoriaDistinta: item.categoriaDistinta, titoloUfficiale: item.titoloUfficiale,
+    sheetTarget: item.sheetTarget, fasciaMeet: item.fasciaMeet, puntiTotali: puntiTotali, importo: item.importo,
+    hashSha256: hashSha256, note: item.note
+  });
+
+  // 5) Registro Gold Card
+  if (puntiTotali > 0) syncGoldCardLedger_(protocollo, idCode, item.email, item.nome, puntiTotali, item.titoloUfficiale);
+
+  // 6) Copia su Supabase (se configurato; se non risponde, Google continua normalmente)
+  copiaSuSupabase_({
+    email: item.email, protocollo: protocollo, id_code: idCode, nome: item.nome, whatsapp: item.whatsapp,
+    citta: item.citta, azienda: item.azienda, categorie: categorieUnite, percorsi: programmiUniti,
+    punti_totali: puntiTotali, aggiornato_il: new Date().toISOString()
+  }, {
+    protocollo: protocollo, email: item.email, nome: item.nome, whatsapp: item.whatsapp, citta: item.citta,
+    categoria: item.categoriaDistinta, percorso: item.titoloUfficiale, form_id: item.formId,
+    fascia: item.fasciaMeet, importo: String(item.importo), punti_aggiunti: item.punti, note: item.note,
+    chiave: hashSha256
+  }, puntiTotali > 0 ? {
+    card_id: protocollo, email: item.email, titolare: item.nome, punti: puntiTotali,
+    stato: puntiTotali >= SFX_V32_CONFIG.GOLDCARD_THRESHOLD_METAL ? 'SBLOCCATA_METALLO' : 'ATTIVA_DIGITALE',
+    aggiornato_il: new Date().toISOString()
+  } : null);
+
+  return {
+    formId: item.formId, origineScheda: item.origineScheda, categoriaDistinta: item.categoriaDistinta,
+    codicePercorso: item.codicePercorso, titoloUfficiale: item.titoloUfficiale, badge: item.badge,
+    protocollo: protocollo, idCode: idCode, email: item.email, nome: item.nome, whatsapp: item.whatsapp,
+    citta: item.citta, programma: programmiUniti, fasciaMeet: item.fasciaMeet,
+    puntiAggiunti: item.punti, puntiTotali: puntiTotali, importo: item.importo,
+    pagamentoLink: item.pagamentoLink, hashSha256: hashSha256,
+    metalUnlocked: puntiTotali >= SFX_V32_CONFIG.GOLDCARD_THRESHOLD_METAL
+  };
+}
+
+function ensureCrmSheetColumns_(ss, sheetName) {
+  let sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+    sheet.appendRow(['PROTOCOLLO_SFX', 'ID_CODE_NK', 'EMAIL', 'NOMINATIVO', 'WHATSAPP', 'AZIENDA', 'CITTA', 'CATEGORIA_DISTINTA', 'PERCORSO_SPECIFICO', 'FASCIA_MEET', 'PUNTI_GOLD_CARD', 'STATO_DOSSIER', 'IMPORTO_O_CONTRIBUTO', 'HASH_SHA256', 'DATA_REGISTRAZIONE', 'ULTIMO_AGGIORNAMENTO', 'NOTE_E_DETTAGLI']);
+    sheet.getRange(1, 1, 1, 17).setFontWeight('bold').setBackground('#0B192C').setFontColor('#D4AF37');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function syncSchedeGiaInEssere_(ss, o) {
+  try {
+    if (o.sheetTarget) {
+      const t = ss.getSheetByName(o.sheetTarget);
+      if (t) t.appendRow([o.now, o.protocollo, o.idCode, o.categoriaDistinta, o.titoloUfficiale, o.nome, o.email, o.whatsapp, o.citta, o.puntiTotali, o.importo, 'IN_LAVORAZIONE', o.note]);
+    }
+    const acc = ss.getSheetByName(SFX_V32_CONFIG.SHEETS.SCHEDA_ACCREDITO);
+    if (acc) acc.appendRow([o.now, o.protocollo, o.categoriaDistinta, o.nome, o.email, o.whatsapp, o.citta, o.titoloUfficiale, o.fasciaMeet, o.puntiTotali, o.hashSha256]);
+  } catch (err) {
+    writeAuditLog_('WARN_SYNC_EXISTING_SHEETS', err.toString());
+  }
+}
+
+function syncGoldCardLedger_(cardId, idCode, email, nome, puntiTotali, reason) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let gc = ss.getSheetByName(SFX_V32_CONFIG.SHEETS.GOLDCARD_LEDGER);
+  if (!gc) {
+    gc = ss.insertSheet(SFX_V32_CONFIG.SHEETS.GOLDCARD_LEDGER);
+    gc.appendRow(['CARD_ID', 'ID_CODE_NK', 'EMAIL', 'TITOLARE', 'PUNTI_ATTUALI', 'STATO_LASTRA_METALLO_800PT', 'ULTIMA_CAUSALE', 'AGGIORNATO_IL']);
+    gc.getRange(1, 1, 1, 8).setFontWeight('bold').setBackground('#0B192C').setFontColor('#00F0FF');
+  }
+  const vals = gc.getDataRange().getValues();
+  const stato = puntiTotali >= SFX_V32_CONFIG.GOLDCARD_THRESHOLD_METAL ? 'SBLOCCATA_METALLO' : 'ATTIVA_DIGITALE';
+  const now = Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM-dd HH:mm:ss');
+  for (let i = 1; i < vals.length; i++) {
+    if (String(vals[i][0]) === cardId || String(vals[i][2]).toLowerCase() === email) {
+      gc.getRange(i + 1, 5, 1, 4).setValues([[puntiTotali, stato, reason, now]]);
+      return;
+    }
+  }
+  gc.appendRow([cardId, idCode, email, nome, puntiTotali, stato, reason, now]);
+}
+
+/* ============================================================================
+ * 5. ACCESSO X-BOX: PRIMO ACCESSO + PASSWORD + PIN
+ *  - Password: esattamente 20 caratteri, con lettere, numeri e caratteri speciali
+ *  - PIN: esattamente 10 cifre
+ *  - Salvati solo come impronta (SHA-256 con sale), mai in chiaro
+ * ========================================================================== */
+const PWD_RULE_ = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{20}$/;
+const PIN_RULE_ = /^\d{10}$/;
+
+/**
+ * DA ESEGUIRE UNA VOLTA DALL'EDITOR (menu in alto → ATTIVA_PRIMO_ACCESSO → Esegui).
+ * Apre per 15 minuti la schermata "Crea password e PIN" nella pagina X-BOX.
+ * Serve anche per CAMBIARE password e PIN in futuro.
+ */
+function ATTIVA_PRIMO_ACCESSO() {
+  CacheService.getScriptCache().put('SETUP_WINDOW', 'OPEN', SFX_V32_CONFIG.SETUP_WINDOW_SEC);
+  writeAuditLog_('SETUP_WINDOW_OPEN', 'Primo accesso aperto per 15 minuti dall\'editor');
+  Logger.log('Primo accesso aperto per 15 minuti. Apri: ' + SFX_V32_CONFIG.DEPLOY_URL + '?page=xbox');
+}
+
+function handleSetupStatus_() {
+  const p = PropertiesService.getScriptProperties();
+  const configured = !!(p.getProperty('PASSWORD_HASH') && p.getProperty('PIN_HASH') && p.getProperty('AUTH_SALT'));
+  const windowOpen = CacheService.getScriptCache().get('SETUP_WINDOW') === 'OPEN';
+  return { status: 'success', configured: configured, setupOpen: windowOpen };
+}
+
+function handleSetupCredentials_(body) {
+  const cache = CacheService.getScriptCache();
+  if (cache.get('SETUP_WINDOW') !== 'OPEN') {
+    writeAuditLog_('SETUP_REFUSED', 'Tentativo di impostare le credenziali a finestra chiusa');
+    return { status: 'error', message: 'Primo accesso non attivo. Esegui ATTIVA_PRIMO_ACCESSO dall\'editor dello script.' };
+  }
+  const pwd = String(body.password || '');
+  const pin = String(body.pin || '');
+  if (!PWD_RULE_.test(pwd)) return { status: 'error', message: 'La password deve avere esattamente 20 caratteri, con lettere, numeri e almeno un carattere speciale.' };
+  if (!PIN_RULE_.test(pin)) return { status: 'error', message: 'Il PIN deve avere esattamente 10 cifre.' };
+
+  const salt = Utilities.getUuid();
+  const p = PropertiesService.getScriptProperties();
+  p.setProperty('AUTH_SALT', salt);
+  p.setProperty('PASSWORD_HASH', computeSha256_(salt + '|pwd|' + pwd));
+  p.setProperty('PIN_HASH', computeSha256_(salt + '|pin|' + pin));
+  cache.remove('SETUP_WINDOW');
+  writeAuditLog_('SETUP_OK', 'Password e PIN impostati');
+  sendTelegramMessage_('🔐 <b>X-BOX</b>: password e PIN impostati. Se non sei stato tu, esegui subito il Kill Switch.');
+  return { status: 'success', message: 'Credenziali salvate. Ora accedi con password e PIN.' };
+}
+
+function tentativiBloccati_() {
+  return CacheService.getScriptCache().get('AUTH_LOCK') === '1';
+}
+function registraErrore_(fase) {
+  const cache = CacheService.getScriptCache();
+  const n = (Number(cache.get('AUTH_FAILS')) || 0) + 1;
+  cache.put('AUTH_FAILS', String(n), SFX_V32_CONFIG.BLOCCO_SEC);
+  writeAuditLog_('AUTH_FAIL_' + fase, 'Tentativo errato n. ' + n);
+  if (n >= SFX_V32_CONFIG.MAX_TENTATIVI) {
+    cache.put('AUTH_LOCK', '1', SFX_V32_CONFIG.BLOCCO_SEC);
+    cache.remove('AUTH_FAILS');
+    sendTelegramMessage_('🚨 <b>X-BOX</b>: ' + n + ' tentativi di accesso errati. Accesso bloccato per 15 minuti.');
+  }
+}
+
+function handleVerifyPassword_(body) {
+  if (tentativiBloccati_()) return { status: 'error', message: 'Troppi tentativi. Riprova tra 15 minuti.' };
+  const p = PropertiesService.getScriptProperties();
+  const salt = p.getProperty('AUTH_SALT');
+  const pwd = String(body.password || '');
+  if (!salt || !p.getProperty('PASSWORD_HASH')) return { status: 'error', message: 'Credenziali non ancora impostate.' };
+  if (!PWD_RULE_.test(pwd) || computeSha256_(salt + '|pwd|' + pwd) !== p.getProperty('PASSWORD_HASH')) {
+    registraErrore_('PASSWORD');
+    return { status: 'error', message: 'Password non valida.' };
+  }
+  const challengeToken = 'CHL-' + Utilities.getUuid();
+  CacheService.getScriptCache().put('CHL_' + challengeToken, 'VALID', SFX_V32_CONFIG.CHALLENGE_TTL_SEC);
+  writeAuditLog_('AUTH_OK_STEP1', 'Password corretta, in attesa del PIN');
+  return { status: 'success', challengeToken: challengeToken, ttl: SFX_V32_CONFIG.CHALLENGE_TTL_SEC };
+}
+
+function handleVerifyPin_(body) {
+  if (tentativiBloccati_()) return { status: 'error', message: 'Troppi tentativi. Riprova tra 15 minuti.' };
+  const cache = CacheService.getScriptCache();
+  const challengeToken = String(body.challengeToken || '');
+  const pin = String(body.pin || '');
+  if (!cache.get('CHL_' + challengeToken)) return { status: 'error', message: 'Tempo scaduto: reinserisci la password.' };
+  const p = PropertiesService.getScriptProperties();
+  if (!PIN_RULE_.test(pin) || computeSha256_(p.getProperty('AUTH_SALT') + '|pin|' + pin) !== p.getProperty('PIN_HASH')) {
+    registraErrore_('PIN');
+    return { status: 'error', message: 'PIN non valido.' };
+  }
+  cache.remove('CHL_' + challengeToken);
+  cache.remove('AUTH_FAILS');
+  const sessionToken = 'SFX-' + Utilities.getUuid();
+  cache.put('SES_' + sessionToken, 'ACTIVE', SFX_V32_CONFIG.SESSION_TTL_SEC);
+  writeAuditLog_('AUTH_OK', 'Accesso X-BOX verificato (sessione 8 ore)');
+  sendTelegramMessage_('✅ <b>X-BOX</b>: accesso del CEO verificato · ' + Utilities.formatDate(new Date(), 'Europe/Rome', 'dd/MM/yyyy HH:mm'));
+  return { status: 'success', sessionToken: sessionToken, ttl: SFX_V32_CONFIG.SESSION_TTL_SEC };
+}
+
+function handleLogout_(body) {
+  if (body.sessionToken) CacheService.getScriptCache().remove('SES_' + body.sessionToken);
+  return { status: 'success' };
+}
+
+function requireSession_(sessionToken) {
+  if (!sessionToken || !CacheService.getScriptCache().get('SES_' + sessionToken)) {
+    throw new Error('Sessione scaduta: accedi di nuovo.');
+  }
+}
+
+/* ============================================================================
+ * 6. DATI PER LA X-BOX
+ * ========================================================================== */
+function handleGetDashboard_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(SFX_V32_CONFIG.SHEETS.BACKEND_CRM);
+  const rows = sh ? sh.getDataRange().getValues().slice(1) : [];
+  const conta = {};
+  rows.forEach(function (r) { const c = String(r[7] || 'ALTRO'); conta[c] = (conta[c] || 0) + 1; });
+  const ultimi = rows.slice(-25).reverse().map(function (r) {
+    return { protocollo: r[0], email: r[2], nome: r[3], whatsapp: r[4], categoria: r[7], percorso: r[8], stato: r[11], importo: r[12], data: r[14] };
+  });
+  return { status: 'success', totale: rows.length, perCategoria: conta, ultimi: ultimi, crmUrl: ss.getUrl() };
+}
+
+function handleGetCrmLeads_(filterCategory) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const system = [SFX_V32_CONFIG.SHEETS.LOGS, SFX_V32_CONFIG.SHEETS.SESSIONS, SFX_V32_CONFIG.SHEETS.CONFIG, SFX_V32_CONFIG.SHEETS.VAULT, SFX_V32_CONFIG.SHEETS.GOLDCARD_LEDGER, SFX_V32_CONFIG.SHEETS.CODA_SUPABASE, SFX_V32_CONFIG.SHEETS.CAPACITA];
+  const leads = [];
+  ss.getSheets().forEach(function (sh) {
+    const name = sh.getName();
+    if (system.indexOf(name) !== -1) return;
+    const rows = sh.getDataRange().getValues();
+    if (rows.length <= 1) return;
+    const headers = rows[0].map(function (h) { return String(h || '').trim(); });
+    for (let i = 1; i < rows.length; i++) {
+      const obj = { _SCHEDA_ORIGINE: name };
+      let txt = '';
+      headers.forEach(function (h, idx) { obj[h || ('COL_' + (idx + 1))] = rows[i][idx]; txt += String(rows[i][idx] || ''); });
+      if (!txt.trim()) continue;
+      if (filterCategory && filterCategory !== 'ALL') {
+        const cat = String(obj['CATEGORIA_DISTINTA'] || '').toUpperCase();
+        if (cat && cat !== filterCategory.toUpperCase()) continue;
+      }
+      leads.push(obj);
+    }
+  });
+  return { status: 'success', filterCategory: filterCategory || 'ALL', totalCount: leads.length, leads: leads };
+}
+
+function handleUpdateLeadStatus_(body) {
+  const protocollo = String(body.protocollo || '');
+  const nuovoStato = String(body.nuovoStato || 'VIDIMATO');
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let updated = false;
+  [SFX_V32_CONFIG.SHEETS.BACKEND_CRM, SFX_V32_CONFIG.SHEETS.LEADS_UNIFICATO, SFX_V32_CONFIG.SHEETS.SOLO_CONFERENZE, SFX_V32_CONFIG.SHEETS.SOLO_CORSI_ACADEMY, SFX_V32_CONFIG.SHEETS.SOLO_PROVA, SFX_V32_CONFIG.SHEETS.SOLO_PROMO].forEach(function (n) {
+    const sh = ss.getSheetByName(n);
+    if (!sh) return;
+    const vals = sh.getDataRange().getValues();
+    for (let i = 1; i < vals.length; i++) {
+      if (String(vals[i][0]) === protocollo) { sh.getRange(i + 1, 12).setValue(nuovoStato); updated = true; }
+    }
+  });
+  if (updated) { writeAuditLog_('UPDATE_LEAD_STATUS', protocollo + ' -> ' + nuovoStato); return { status: 'success', protocollo: protocollo, nuovoStato: nuovoStato }; }
+  return { status: 'error', message: 'Protocollo non trovato' };
+}
+
+function handleGetGoldCardRegistry_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SFX_V32_CONFIG.SHEETS.GOLDCARD_LEDGER);
+  if (!sh) return { status: 'success', registry: [] };
+  const rows = sh.getDataRange().getValues();
+  const h = rows[0];
+  return { status: 'success', registry: rows.slice(1).map(function (r) { const o = {}; h.forEach(function (k, i) { o[k] = r[i]; }); return o; }) };
+}
+
+function handleUpdateGoldCardPoints_(body) {
+  const cardId = String(body.cardId || '');
+  const addPoints = Number(body.points) || 0;
+  const reason = String(body.reason || 'Accredito manuale Presidenza');
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SFX_V32_CONFIG.SHEETS.GOLDCARD_LEDGER);
+  if (!sh) return { status: 'error', message: 'Registro Gold Card vuoto' };
+  const vals = sh.getDataRange().getValues();
+  for (let i = 1; i < vals.length; i++) {
+    if (String(vals[i][0]) === cardId) {
+      const tot = (Number(vals[i][4]) || 0) + addPoints;
+      const stato = tot >= SFX_V32_CONFIG.GOLDCARD_THRESHOLD_METAL ? 'SBLOCCATA_METALLO' : 'ATTIVA_DIGITALE';
+      sh.getRange(i + 1, 5, 1, 3).setValues([[tot, stato, reason]]);
+      writeAuditLog_('PLUTUS_POINTS_UPDATE', cardId + ' +' + addPoints + ' PT (Tot: ' + tot + ')');
+      return { status: 'success', cardId: cardId, puntiTotali: tot, statoMetallo: stato };
+    }
+  }
+  return { status: 'error', message: 'Card ID non trovato' };
+}
+
+function handleGetVaultCatalog_(category) {
+  return { status: 'success', category: category, catalog: [
+    { slot: 1, title: 'Regolamento', category: 'LEGAL', access: 'PUBLIC', url: 'https://supremafuturex.com/documenti.html#regolamento' },
+    { slot: 2, title: 'Informativa privacy', category: 'LEGAL', access: 'PUBLIC', url: 'https://supremafuturex.com/documenti.html#privacy' },
+    { slot: 3, title: 'Recesso e rimborsi', category: 'LEGAL', access: 'PUBLIC', url: 'https://supremafuturex.com/documenti.html#recesso' }
+  ] };
+}
+
+function handleGenerateVaultToken_(body) {
+  const slotNumber = Number(body.slotNumber) || 1;
+  if (slotNumber > 5) requireSession_(body.sessionToken);
+  const token = computeSha256_(slotNumber + '|' + Utilities.getUuid()).slice(0, 32);
+  CacheService.getScriptCache().put('VAULT_TOKEN_' + token, String(slotNumber), 7200);
+  return { status: 'success', slotNumber: slotNumber, token: token, ttlMinutes: 120 };
+}
+
+function handleGetAuditLogs_(limit) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SFX_V32_CONFIG.SHEETS.LOGS);
+  if (!sh) return { status: 'success', logs: [] };
+  return { status: 'success', logs: sh.getDataRange().getValues().slice(-limit).reverse() };
+}
+
+function handleTriggerKillSwitch_(state) {
+  const active = Boolean(state);
+  PropertiesService.getScriptProperties().setProperty('KILL_SWITCH_STATE', active ? 'true' : 'false');
+  writeAuditLog_('ORION_KILL_SWITCH', 'Kill Switch: ' + active);
+  sendTelegramMessage_('🚨 <b>KILL SWITCH</b>: ' + (active ? 'BLOCCATO' : 'OPERATIVO'));
+  return { status: 'success', killSwitch: active };
+}
+
+/* ============================================================================
+ * 7. NOTIFICHE (email CEO + Telegram + WhatsApp)
+ * ========================================================================== */
+function sendEmailToCeoAndBackup_(subject, plainBody, htmlBody) {
+  try {
+    MailApp.sendEmail({
+      to: SFX_V32_CONFIG.EMAIL_PRESIDENZA,
+      subject: subject,
+      body: plainBody,
+      htmlBody: htmlBody || plainBody.replace(/\n/g, '<br>'),
+      name: 'SUPREMA FUTURE X — NOC'
+    });
+  } catch (err) {
+    writeAuditLog_('ERROR_MAIL', err.toString());
+  }
+}
+
+function handleNewsletterOrFeedback_(body, tipo) {
+  const email = String(body.email || 'visitatore@supremafuturex.com').toLowerCase().trim();
+  const testo = String(body.messaggio || body.note || 'Iscrizione newsletter').trim();
+  const nome = String(body.nome || 'Visitatore Web').trim();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const now = Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM-dd HH:mm:ss');
+
+  const chiave = computeSha256_(email + '|' + testo + '|' + now);
+  if (!modalitaSoloSupabase_()) {
+    ensureCrmSheetColumns_(ss, SFX_V32_CONFIG.SHEETS.BACKEND_CRM).appendRow([
+      'SFX-MSG-' + new Date().getTime().toString().slice(-6), 'NK_MSG', email, nome, body.whatsapp || '-', '-', '-',
+      tipo, tipo, '-', 0, 'REGISTRATO', '-', chiave, now, now, testo
+    ]);
+  }
+  writeAuditLog_(tipo, nome + ' (' + email + ')');
+  copiaSuSupabase_(null, { email: email, nome: nome, whatsapp: body.whatsapp || '-', categoria: tipo, percorso: tipo, note: testo, chiave: chiave }, null);
+
+  const badge = tipo === 'FEEDBACK' ? '📩 MESSAGGIO ALLA PRESIDENZA' : '📰 NUOVO ISCRITTO NEWSLETTER';
+  sendTelegramMessage_('<b>' + badge + '</b>\n👤 ' + escapeHtml_(nome) + ' (<code>' + escapeHtml_(email) + '</code>)\n📝 ' + escapeHtml_(testo));
+  sendEmailToCeoAndBackup_('[' + badge + '] ' + nome,
+    badge + '\nData: ' + now + '\nNome: ' + nome + '\nEmail: ' + email + '\n\n' + testo + '\n');
+  if (tipo === 'FEEDBACK') sendWhatsAppMessage_(badge + ' | ' + nome + ' | ' + email);
+  return { status: 'success', type: tipo };
+}
+
+function dispatchNotifichePresidenza_(record, meetInfo) {
+  const badge = record.badge || '🛡️ [NUOVA RICHIESTA]';
+
+  sendTelegramMessage_(
+    '🛡️ <b>' + escapeHtml_(badge) + '</b>\n\n' +
+    '🆔 <b>Protocollo:</b> <code>' + escapeHtml_(record.protocollo) + '</code>\n' +
+    '🎯 <b>Percorso:</b> <b>' + escapeHtml_(record.titoloUfficiale) + '</b>\n' +
+    '👤 <b>Nome:</b> ' + escapeHtml_(record.nome) + '\n' +
+    '📧 <b>Email:</b> <code>' + escapeHtml_(record.email) + '</code>\n' +
+    '📞 <b>WhatsApp:</b> ' + escapeHtml_(record.whatsapp) + '\n' +
+    '🕒 <b>Fascia / lunedì:</b> ' + escapeHtml_(record.fasciaMeet) + '\n' +
+    '💶 <b>Importo:</b> ' + escapeHtml_(record.importo) + '\n' +
+    (record.puntiAggiunti ? '⭐ <b>Gold Card:</b> +' + record.puntiAggiunti + ' PT (totale ' + record.puntiTotali + ')\n' : '') +
+    (meetInfo && meetInfo !== '-' ? '📅 <b>Calendario:</b> ' + escapeHtml_(meetInfo) + '\n' : '')
+  );
+
+  sendWhatsAppMessage_(badge + ' ' + record.protocollo + ' | ' + record.nome + ' | ' + record.titoloUfficiale + ' | Tel: ' + record.whatsapp);
+
+  sendEmailToCeoAndBackup_(badge + ' ' + record.protocollo + ' — ' + record.nome,
+    'SUPREMA FUTURE X — NUOVA RICHIESTA\n===================================\n' +
+    'Tipo: ' + record.categoriaDistinta + '\nPercorso: ' + record.titoloUfficiale + '\n' +
+    'Modulo Tally: ' + record.origineScheda + ' (ID: ' + record.formId + ')\n' +
+    'Protocollo: ' + record.protocollo + '\nNome: ' + record.nome + '\nEmail: ' + record.email + '\n' +
+    'WhatsApp: ' + record.whatsapp + '\nCittà: ' + record.citta + '\nFascia / lunedì: ' + record.fasciaMeet + '\n' +
+    'Calendario: ' + meetInfo + '\nImporto: ' + record.importo + '\nPagamento: ' + record.pagamentoLink + '\n');
+
+  // Ricevuta al cliente
+  try {
+    if (record.email && record.email.indexOf('@') > 0 && record.email.indexOf('lead-') !== 0) {
+      let blocco = 'Ti ricontattiamo noi a breve.';
+      if (record.categoriaDistinta === 'CONFERENZA_GRATUITA') blocco = 'La conferenza con il CEO è gratuita. Ti confermiamo data e ora su WhatsApp o via email.';
+      if (record.categoriaDistinta === 'PROVA_GRATUITA') blocco = 'La prova è gratuita e dura 8 giorni dal lunedì di ingresso. Ti mandiamo il link Meet la domenica sera.';
+      if (record.categoriaDistinta === 'CORSO_ACADEMY') blocco = 'Investimento: ' + record.importo + '\nPagamento: ' + record.pagamentoLink;
+      if (record.categoriaDistinta === 'PROMO_ECOMMERCE') blocco = 'Crea il tuo account gratuito Imperya e il 25% è attivo per 365 giorni:\n' + record.pagamentoLink;
+      if (record.categoriaDistinta === 'GOLD_CARD_FEDELTA') blocco = 'La tua richiesta di Suprema Gold Card è registrata.';
+      MailApp.sendEmail({
+        to: record.email,
+        subject: 'Conferma · ' + record.titoloUfficiale + ' [#' + record.protocollo + '] — Suprema Future X',
+        name: 'Suprema Future X — Presidenza',
+        replyTo: 'segreteria@supremafuturex.com',
+        body: 'Gentile ' + record.nome + ',\n\nabbiamo ricevuto la tua richiesta per "' + record.titoloUfficiale + '".\n\n' +
+          'Protocollo: ' + record.protocollo + '\n\n' + blocco + '\n\n' +
+          'Per qualsiasi domanda: segreteria@supremafuturex.com · WhatsApp +39 347 442 9091\n\n' +
+          'Insieme guidiamo il tuo domani.\nGiuliano Caratelli · Suprema Future X'
+      });
+    }
+  } catch (err) {
+    writeAuditLog_('ERROR_CANDIDATE_RECEIPT', err.toString());
+  }
+}
+
+function sendTelegramMessage_(htmlText) {
+  const token = PropertiesService.getScriptProperties().getProperty('TELEGRAM_TOKEN');
+  if (!token) return { ok: false, error: 'TELEGRAM_TOKEN mancante' };
+  const url = 'https://api.telegram.org/bot' + token + '/sendMessage';
+  try {
+    const res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ chat_id: SFX_V32_CONFIG.TELEGRAM_CHAT_ID, text: htmlText, parse_mode: 'HTML' }), muteHttpExceptions: true });
+    const r = JSON.parse(res.getContentText());
+    if (!r.ok) UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ chat_id: SFX_V32_CONFIG.TELEGRAM_CHAT_ID, text: htmlText.replace(/<[^>]*>/g, '') }), muteHttpExceptions: true });
+    return r;
+  } catch (err) {
+    writeAuditLog_('ERROR_TELEGRAM', err.toString());
+    return { ok: false, error: err.toString() };
+  }
+}
+
+function sendWhatsAppMessage_(text) {
+  try {
+    const apiKey = PropertiesService.getScriptProperties().getProperty('CALLMEBOT_APIKEY') || '';
+    if (!apiKey) return;
+    const phone = SFX_V32_CONFIG.WHATSAPP_PRESIDENZIALE.replace('+', '');
+    UrlFetchApp.fetch(SFX_V32_CONFIG.CALLMEBOT_URL + '?phone=' + encodeURIComponent(phone) + '&text=' + encodeURIComponent(text) + '&apikey=' + encodeURIComponent(apiKey), { muteHttpExceptions: true });
+  } catch (e) {}
+}
+
+function handleTestNotifications_() {
+  sendTelegramMessage_('✅ <b>TEST NOTIFICHE V33</b>\n' + Object.keys(SFX_V32_CONFIG.TALLY_FORMS).length + ' moduli Tally collegati.');
+  sendEmailToCeoAndBackup_('✅ Test notifiche Suprema Future X', 'Le notifiche funzionano.');
+  sendWhatsAppMessage_('Test notifiche Suprema Future X');
+  return { status: 'success', message: 'Notifiche di prova inviate' };
+}
+
+/** Prova dall'editor: menu in alto → PROVA_NOTIFICHE_ADESSO → Esegui */
+function PROVA_NOTIFICHE_ADESSO() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  [SFX_V32_CONFIG.SHEETS.BACKEND_CRM, SFX_V32_CONFIG.SHEETS.LEADS_UNIFICATO, SFX_V32_CONFIG.SHEETS.SOLO_CONFERENZE, SFX_V32_CONFIG.SHEETS.SOLO_CORSI_ACADEMY, SFX_V32_CONFIG.SHEETS.SOLO_PROVA, SFX_V32_CONFIG.SHEETS.SOLO_PROMO]
+    .forEach(function (n) { ensureCrmSheetColumns_(ss, n); });
+  const ids = Object.keys(SFX_V32_CONFIG.TALLY_FORMS).map(function (k) { return SFX_V32_CONFIG.TALLY_FORMS[k].id; }).join(', ');
+  const esito = sendTelegramMessage_('🛡️ <b>SUPREMA FUTURE X — V33 ATTIVA</b>\n✅ Moduli Tally: <code>' + ids + '</code>\n✅ Email: <code>' + SFX_V32_CONFIG.EMAIL_PRESIDENZA + '</code>');
+  sendEmailToCeoAndBackup_('✅ [V33 ATTIVA] Notifiche Suprema Future X', 'Moduli Tally collegati: ' + ids);
+  sendWhatsAppMessage_('Suprema Future X V33 attiva');
+  Logger.log('Esito Telegram: ' + JSON.stringify(esito));
+}
+
+function creaAppuntamentoCalendar_(nome, email, programma, fascia, protocollo) {
+  try {
+    const cal = CalendarApp.getDefaultCalendar();
+    const giorno = new Date();
+    let h = 10;
+    if (String(fascia).includes('15')) h = 15;
+    if (String(fascia).includes('21')) h = 21;
+    if (parseInt(Utilities.formatDate(giorno, 'Europe/Rome', 'H'), 10) >= h) giorno.setDate(giorno.getDate() + 1);
+    const start = new Date(giorno.getFullYear(), giorno.getMonth(), giorno.getDate(), h, 0, 0);
+    const end = new Date(giorno.getFullYear(), giorno.getMonth(), giorno.getDate(), h + 1, 0, 0);
+    cal.createEvent('[SFX ' + protocollo + '] ' + programma + ': ' + nome, start, end, { description: 'Nome: ' + nome + '\nEmail: ' + email + '\nPercorso: ' + programma + '\nFascia / lunedì: ' + fascia + '\nProtocollo: ' + protocollo + '\n(Orario provvisorio: confermalo con la persona)' });
+    return Utilities.formatDate(start, 'Europe/Rome', 'dd/MM/yyyy HH:mm') + ' (provvisorio)';
+  } catch (e) {
+    return fascia;
+  }
+}
+
+/* ============================================================================
+ * 8. UTILITY
+ * ========================================================================== */
+function lookupGoldCardByEmail_(emailInput) {
+  const email = String(emailInput || '').toLowerCase().trim();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(SFX_V32_CONFIG.SHEETS.LEADS_UNIFICATO) || ss.getSheetByName(SFX_V32_CONFIG.SHEETS.BACKEND_CRM);
+  if (!sh) return { found: false };
+  const vals = sh.getDataRange().getValues();
+  for (let i = 1; i < vals.length; i++) {
+    if (String(vals[i][2]).toLowerCase().trim() === email) {
+      return { found: true, protocollo: vals[i][0], idCode: vals[i][1], email: vals[i][2], nome: vals[i][3], categoria: vals[i][7], programmi: vals[i][8], puntiTotali: vals[i][10], stato: vals[i][11] };
+    }
+  }
+  return { found: false };
+}
+
+function computeSha256_(input) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, input, Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 0xFF).toString(16)).slice(-2); }).join('');
+}
+
+function writeAuditLog_(event, details) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sh = ss.getSheetByName(SFX_V32_CONFIG.SHEETS.LOGS);
+    if (!sh) {
+      sh = ss.insertSheet(SFX_V32_CONFIG.SHEETS.LOGS);
+      sh.appendRow(['TIMESTAMP_CET', 'EVENTO', 'DETTAGLI', 'FIRMA_SHA256']);
+      sh.getRange(1, 1, 1, 4).setFontWeight('bold').setBackground('#0B192C').setFontColor('#D4AF37');
+    }
+    const ts = Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM-dd HH:mm:ss');
+    sh.appendRow([ts, event, details, computeSha256_(ts + '|' + event + '|' + details)]);
+  } catch (e) {}
+}
+
+/* ============================================================================
+ * 9. SUPABASE (copia di sicurezza, pronta per l'Area Corsisti)
+ *  Proprietà dello script da impostare (mai in chat):
+ *   SUPABASE_URL  → es. https://xxxxxxxx.supabase.co
+ *   SUPABASE_KEY  → la chiave SEGRETA (secret / service_role)
+ * ========================================================================== */
+function supabaseBase_() {
+  const p = PropertiesService.getScriptProperties();
+  const base = p.getProperty('SUPABASE_URL'), key = p.getProperty('SUPABASE_KEY');
+  if (!base || !key) return null;
+  const h = { apikey: key };
+  if (key.indexOf('eyJ') === 0) h.Authorization = 'Bearer ' + key;
+  return { url: base.replace(/\/$/, '') + '/rest/v1/', headers: h };
+}
+
+/** upsertSu: colonna unica; ignora=true non sovrascrive le righe già presenti */
+function supabaseReq_(tabella, righe, upsertSu, ignora) {
+  const b = supabaseBase_();
+  if (!b) return null;
+  const headers = Object.assign({}, b.headers, {
+    Prefer: upsertSu ? ((ignora ? 'resolution=ignore-duplicates' : 'resolution=merge-duplicates') + ',return=minimal') : 'return=minimal'
+  });
+  return UrlFetchApp.fetch(b.url + tabella + (upsertSu ? '?on_conflict=' + upsertSu : ''), {
+    method: 'post', contentType: 'application/json', headers: headers, payload: JSON.stringify(righe), muteHttpExceptions: true
+  });
+}
+
+function supabaseGet_(percorso) {
+  const b = supabaseBase_();
+  if (!b) return null;
+  const r = UrlFetchApp.fetch(b.url + percorso, { headers: b.headers, muteHttpExceptions: true });
+  return r.getResponseCode() < 300 ? JSON.parse(r.getContentText()) : null;
+}
+
+/** Numero di righe di una tabella Supabase (null se non raggiungibile) */
+function supabaseConta_(tabella) {
+  const b = supabaseBase_();
+  if (!b) return null;
+  const r = UrlFetchApp.fetch(b.url + tabella + '?select=*&limit=1', {
+    method: 'get', headers: Object.assign({}, b.headers, { Prefer: 'count=exact', Range: '0-0' }), muteHttpExceptions: true
+  });
+  const cr = r.getHeaders()['Content-Range'] || r.getHeaders()['content-range'] || '';
+  const n = Number(String(cr).split('/')[1]);
+  return isNaN(n) ? null : n;
+}
+
+const SUPA_JOBS_ = {
+  leads: ['email', false],
+  richieste: ['chiave', true],
+  goldcard: ['card_id', false]
+};
+
+/** Invia a Supabase; se non risponde, la riga va in coda e riparte da sola ogni ora */
+function inviaOAccoda_(tabella, riga) {
+  const job = SUPA_JOBS_[tabella];
+  let esito = '';
+  try {
+    const r = supabaseReq_(tabella, [riga], job[0], job[1]);
+    if (r === null) return true; // Supabase non ancora configurato: nessuna coda
+    if (r.getResponseCode() < 300) return true;
+    esito = r.getResponseCode() + ' ' + r.getContentText().slice(0, 200);
+  } catch (err) {
+    esito = err.toString();
+  }
+  accoda_(tabella, riga, esito);
+  return false;
+}
+
+function accoda_(tabella, riga, esito) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let q = ss.getSheetByName(SFX_V32_CONFIG.SHEETS.CODA_SUPABASE);
+  if (!q) {
+    q = ss.insertSheet(SFX_V32_CONFIG.SHEETS.CODA_SUPABASE);
+    q.appendRow(['DATA', 'TABELLA', 'DATI_JSON', 'TENTATIVI', 'ULTIMO_ERRORE']);
+    q.getRange(1, 1, 1, 5).setFontWeight('bold').setBackground('#0B192C').setFontColor('#D4AF37');
+  }
+  q.appendRow([Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM-dd HH:mm:ss'), tabella, JSON.stringify(riga), 1, esito]);
+  writeAuditLog_('SUPABASE_IN_CODA', tabella + ' | ' + esito);
+}
+
+function copiaSuSupabase_(lead, richiesta, goldcard) {
+  if (lead) inviaOAccoda_('leads', lead);
+  if (richiesta) {
+    if (!richiesta.chiave) richiesta.chiave = computeSha256_(JSON.stringify(richiesta) + '|' + new Date().getTime());
+    inviaOAccoda_('richieste', richiesta);
+  }
+  if (goldcard) inviaOAccoda_('goldcard', goldcard);
+}
+
+/** Ogni ora: rimanda a Supabase le righe rimaste in coda */
+function RIPROVA_CODA_SUPABASE() {
+  const q = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SFX_V32_CONFIG.SHEETS.CODA_SUPABASE);
+  if (!q || q.getLastRow() < 2) return;
+  const vals = q.getRange(2, 1, q.getLastRow() - 1, 5).getValues();
+  let fatte = 0;
+  for (let i = vals.length - 1; i >= 0; i--) {
+    const job = SUPA_JOBS_[vals[i][1]];
+    let ok = false, esito = '';
+    try {
+      const r = supabaseReq_(vals[i][1], [JSON.parse(vals[i][2])], job[0], job[1]);
+      ok = !!r && r.getResponseCode() < 300;
+      esito = r ? (r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)) : 'Supabase non configurato';
+    } catch (err) { esito = err.toString(); }
+    if (ok) { q.deleteRow(i + 2); fatte++; }
+    else q.getRange(i + 2, 4, 1, 2).setValues([[Number(vals[i][3]) + 1, esito]]);
+  }
+  if (fatte) writeAuditLog_('SUPABASE_CODA_SMALTITA', fatte + ' righe inviate');
+  const rimaste = q.getLastRow() - 1;
+  if (rimaste >= 20) sendTelegramMessage_('⚠️ <b>Supabase</b>: ' + rimaste + ' righe in coda non riescono a partire. Controlla le chiavi o lo stato del progetto.');
+}
+
+/* ----------------------------------------------------------------------------
+ * MODALITÀ: DOPPIO (Google + Supabase) oppure SOLO_SUPABASE (Google in stand-by)
+ * -------------------------------------------------------------------------- */
+function modalitaSoloSupabase_() {
+  return PropertiesService.getScriptProperties().getProperty('MODALITA') === 'SOLO_SUPABASE';
+}
+
+function upsertSoloSupabase_(item, hashSha256) {
+  const esistente = (supabaseGet_('leads?select=protocollo,id_code,punti_totali,categorie,percorsi&email=eq.' + encodeURIComponent(item.email)) || [])[0];
+  const prog = new Date().getTime().toString(36).toUpperCase();
+  const protocollo = esistente && esistente.protocollo ? esistente.protocollo : ('SFX-' + prog + '-2026');
+  const idCode = esistente && esistente.id_code ? esistente.id_code : ('NK_' + prog);
+  const puntiTotali = (esistente ? Number(esistente.punti_totali) || 0 : 0) + item.punti;
+  const unisci = function (vecchio, nuovo) { vecchio = String(vecchio || ''); return vecchio.indexOf(nuovo) !== -1 ? vecchio : (vecchio ? vecchio + ' + ' + nuovo : nuovo); };
+  const categorie = unisci(esistente && esistente.categorie, item.categoriaDistinta);
+  const percorsi = unisci(esistente && esistente.percorsi, item.titoloUfficiale);
+
+  copiaSuSupabase_({
+    email: item.email, protocollo: protocollo, id_code: idCode, nome: item.nome, whatsapp: item.whatsapp,
+    citta: item.citta, azienda: item.azienda, categorie: categorie, percorsi: percorsi,
+    punti_totali: puntiTotali, aggiornato_il: new Date().toISOString()
+  }, {
+    protocollo: protocollo, email: item.email, nome: item.nome, whatsapp: item.whatsapp, citta: item.citta,
+    categoria: item.categoriaDistinta, percorso: item.titoloUfficiale, form_id: item.formId,
+    fascia: item.fasciaMeet, importo: String(item.importo), punti_aggiunti: item.punti, note: item.note, chiave: hashSha256
+  }, puntiTotali > 0 ? {
+    card_id: protocollo, email: item.email, titolare: item.nome, punti: puntiTotali,
+    stato: puntiTotali >= SFX_V32_CONFIG.GOLDCARD_THRESHOLD_METAL ? 'SBLOCCATA_METALLO' : 'ATTIVA_DIGITALE',
+    aggiornato_il: new Date().toISOString()
+  } : null);
+
+  return {
+    formId: item.formId, origineScheda: item.origineScheda, categoriaDistinta: item.categoriaDistinta,
+    codicePercorso: item.codicePercorso, titoloUfficiale: item.titoloUfficiale, badge: item.badge,
+    protocollo: protocollo, idCode: idCode, email: item.email, nome: item.nome, whatsapp: item.whatsapp,
+    citta: item.citta, programma: percorsi, fasciaMeet: item.fasciaMeet,
+    puntiAggiunti: item.punti, puntiTotali: puntiTotali, importo: item.importo,
+    pagamentoLink: item.pagamentoLink, hashSha256: hashSha256,
+    metalUnlocked: puntiTotali >= SFX_V32_CONFIG.GOLDCARD_THRESHOLD_METAL
+  };
+}
+
+/** Riporta Google in doppia scrittura (da eseguire dall'editor se serve) */
+function RIATTIVA_GOOGLE() {
+  PropertiesService.getScriptProperties().setProperty('MODALITA', 'DOPPIO');
+  writeAuditLog_('MODALITA', 'DOPPIO (Google + Supabase)');
+  Logger.log('Modalità DOPPIO attiva: Google e Supabase.');
+}
+
+/* ----------------------------------------------------------------------------
+ * CONTROLLO NOTTURNO: confronto Google ↔ Supabase + contatore di capacità
+ *  Soglie (Proprietà script, facoltative): SOGLIA_CONTATTI (20000), SOGLIA_GIORNO (500)
+ *  STANDBY_AUTOMATICO = 'si' → al 100% Google va in stand-by da solo
+ * -------------------------------------------------------------------------- */
+function CONTROLLO_NOTTURNO() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const p = PropertiesService.getScriptProperties();
+  const sogliaContatti = Number(p.getProperty('SOGLIA_CONTATTI')) || 20000;
+  const sogliaGiorno = Number(p.getProperty('SOGLIA_GIORNO')) || 500;
+
+  // 1) Capacità di Google
+  let celle = 0;
+  ss.getSheets().forEach(function (sh) { celle += sh.getMaxRows() * sh.getMaxColumns(); });
+  const unico = ss.getSheetByName(SFX_V32_CONFIG.SHEETS.LEADS_UNIFICATO);
+  const contattiGoogle = unico ? Math.max(0, unico.getLastRow() - 1) : 0;
+  const crm = ss.getSheetByName(SFX_V32_CONFIG.SHEETS.BACKEND_CRM);
+  const ieri = Utilities.formatDate(new Date(new Date().getTime() - 86400000), 'Europe/Rome', 'yyyy-MM-dd');
+  let contattiIeri = 0;
+  if (crm && crm.getLastRow() > 1) {
+    const da = Math.max(2, crm.getLastRow() - 3000);
+    crm.getRange(da, 15, crm.getLastRow() - da + 1, 1).getValues().forEach(function (r) { if (String(r[0]).indexOf(ieri) === 0) contattiIeri++; });
+  }
+  const emailRimaste = MailApp.getRemainingDailyQuota();
+  const pct = Math.max(contattiGoogle / sogliaContatti, contattiIeri / sogliaGiorno, celle / 10000000);
+  const pctTxt = Math.round(pct * 100) + '%';
+
+  // 2) Confronto con Supabase e riparazione
+  RIPROVA_CODA_SUPABASE();
+  const contattiSupabase = supabaseConta_('leads');
+  let nota = '';
+  if (contattiSupabase !== null && !modalitaSoloSupabase_() && contattiSupabase < contattiGoogle) {
+    const riparati = riparaLeadsSuSupabase_();
+    nota = '\n🔧 Riparati ' + riparati + ' profili mancanti su Supabase.';
+  }
+
+  // 3) Registro e avvisi
+  let reg = ss.getSheetByName(SFX_V32_CONFIG.SHEETS.CAPACITA);
+  if (!reg) {
+    reg = ss.insertSheet(SFX_V32_CONFIG.SHEETS.CAPACITA);
+    reg.appendRow(['DATA', 'CONTATTI_GOOGLE', 'CONTATTI_SUPABASE', 'CONTATTI_IERI', 'CELLE_USATE', 'EMAIL_RIMASTE_OGGI', 'CARICO_GOOGLE', 'MODALITA']);
+    reg.getRange(1, 1, 1, 8).setFontWeight('bold').setBackground('#0B192C').setFontColor('#00F0FF');
+  }
+  const modalita = modalitaSoloSupabase_() ? 'SOLO_SUPABASE' : 'DOPPIO';
+  reg.appendRow([Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM-dd'), contattiGoogle, contattiSupabase === null ? 'n/d' : contattiSupabase, contattiIeri, celle, emailRimaste, pctTxt, modalita]);
+
+  const testo = '📊 <b>Controllo notturno</b>\nGoogle: ' + contattiGoogle + ' contatti · Supabase: ' + (contattiSupabase === null ? 'non raggiungibile' : contattiSupabase) +
+    '\nIeri: ' + contattiIeri + ' contatti · Carico Google: <b>' + pctTxt + '</b> · Modalità: ' + modalita + nota;
+
+  if (pct >= 1 && modalita === 'DOPPIO' && p.getProperty('STANDBY_AUTOMATICO') === 'si' && contattiSupabase !== null) {
+    p.setProperty('MODALITA', 'SOLO_SUPABASE');
+    writeAuditLog_('MODALITA', 'SOLO_SUPABASE (stand-by automatico di Google)');
+    sendTelegramMessage_(testo + '\n\n🛑 <b>Google in stand-by</b>: da ora i dati vanno solo su Supabase.');
+    sendEmailToCeoAndBackup_('🛑 Google in stand-by · Suprema Future X', 'Il foglio Google ha raggiunto il limite (' + pctTxt + '). Da ora i dati vanno solo su Supabase. Per tornare indietro: RIATTIVA_GOOGLE dall\'editor.');
+  } else if (pct >= 0.9) {
+    sendTelegramMessage_(testo + '\n\n🚨 Google al 90%: è ora di passare alla Fase 3 (ingresso su Supabase).');
+  } else if (pct >= 0.7 || nota) {
+    sendTelegramMessage_(testo + (pct >= 0.7 ? '\n\n⚠️ Google al 70%: prepariamo la Fase 3.' : ''));
+  }
+  writeAuditLog_('CONTROLLO_NOTTURNO', 'Google ' + contattiGoogle + ' | Supabase ' + contattiSupabase + ' | carico ' + pctTxt);
+}
+
+/** Rimanda su Supabase tutti i profili del registro unico (sicuro: aggiorna senza duplicare) */
+function riparaLeadsSuSupabase_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SFX_V32_CONFIG.SHEETS.LEADS_UNIFICATO);
+  if (!sh || sh.getLastRow() < 2) return 0;
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 17).getValues();
+  let inviati = 0;
+  for (let i = 0; i < rows.length; i += 500) {
+    const blocco = rows.slice(i, i + 500).filter(function (r) { return String(r[2]).indexOf('@') > 0; }).map(function (r) {
+      return { email: String(r[2]).toLowerCase().trim(), protocollo: r[0], id_code: r[1], nome: r[3], whatsapp: String(r[4]), azienda: String(r[5]), citta: String(r[6]), categorie: String(r[7]), percorsi: String(r[8]), punti_totali: Number(r[10]) || 0, stato: String(r[11]) };
+    });
+    const r = supabaseReq_('leads', blocco, 'email', true);
+    if (r && r.getResponseCode() < 300) inviati += blocco.length;
+  }
+  return inviati;
+}
+
+/** Prova dall'editor: scrive una riga di test su Supabase e mostra l'esito nel registro */
+function PROVA_SUPABASE() {
+  const r = supabaseReq_('richieste', [{ email: 'test@supremafuturex.com', nome: 'TEST COLLEGAMENTO', categoria: 'TEST', note: 'Riga di prova: puoi cancellarla' }], null);
+  Logger.log(r ? ('Esito Supabase: ' + r.getResponseCode() + ' ' + r.getContentText()) : 'SUPABASE_URL o SUPABASE_KEY mancanti nelle proprietà dello script');
+}
+
+/** Tiene sveglio il progetto gratuito: una lettura al giorno */
+function SUPABASE_SVEGLIA() {
+  const p = PropertiesService.getScriptProperties();
+  const base = p.getProperty('SUPABASE_URL'), key = p.getProperty('SUPABASE_KEY');
+  if (!base || !key) return;
+  const h = { apikey: key };
+  if (key.indexOf('eyJ') === 0) h.Authorization = 'Bearer ' + key;
+  UrlFetchApp.fetch(base.replace(/\/$/, '') + '/rest/v1/leads?select=email&limit=1', { headers: h, muteHttpExceptions: true });
+}
+
+/** Da eseguire UNA volta: attiva tutti gli automatismi (coda ogni ora, controllo notturno, sveglia Supabase) */
+function ATTIVA_AUTOMATISMI() {
+  const nomi = ['SUPABASE_SVEGLIA', 'RIPROVA_CODA_SUPABASE', 'CONTROLLO_NOTTURNO'];
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (nomi.indexOf(t.getHandlerFunction()) !== -1) ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('RIPROVA_CODA_SUPABASE').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('CONTROLLO_NOTTURNO').timeBased().everyDays(1).atHour(3).create();
+  ScriptApp.newTrigger('SUPABASE_SVEGLIA').timeBased().everyDays(1).atHour(4).create();
+  const p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('MODALITA')) p.setProperty('MODALITA', 'DOPPIO');
+  if (!p.getProperty('STANDBY_AUTOMATICO')) p.setProperty('STANDBY_AUTOMATICO', 'si');
+  Logger.log('Automatismi attivi: coda ogni ora, controllo notturno alle 3:00, sveglia Supabase alle 4:00. Modalità: ' + p.getProperty('MODALITA'));
+}
+
+/** Nome vecchio, tenuto per compatibilità */
+function ATTIVA_SVEGLIA_SUPABASE() { ATTIVA_AUTOMATISMI(); }
+
+function isKillSwitchActive_() {
+  return PropertiesService.getScriptProperties().getProperty('KILL_SWITCH_STATE') === 'true';
+}
+
+/** Nel Foglio un numero che inizia con + o con cifre resta testo (non perde il +) */
+function telTxt_(v) {
+  v = String(v || '');
+  return /^[+\d]/.test(v) ? "'" + v : v;
+}
+
+function escapeHtml_(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function jsonResponse_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}

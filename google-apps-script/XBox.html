@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#D4AF37;--gl:#F4DF8E;--cy:#00E5FF;--ink:#EEE3C0;--mut:#9C8F6A;--no:#FF5A4F;--ok:#00E676}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#05080F;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#mx{opacity:.35;z-index:0}#fx{z-index:5}
+.box{position:relative;z-index:2;width:min(460px,92vw);margin:8vh auto 40px;padding:28px 24px;border:1.5px solid var(--gold);border-radius:22px;background:rgba(8,14,24,.92);box-shadow:0 0 0 1px rgba(0,229,255,.35),0 20px 60px rgba(0,0,0,.6);text-align:center}
+.logo{width:110px;height:110px;margin:0 auto 10px;border-radius:50%;border:3px solid var(--gold);box-shadow:0 0 0 2px var(--cy),0 0 30px rgba(212,175,55,.45);display:grid;place-items:center;font:700 34px Cinzel,serif;color:var(--gl);background:radial-gradient(circle,#18263c,#05080F);animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+h1{font:700 24px Cinzel,serif;color:var(--cy);margin:4px 0 2px;letter-spacing:.04em;text-shadow:0 0 1px var(--gold)}
+.sub{color:var(--mut);font-size:13px;margin:0 0 18px}
+label{display:block;text-align:left;font-size:13px;color:var(--gl);margin:12px 0 4px}
+input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--gold);background:#0E1726;color:#fff;font:16px 'JetBrains Mono',monospace;letter-spacing:.06em}
+input:focus{outline:2px solid var(--cy);outline-offset:1px}
+.rule{font-size:12px;color:var(--mut);text-align:left;margin-top:4px}
+.rule.ok{color:var(--ok)}
+.btn{width:100%;margin-top:18px;padding:13px;border-radius:14px;border:0;background:linear-gradient(180deg,#F4DF8E,#D4AF37);color:#0A0A0A;font:800 16px Inter;cursor:pointer;box-shadow:0 0 0 2px rgba(0,229,255,.4)}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{min-height:22px;margin-top:12px;font-size:14px}
+.msg.err{color:var(--no)}.msg.ok{color:var(--ok)}
+.welcome h2{font:700 clamp(22px,5vw,30px)/1.2 Cinzel,serif;color:var(--gl);margin:6px 0}
+.welcome p{color:var(--ink)}
+.grid{display:grid;gap:10px;margin-top:16px}
+.grid a{display:block;padding:12px;border-radius:12px;border:1px solid var(--gold);color:var(--gl);text-decoration:none;font-weight:600}
+.grid a:hover{border-color:var(--cy)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.kpi{border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:8px}
+.kpi b{display:block;font:500 22px 'JetBrains Mono';color:var(--gl)}.kpi span{font-size:11px;color:var(--mut)}
+.list{margin-top:14px;text-align:left;max-height:300px;overflow:auto;font-size:13px}
+.list div{padding:6px 2px;border-bottom:1px solid rgba(212,175,55,.2)}
+.list small{color:var(--mut)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="mx"></canvas><canvas id="fx"></canvas>
+<div class="box">
+  <div class="logo">SF</div>
+  <h1>X-BOX</h1>
+  <p class="sub">Suprema Future X · Accesso riservato al CEO</p>
+
+  <section id="s-load"><p class="sub">Verifica del sistema…</p></section>
+
+  <section id="s-closed" hidden>
+    <p>Le credenziali non sono ancora state create.</p>
+    <p class="sub">Apri lo script, scegli <b>ATTIVA_PRIMO_ACCESSO</b> e premi <b>Esegui</b>. Poi ricarica questa pagina entro 15 minuti.</p>
+  </section>
+
+  <section id="s-setup" hidden>
+    <p><b>Primo accesso</b>: crea la tua password e il tuo PIN.</p>
+    <label for="np">Password (20 caratteri)</label>
+    <input id="np" type="password" maxlength="20" autocomplete="new-password">
+    <div class="rule" id="r1">20 caratteri esatti · lettere · numeri · almeno un carattere speciale</div>
+    <label for="np2">Ripeti la password</label>
+    <input id="np2" type="password" maxlength="20" autocomplete="new-password">
+    <label for="npin">PIN di verifica (10 cifre)</label>
+    <input id="npin" type="password" inputmode="numeric" maxlength="10" autocomplete="off">
+    <label for="npin2">Ripeti il PIN</label>
+    <input id="npin2" type="password" inputmode="numeric" maxlength="10" autocomplete="off">
+    <button class="btn" id="bset" disabled>Salva password e PIN</button>
+  </section>
+
+  <section id="s-pwd" hidden>
+    <label for="pw">Password</label>
+    <input id="pw" type="password" maxlength="20" autocomplete="current-password">
+    <button class="btn" id="bpw">Avanti</button>
+  </section>
+
+  <section id="s-pin" hidden>
+    <label for="pin">PIN di verifica (10 cifre)</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="10" autocomplete="one-time-code">
+    <button class="btn" id="bpin">Verifica</button>
+  </section>
+
+  <section id="s-ok" class="welcome" hidden>
+    <h2>Benvenuto, CEO Giuliano Caratelli</h2>
+    <p>Verifica effettuata. Accesso alla X-BOX autorizzato.</p>
+    <div class="kpis"><div class="kpi"><b id="kt">–</b><span>Richieste totali</span></div><div class="kpi"><b id="kc">–</b><span>Corsi</span></div><div class="kpi"><b id="kp">–</b><span>Conferenze e prove</span></div></div>
+    <div class="list" id="last"></div>
+    <div class="grid">
+      <a id="crm" href="#" target="_blank" rel="noopener">📊 Apri il CRM (Foglio Google)</a>
+      <a href="https://claude.ai/artifact/RstErYPKYysoczsHYcKf63" target="_blank" rel="noopener">🛡️ X-BOX · Control Room</a>
+      <a href="https://supremafuturex.com" target="_blank" rel="noopener">🌐 Il sito</a>
+    </div>
+    <button class="btn" id="bout" style="background:transparent;color:var(--gl);border:1px solid var(--gold)">Esci</button>
+  </section>
+
+  <div class="msg" id="msg" role="status"></div>
+</div>
+
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var ses=null, chl=null;
+function show(id){['s-load','s-closed','s-setup','s-pwd','s-pin','s-ok'].forEach(function(s){$(s).hidden=(s!==id)})}
+function say(t,k){var m=$('msg');m.textContent=t||'';m.className='msg '+(k||'')}
+function api(body,ok){google.script.run.withSuccessHandler(function(r){ok(r||{})}).withFailureHandler(function(e){say('Errore di collegamento: '+(e&&e.message||e),'err')}).apiCall(body)}
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+
+// pioggia matrix
+(function(){var c=$('mx'),x=c.getContext('2d'),fs=15,d=[];function rs(){c.width=innerWidth;c.height=innerHeight;d=Array(Math.floor(c.width/fs)).fill(0).map(function(){return Math.random()*-50})}rs();addEventListener('resize',rs);
+var ch='SUPREMAFUTUREX0123456789アカサタナハマ';(function f(){x.fillStyle='rgba(5,8,15,.14)';x.fillRect(0,0,c.width,c.height);x.font=fs+'px JetBrains Mono';for(var i=0;i<d.length;i++){x.fillStyle=Math.random()<.04?'#F4DF8E':'#00C8D8';x.fillText(ch[Math.floor(Math.random()*ch.length)],i*fs,d[i]*fs);if(d[i]*fs>c.height&&Math.random()>.975)d[i]=0;d[i]++}setTimeout(function(){requestAnimationFrame(f)},50)})()})();
+
+// esplosione di stelle dorate
+function burst(){var c=$('fx'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;var cx=c.width/2,cy=Math.min(c.height*.35,300),P=[];
+for(var w=0;w<3;w++)for(var i=0;i<140;i++){var a=Math.random()*Math.PI*2,s=2+Math.random()*9;P.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,l:60+Math.random()*60,d:w*12,r:1+Math.random()*3,h:Math.random()<.18})}
+var t=0;(function f(){x.clearRect(0,0,c.width,c.height);var alive=false;P.forEach(function(p){if(t<p.d){alive=true;return}if(p.l<=0)return;alive=true;p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.vx*=.985;p.l--;var al=Math.min(1,p.l/40);x.globalAlpha=al;x.fillStyle=p.h?'#00E5FF':(Math.random()<.5?'#F4DF8E':'#D4AF37');x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();if(p.r>2.5){x.fillRect(p.x-p.r*3,p.y-.5,p.r*6,1);x.fillRect(p.x-.5,p.y-p.r*3,1,p.r*6)}});x.globalAlpha=1;t++;if(alive)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
+
+// regole di inserimento
+var PWD=/^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{20}$/, PIN=/^\d{10}$/;
+function chk(){var p=$('np').value,ok=PWD.test(p)&&p===$('np2').value&&PIN.test($('npin').value)&&$('npin').value===$('npin2').value;
+$('r1').className='rule'+(PWD.test(p)?' ok':'');$('r1').textContent=PWD.test(p)?'✓ password valida':('20 caratteri esatti · lettere · numeri · almeno un carattere speciale ('+p.length+'/20)');$('bset').disabled=!ok}
+['np','np2','npin','npin2'].forEach(function(i){$(i).addEventListener('input',chk)});
+['npin','npin2','pin'].forEach(function(i){$(i).addEventListener('input',function(e){e.target.value=e.target.value.replace(/\D/g,'').slice(0,10)})});
+
+$('bset').onclick=function(){$('bset').disabled=true;say('Salvataggio…');api({action:'setup_credentials',password:$('np').value,pin:$('npin').value},function(r){if(r.status==='success'){['np','np2','npin','npin2'].forEach(function(i){$(i).value=''});say('Credenziali salvate. Ora accedi.','ok');show('s-pwd');$('pw').focus()}else{say(r.message,'err');chk()}})};
+$('bpw').onclick=function(){say('Verifica…');api({action:'verify_password',password:$('pw').value},function(r){$('pw').value='';if(r.status==='success'){chl=r.challengeToken;say('');show('s-pin');$('pin').focus()}else say(r.message,'err')})};
+$('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('bpw').click()});
+$('bpin').onclick=function(){say('Verifica…');api({action:'verify_pin',challengeToken:chl,pin:$('pin').value},function(r){$('pin').value='';if(r.status==='success'){ses=r.sessionToken;say('');show('s-ok');burst();load()}else{say(r.message,'err');if(/scaduto/i.test(r.message||'')){show('s-pwd')}}})};
+$('pin').addEventListener('keydown',function(e){if(e.key==='Enter')$('bpin').click()});
+$('bout').onclick=function(){api({action:'logout',sessionToken:ses},function(){ses=null;say('Sei uscito.','ok');show('s-pwd')})};
+
+function load(){api({action:'get_dashboard',sessionToken:ses},function(r){if(r.status!=='success'){say(r.message||'Dati non disponibili','err');return}
+var c=r.perCategoria||{};$('kt').textContent=r.totale;$('kc').textContent=c.CORSO_ACADEMY||0;$('kp').textContent=(c.CONFERENZA_GRATUITA||0)+(c.PROVA_GRATUITA||0);
+if(r.crmUrl&&/^https:\/\//.test(r.crmUrl))$('crm').href=r.crmUrl;
+$('last').innerHTML=(r.ultimi||[]).map(function(l){return '<div><b>'+esc(l.nome)+'</b> · '+esc(l.percorso)+'<br><small>'+esc(l.data)+' · '+esc(l.whatsapp)+' · '+esc(l.stato)+'</small></div>'}).join('')||'<small>Nessuna richiesta ancora.</small>'})}
+
+api({action:'setup_status'},function(r){if(r.status!=='success'){say(r.message||'Sistema non disponibile','err');return}if(r.configured)show('s-pwd');else if(r.setupOpen)show('s-setup');else show('s-closed')});
+})();
+</script>
+</body>
+</html>
