@@ -111,6 +111,7 @@ details.g a:hover,details.g button:hover{background:rgba(0,229,255,.08)}
 .chips button{padding:6px 10px;border-radius:16px;border:1px solid rgba(212,175,55,.4);background:none;color:var(--ink);font:600 12px Inter;cursor:pointer}
 .chips button.on{background:rgba(0,229,201,.18);border-color:var(--aq)}
 .danger{border-color:rgba(255,90,79,.6)!important}
+@media(max-width:520px){.appg{grid-template-columns:minmax(0,1fr)!important;justify-items:center}}
 @media(prefers-reduced-motion:reduce){.orb,#bg .ph.on{animation:none}}
 </style>
 </head>
@@ -175,6 +176,7 @@ details.g a:hover,details.g button:hover{background:rgba(0,229,255,.08)}
     <button data-v="crm">CRM</button>
     <button data-v="corsi">Corsi e prove</button>
     <button data-v="comunic">Comunicazione</button>
+    <button data-v="app">App corsisti</button>
     <button data-v="controlli">Controlli</button>
   </div>
 
@@ -198,6 +200,26 @@ details.g a:hover,details.g button:hover{background:rgba(0,229,255,.08)}
     <!-- COMUNICAZIONE -->
     <section data-p="comunic" hidden>
       <div class="card"><h3>Posta, social e messaggi</h3><div class="grid" id="g-com"></div></div>
+    </section>
+    <!-- APP CORSISTI -->
+    <section data-p="app" hidden>
+      <div class="card"><h3>Suprema sul telefono dei corsisti</h3>
+        <p style="margin:0 0 12px">Manda questo link ai corsisti: aggiungono l'icona <b>Suprema</b> alla schermata Home e aprono la <b>landing</b> con un tocco. La X-BOX resta solo tua.</p>
+        <div style="display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:16px;align-items:center" class="appg">
+          <img src="qr-app.png" alt="QR per installare Suprema" style="width:100%;max-width:180px;border-radius:12px;background:#fff;padding:6px">
+          <div>
+            <div style="font:500 14px 'JetBrains Mono',monospace;background:#0E1726;border:1px solid rgba(212,175,55,.4);border-radius:10px;padding:10px;overflow-wrap:anywhere">https://supremafuturex.com/app.html</div>
+            <div class="grid" style="margin-top:10px">
+              <button class="lk" type="button" id="cpApp"><span class="ic">📋</span>Copia il link</button>
+              <a class="lk" target="_blank" rel="noopener" href="https://wa.me/?text=Aggiungi%20Suprema%20Future%20X%20alla%20schermata%20Home%20del%20tuo%20telefono%3A%20https%3A%2F%2Fsupremafuturex.com%2Fapp.html"><span class="ic">💬</span>Invia su WhatsApp</a>
+              <a class="lk" target="_blank" rel="noopener" href="https://supremafuturex.com/app.html"><span class="ic">👀</span>Vedi la pagina</a>
+              <a class="lk" download href="qr-app.png"><span class="ic">⬇️</span>Scarica il QR</a>
+            </div>
+            <div class="msg" id="appmsg"></div>
+          </div>
+        </div>
+        <p class="empty" style="margin-top:10px">Il QR si può stampare sulla cartellina o sui biglietti. Chi lo inquadra arriva alla pagina con le istruzioni per iPhone e Android.</p>
+      </div>
     </section>
     <!-- CONTROLLI -->
     <section data-p="controlli" hidden>
@@ -260,7 +282,8 @@ var L={
   fb:{i:'👍',t:'Facebook',u:'https://www.facebook.com/profile.php?id=61596867820336'},
   tt:{i:'🎵',t:'TikTok',u:'https://www.tiktok.com/@supremafuturex'},
   claude:{i:'✳️',t:'Parla con Claude',u:'https://claude.ai/new'},
-  todo:{i:'✅',t:'Cose da fare',u:'https://claude.ai/artifact/7YThQsF3r667yB9fGWRE1A'}
+  todo:{i:'✅',t:'Cose da fare',u:'https://claude.ai/artifact/7YThQsF3r667yB9fGWRE1A'},
+  appc:{i:'📲',t:'Pagina installa per corsisti',u:'https://supremafuturex.com/app.html'}
 };
 var a=function(k){var x=L[k];return '<a class="lk" href="'+esc(x.u)+'" target="_blank" rel="noopener"><span class="ic">'+x.i+'</span>'+esc(x.t)+'</a>'};
 var fill=function(id,keys){$(id).innerHTML=keys.map(a).join('')};
@@ -320,7 +343,7 @@ fill('g-corsi',['corsi','prova','tProva','tBase','tGold','tPrem','tEnt','tConf',
 fill('g-com',['gmail','tg','wa','cal','canva','yt','ig','fb','tt','site']);
 fill('g-sys',['script','supa','supaT','tally','capac','logs','sumup','drive','docs','todo','claude']);
 $('dock').innerHTML=['crm','script','supa','tally','gmail','claude'].map(function(k){var x=L[k];return '<a href="'+esc(x.u)+'" target="_blank" rel="noopener"><span class="ic">'+x.i+'</span>'+esc(x.t.replace('CRM completo','CRM').replace('Moduli Tally','Tally').replace('Parla con Claude','Claude'))+'</a>'}).join('');
-var MENU=[['CRM e contatti',['crm','unico','backend','supaT']],['Corsi e Academy',['corsi','prova','confer','tBase','tGold','tPrem','tEnt']],['Moduli Tally',['tally','tProva','tConf']],['Comunicazione',['gmail','tg','wa','cal','meet']],['Social e sito',['site','yt','ig','fb','tt','canva','docs']],['Sistema e controlli',['script','supa','capac','logs','sumup','drive']],['Claude e progetto',['claude','todo']]];
+var MENU=[['CRM e contatti',['crm','unico','backend','supaT']],['Corsi e Academy',['corsi','prova','confer','tBase','tGold','tPrem','tEnt']],['Moduli Tally',['tally','tProva','tConf']],['Comunicazione',['gmail','tg','wa','cal','meet']],['Social e sito',['site','yt','ig','fb','tt','canva','docs']],['Sistema e controlli',['script','supa','capac','logs','sumup','drive']],['Claude e progetto',['claude','todo']],['App corsisti',['appc']]];
 $('nav').innerHTML='<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><img src="favicon.png" alt="" style="width:40px;height:40px;border-radius:50%;border:1.5px solid #D4AF37"><b style="font:700 20px Cinzel,serif;color:#00E5FF">X-BOX</b></div>'+
  MENU.map(function(g,i){return '<details class="g"'+(i<2?' open':'')+'><summary>'+esc(g[0])+'</summary>'+g[1].map(function(k){var x=L[k];return '<a href="'+esc(x.u)+'" target="_blank" rel="noopener">'+x.i+' '+esc(x.t)+'</a>'}).join('')+'</details>'}).join('')+
  '<details class="g" open><summary>Sessione</summary><button type="button" id="bout">🚪 Esci dalla X-BOX</button></details>';
@@ -349,6 +372,7 @@ function carica(){
 function lista(){var u=(DATA&&DATA.ultimi)||[];var f=filtro==='ALL'?u:u.filter(function(l){return l.categoria===filtro});$('list').innerHTML=f.map(riga).join('')||'<p class="empty">Nessuna richiesta di questo tipo.</p>'}
 $('chips').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;filtro=b.dataset.c;[].forEach.call($('chips').children,function(x){x.classList.toggle('on',x===b)});lista()});
 
+$('cpApp').onclick=function(){var u='https://supremafuturex.com/app.html';(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){$('appmsg').textContent='Link copiato.';$('appmsg').className='msg ok'},function(){$('appmsg').textContent='Copia non riuscita: tieni premuto sul link e copia.';$('appmsg').className='msg err'})};
 /* comandi */
 $('g-cmd').innerHTML='<button class="lk" type="button" id="cRef"><span class="ic">↻</span>Aggiorna i dati</button><button class="lk" type="button" id="cTest"><span class="ic">🔔</span>Prova le notifiche</button><button class="lk danger" type="button" id="cKill"><span class="ic">🛑</span>Kill Switch</button>';
 var cm=function(t,k){$('cmsg').textContent=t;$('cmsg').className='msg '+(k||'')};
