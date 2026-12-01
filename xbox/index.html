@@ -132,10 +132,10 @@ details.g a:hover,details.g button:hover{background:rgba(0,229,255,.08)}
       <p>Le credenziali non sono ancora state create.</p>
       <p class="sub">Nello script esegui <b>ATTIVA_PRIMO_ACCESSO</b>, poi ricarica questa pagina entro 15 minuti.</p>
     </section>
-    <section id="s-setup" hidden>
+    <section id="s-setup" hidden><form id="fset" method="post" action="#" autocomplete="on"><input type="text" name="username" autocomplete="username" value="ceo@supremafuturex.com" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
       <p><b>Primo accesso</b>: crea password e PIN.</p>
       <label for="np">Password (20 caratteri)</label>
-      <div class="pwr"><input id="np" type="password" maxlength="20" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="eye" data-t="np" aria-label="Mostra la password">👁</button></div>
+      <div class="pwr"><input id="np" name="new-password" type="password" maxlength="20" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="eye" data-t="np" aria-label="Mostra la password">👁</button></div>
       <div class="rule" id="r1">20 caratteri · lettere · numeri · almeno un simbolo</div>
       <label for="np2">Ripeti la password</label>
       <input id="np2" type="password" maxlength="20" autocomplete="new-password">
@@ -143,13 +143,13 @@ details.g a:hover,details.g button:hover{background:rgba(0,229,255,.08)}
       <input id="npin" type="password" inputmode="numeric" maxlength="10" autocomplete="off">
       <label for="npin2">Ripeti il PIN</label>
       <input id="npin2" type="password" inputmode="numeric" maxlength="10" autocomplete="off">
-      <button class="btn" id="bset" disabled>Salva password e PIN</button>
+      <button class="btn" id="bset" type="submit" disabled>Salva password e PIN</button></form>
     </section>
-    <section id="s-pwd" hidden>
+    <section id="s-pwd" hidden><form id="fpw" method="post" action="#" autocomplete="on"><input type="text" name="username" autocomplete="username" value="ceo@supremafuturex.com" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
       <label for="pw">Password</label>
-      <div class="pwr"><input id="pw" type="password" maxlength="20" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="eye" data-t="pw" aria-label="Mostra la password">👁</button></div>
+      <div class="pwr"><input id="pw" name="password" type="password" maxlength="20" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="eye" data-t="pw" aria-label="Mostra la password">👁</button></div>
       <div class="rule" id="pwc">0/20</div>
-      <button class="btn" id="bpw">Avanti</button>
+      <button class="btn" id="bpw" type="submit">Avanti</button></form>
     </section>
     <section id="s-pin" hidden>
       <label for="pin">PIN (10 cifre)</label>
@@ -310,9 +310,8 @@ var miss=[];if(p.length!==20)miss.push(p.length+'/20 caratteri');if(!/[A-Za-z]/.
 $('r1').className='rule'+(PWD.test(p)?' ok':'');$('r1').textContent=PWD.test(p)?'✓ password valida':miss.join(' · ');$('bset').disabled=!ok}
 ['np','np2','npin','npin2'].forEach(function(i){$(i).addEventListener('input',chk)});
 ['npin','npin2','pin'].forEach(function(i){$(i).addEventListener('input',function(e){e.target.value=e.target.value.replace(/\D/g,'').slice(0,10)})});
-$('bset').onclick=function(){$('bset').disabled=true;say('Salvataggio…');api({action:'setup_credentials',password:$('np').value,pin:$('npin').value},function(r){if(r.status==='success'){['np','np2','npin','npin2'].forEach(function(i){$(i).value=''});say('Credenziali salvate. Ora accedi.','ok');show('s-pwd')}else{say(r.message,'err');chk()}})};
-$('bpw').onclick=function(){say('Verifica…');api({action:'verify_password',password:$('pw').value},function(r){$('pw').value='';$('pwc').textContent='0/20';if(r.status==='success'){chl=r.challengeToken;say('');show('s-pin');$('pin').focus()}else say(r.message,'err')})};
-$('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('bpw').click()});
+$('fset').onsubmit=function(e){e.preventDefault();$('bset').disabled=true;say('Salvataggio…');api({action:'setup_credentials',password:$('np').value,pin:$('npin').value},function(r){if(r.status==='success'){['np','np2','npin','npin2'].forEach(function(i){$(i).value=''});say('Credenziali salvate. Ora accedi.','ok');show('s-pwd')}else{say(r.message,'err');chk()}})};
+$('fpw').onsubmit=function(e){e.preventDefault();say('Verifica…');api({action:'verify_password',password:$('pw').value},function(r){if(r.status==='success'){chl=r.challengeToken;setTimeout(function(){$('pw').value='';$('pwc').textContent='0/20'},1500);say('');show('s-pin');$('pin').focus()}else say(r.message,'err')})};
 $('pw').addEventListener('input',function(){var n=$('pw').value.length;$('pwc').textContent=n+'/20'+(n===20?' ✓':'');$('pwc').className='rule'+(n===20?' ok':'')});
 document.querySelectorAll('.eye').forEach(function(b){b.onclick=function(){var i=$(b.dataset.t);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁':'🙈'}});
 $('bpin').onclick=function(){say('Verifica…');api({action:'verify_pin',challengeToken:chl,pin:$('pin').value},function(r){$('pin').value='';if(r.status==='success'){ses=r.sessionToken;try{sessionStorage.setItem('xbox_ses',ses)}catch(e){}say('');entra(true)}else{say(r.message,'err');if(/scaduto/i.test(r.message||''))show('s-pwd')}})};
