@@ -222,3 +222,13 @@ create table if not exists promozioni (
   aggiornato_il timestamptz default now()
 );
 alter table promozioni enable row level security;
+
+-- ===================== V47 · Area Corsisti: cartella Drive e sola lettura =====================
+alter table corsisti add column if not exists drive_cartella_id text,
+  add column if not exists drive_cartella_url text,
+  add column if not exists drive_accesso text,          -- 'modifica' | 'lettura'
+  add column if not exists drive_creata_il timestamptz,
+  add column if not exists sola_lettura_il timestamptz;
+insert into impostazioni(chiave,valore) values ('cartelle_corsisti',
+  '{"radice":"SUPREMA_CORSISTI","modelli":{"base":"","gold":"","premium":"","enterprise":"","tutti":""},"sottocartelle":["01 Compiti","02 Appunti","03 Materiali","04 Progetti"]}'::jsonb)
+  on conflict (chiave) do nothing;

@@ -69,3 +69,6 @@ Prompt per una chat nuova:
 - `Codice-V46.gs` = V45 + sezione 21: Sala Contenuti mese di prova (pacchetto settimanale scritto da Ginevra: 4 post × 3 versioni, salvati come bozze da approvare; statistiche contatti per post con `?p=<id>` sul Point), Incontro settimanale leader (default venerdì 18:00, giorni spuntabili in X-BOX → Rete Leader, inviti e promemoria automatici ogni ora, presenze), Promozioni (tabella `promozioni`, X-BOX → Materiali → 🎁 Promozioni con caricamento foto/video su Drive, sezione landing `#SEC-PROMO` sotto Luxury Model).
 - Database già aggiornato (migrazione `sala_contenuti_incontri_promozioni`), 16 bozze per dicembre, 1 promozione di prova con video `media/promo-video.mp4`.
 - Da fare dal CEO: incollare il V46, Nuova versione, ATTIVA_AUTOMATISMI; approvare i post in X-BOX → Sala Contenuti; incollare il link Meet fisso in Rete Leader → Incontro settimanale; caricare la promozione vera.
+
+## V47 da installare
+Incolla `Codice-V47.gs` al posto del codice, poi Gestisci deployment → matita → Nuova versione → Esegui. Poi esegui `ATTIVA_AUTOMATISMI` una volta. Nessuna chiave nuova.
