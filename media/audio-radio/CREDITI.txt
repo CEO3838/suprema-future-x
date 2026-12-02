@@ -1,0 +1,18 @@
+Radio Suprema - brani classici italiani (it-01 ... it-13)
+Fonte: Library of Congress, National Jukebox, tramite Internet Archive (collezione loc-jukebox).
+Licenza indicata dalla fonte: Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/).
+Registrazioni originali 1904-1923; file convertiti in mp3 mono 96 kbps con volume uniformato.
+
+01 'O sole mio - Enrico Caruso, 1916 - loc-jukebox-16387-o-sole-mio
+02 Funiculì funiculà - Royal Italian Marine Band, 1908 - loc-jukebox-723328-funicul-funicul
+03 Santa Lucia - Titta Ruffo, 1923 - loc-jukebox-68649-santa-lucia
+04 Torna a Surriento - Pasquale Amato, 1914 - loc-jukebox-134456-torna-a-surriento
+05 Mattinata (Tosti) - Mario Ancona, 1907 - loc-jukebox-422185-mattinata
+06 La donna è mobile - Enrico Caruso, 1908 - loc-jukebox-126158-la-donna-mobile
+07 Vesti la giubba - Enrico Caruso, 1904 - loc-jukebox-119158-vesti-la-giubba
+08 Una furtiva lagrima - Enrico Caruso, 1904 - loc-jukebox-119122-una-furtiva-lagrima
+09 E lucevan le stelle - Enrico Caruso, 1909 - loc-jukebox-128039-e-lucevan-le-stelle
+10 Celeste Aida - Enrico Caruso, 1904 - loc-jukebox-119132-celeste-aida
+11 Musica proibita - Enrico Caruso, 1917 - loc-jukebox-11789-musica-proibita
+12 Marechiare - Titta Ruffo, 1923 - loc-jukebox-68653-marechiare
+13 L'addio a Napoli - Enrico Caruso, 1919 - loc-jukebox-33537-l-addio-a-napoli
