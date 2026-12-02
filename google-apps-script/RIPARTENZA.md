@@ -15,7 +15,7 @@ Prompt per una chat nuova:
 
 ## Prossimi blocchi
 
-- Blocco 6 (resto): Gold Card da SFX 00002, Area Corsista con accesso, Kit Enterprise.
+- Blocco 6 (resto): RAPPORTI DI ALISON automatici alle 09:00, 17:00, 21:00 (orari già salvati in impostazioni.rapporti_alison; serve trigger + funzione che riassume lead, approvazioni, posta, spesa e invia email+Telegram). Poi Gold Card da SFX 00002, Area Corsista con accesso, Kit Enterprise.
 - Blocco 7: Vault e sicurezza (90 regole), idee corsisti / X-BOX / landing, 12 suggerimenti, lead generation legale, Meta Business Suite. Black Studios per ultimo.
 
 ## Aggiornamento 2 dicembre, mattina
