@@ -6,8 +6,8 @@ Prompt per una chat nuova:
 
 ## Stato al 2 dicembre 2026 (notte)
 
-- Blocchi 1-5 fatti e pubblicati su supremafuturex.com/xbox/.
-- Codice Google più recente: `Codice-V38.gs` (contiene tutto). Pagina di copia: claude.ai/artifact/VE9TU9EG3tCoTyqDQH2gg3.
+- Blocchi 1-5 e Blocco 6 parte 1 (Alison AI sul sito) fatti e pubblicati su supremafuturex.com/xbox/.
+- Codice Google più recente: `Codice-V39.gs` (contiene tutto). Pagina di copia: claude.ai/artifact/VE9TU9EG3tCoTyqDQH2gg3.
 - Schema Supabase completo: `supabase-schema.sql` (tutte le tabelle sono già create nel progetto evqtdeuunzdywpbynvwb).
 - Le pagine X-BOX nuove sono in `xbox/index.html` (oggetto `P`: corsisti, programmi, finanza, social, materiali, radio, posta, privato, rete).
 - Pagina pubblica leader: `leader/index.html` (+ `404.html` per l'indirizzo /leader/nome).
@@ -15,5 +15,5 @@ Prompt per una chat nuova:
 
 ## Prossimi blocchi
 
-- Blocco 6: Alison con AI vera sul sito (domanda 5 → CEO, domanda 10 → conferenza), Gold Card da SFX 00002, Area Corsista con accesso, Kit Enterprise.
+- Blocco 6 (resto): Gold Card da SFX 00002, Area Corsista con accesso, Kit Enterprise.
 - Blocco 7: Vault e sicurezza (90 regole), idee corsisti / X-BOX / landing, 12 suggerimenti, lead generation legale, Meta Business Suite. Black Studios per ultimo.
