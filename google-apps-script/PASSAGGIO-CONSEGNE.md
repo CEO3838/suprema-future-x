@@ -276,3 +276,28 @@ Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX
 - **Imperya non va mai nominata** in Area, Point, SEO: qui solo Suprema Future X (decisione del CEO).
 - In attesa di approvazione del CEO: voce "Area Corsisti" nel Suprema Menu della landing (solo sul branch di lavoro).
 - Da fare: CRM e Kit Enterprise (impostazione `kit_enterprise.voci` = [{titolo, descrizione, link}] letta dall'Area), Posta per alias, PDF Gold Card.
+
+## Aggiornamento 2 dicembre, notte · Blocco unico 1-26 (sempre codice V45)
+
+Tutto dentro `Codice-V45.gs` (sezione 20 in fondo + `CONDIVIDI_KIT`). Il CEO installa una sola volta.
+
+- **Azioni X-BOX nuove:** posta_alias, posta_fatta, attestato_emetti, rate_crea, rata_pagata, crm_colonne, crm_sposta, cerca_ovunque, grafici_percorso, cruscotto_oggi, sumup_sincronizza, vault_apri, demo_crea, demo_elimina, lead_statistiche, servizi_stato. Pubblica: get_attestato_pubblico. Area: area_sos.
+- **Tabelle nuove:** attestati, rate, sos, posta_fatte, contenuti, vault, pagamenti_sumup (+ colonne leads.crm_stato, corsisti.inattivo_avvisato, corsisti.benvenuto_il). Vedi `supabase-schema.sql`.
+- **Automatismi:** CONTROLLA_POSTA ogni ora fa anche allarme sito, inattività 48h, promemoria rate, sincronizzazione prenotazioni Google Calendar. RESOCONTO_DOMENICA (domenica 20:30). CONTROLLO_NOTTURNO fa la copia su Drive (cartella SUPREMA_BACKUP, 30 giorni).
+- **Kit di benvenuto** automatico al nuovo corsista (dopoSalvaCorsista_); attestato automatico quando lo stato diventa "completato" (codice ATT-AAAA-XXXXXXXX, pagina pubblica `/verifica/?c=`).
+- **Rate:** 83,33 / 100 / 116 € (RATE_PREDEFINITE_), ricevute RIC-AAAA-NNNNN.
+- **Meta Lead Ads:** doGet verifica (META_VERIFY_TOKEN), doPost con object=page → lead (META_PAGE_TOKEN). Solo contatti con consenso.
+- **Pagine:** `/area/` (SOS, Pagamenti, Sala Contenuti, PDF Gold Card, attestato PDF con QR + LinkedIn, prenota dal calendario), `/verifica/`, X-BOX (Oggi, Cerca, Posta per alias, CRM a colonne, Grafici + calcolatrice, Rate, Attestati, SOS, Sala Contenuti, Vault + 90 regole, Lead generation, Servizi: SumUp, modalità prova, offline in sola lettura), barra Copia / Stampa-PDF / Email in ogni pagina. Point non attivo → torna alla home dopo 6 secondi.
+- **Kit Enterprise su Drive (proprietario ceo@supremafuturex.com), link in `impostazioni.kit_enterprise.voci`:**
+  - CRM personale `1QIinFIOLnS6se76iwTiutyFVzIxr0jpKo089-NzFYr0`
+  - Calcolatore prezzi e margini `1P7k9d9n2roD0Us3bVRvnFI7oZNVb8pHNAhyfxn9oAMQ`
+  - Planner 150 giorni `120CZSNwPLEORPmCsUqeyPmuBes5VfzJu5AsIBaAvC9c`
+  - Business plan `1Fw9Ri2zXxkpoCfZKgWi2meMeWKOxNAIWx_rG2q0ZXsA`
+  - Modelli di comunicazione `1k-rnS2PVNM7HqaP6cgI2kY2iHx6sk0t5kxg7IIp5_TM`
+  - Profilo professionale `1At-OWfmfsE0Kv1VfUeXL5k92bSspfyfXE06qV22ttQU`
+  - Kit e-commerce `14qZ9fE9fIIMumDyQGGIeIeKGQ3bjMvGE1Z5VZTx6xt8`
+  - Fogli in locale it_IT: nelle formule usare sempre ";".
+  - Il link pubblico (necessario per "Crea la tua copia") lo attiva `CONDIVIDI_KIT`, lanciata da ATTIVA_AUTOMATISMI (il connettore Drive non può farlo).
+- **Registro privacy art. 30:** Google Doc `1yNl5anVmMpB5XI1tCBcs9mw2a9FoFDPXMf566yATGOQ` (privato, nel Vault), bozza da far firmare al legale.
+- **Esclusi per decisione del CEO:** Borsa di Studio, Suprema Black Studios.
+- **Chiavi facoltative (solo Proprietà dello script):** SUMUP_API_KEY, UMAMI_API_KEY + UMAMI_SITE_ID, META_PAGE_TOKEN + META_VERIFY_TOKEN.

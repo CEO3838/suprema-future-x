@@ -47,7 +47,7 @@ function e(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return 
 function ok(u){return /^https:\/\//.test(u||'')}
 function post(b){return fetch(API,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json()})}
 var PERC={prova:'Prova gratuita',base:'Suprema Base',gold:'Corso Gold',premium:'Corso Premium',enterprise:'Corso Enterprise'};
-function nonTrovata(){app.innerHTML='<div class="cm-card cm-glow" style="text-align:center;margin-top:8vh"><h1 class="cm-h1">Suprema Point non disponibile</h1><p class="cm-sub">Questa pagina non è attiva. Visita il sito ufficiale di Suprema Future X.</p><a class="cm-btn solid" href="/">Vai a Suprema Future X</a></div>'}
+function nonTrovata(){app.innerHTML='<div class="cm-card cm-glow" style="text-align:center;margin-top:8vh"><h1 class="cm-h1">Suprema Point non disponibile</h1><p class="cm-sub">Questa pagina non è attiva. Tra pochi secondi ti portiamo al sito ufficiale di Suprema Future X.</p><a class="cm-btn solid" href="/">Vai a Suprema Future X</a></div>';if(q)setTimeout(function(){location.replace('/')},6000)}
 if(!q){nonTrovata();return}
 post({action:'get_leader_pubblico',id:q}).then(function(r){
  if(!r||r.status!=='success'){nonTrovata();return}

@@ -194,6 +194,7 @@ function doGet(e) {
     return jsonResponse_({ code: 503, status: 'SERVICE_UNAVAILABLE', message: 'KILL SWITCH ATTIVO' });
   }
 
+  if (params['hub.mode']) { const v = metaVerifica_(params); if (v) return v; }
   const action = params.action || 'ping';
 
   if (action === 'download_vault_asset') {
@@ -223,6 +224,10 @@ function doPost(e) {
     if (b0 && b0.action === 'chiedi_alison_pubblico') {
       if (isKillSwitchActive_()) return jsonResponse_({ status: 'error', message: 'Servizio in pausa' });
       return jsonResponse_(chiediAlisonPubblico_(b0));
+    }
+    // V45: contatti da Meta Lead Ads (riletti da Meta con la nostra chiave)
+    if (b0 && b0.object === 'page' && Array.isArray(b0.entry)) {
+      try { return jsonResponse_(metaLead_(b0)); } catch (errM) { writeAuditLog_('ERROR_META', errM.toString()); return jsonResponse_({ status: 'error' }); }
     }
     // V45: Area Corsisti (sessione propria del corsista, niente lock globale)
     if (b0 && typeof b0.action === 'string' && b0.action.indexOf('area_') === 0) {
@@ -362,6 +367,25 @@ function routeAction_(body) {
     case 'classroom_invita': requireSession_(body.sessionToken); return classroomInvita_(body);
     case 'classroom_avviso': requireSession_(body.sessionToken); return classroomAvviso_(body);
     case 'classroom_aggiorna': requireSession_(body.sessionToken); return classroomAggiorna_();
+
+    // V45 · blocco unico
+    case 'posta_alias': requireSession_(body.sessionToken); return postaAlias_(body);
+    case 'posta_fatta': requireSession_(body.sessionToken); return postaFatta_(body);
+    case 'attestato_emetti': requireSession_(body.sessionToken); return emettiAttestato_(body);
+    case 'rate_crea': requireSession_(body.sessionToken); return creaPianoRate_(body);
+    case 'rata_pagata': requireSession_(body.sessionToken); return rataPagata_(body);
+    case 'crm_colonne': requireSession_(body.sessionToken); return crmColonne_();
+    case 'crm_sposta': requireSession_(body.sessionToken); return crmSposta_(body);
+    case 'cerca_ovunque': requireSession_(body.sessionToken); return cercaOvunque_(body);
+    case 'grafici_percorso': requireSession_(body.sessionToken); return graficiPercorso_(body);
+    case 'cruscotto_oggi': requireSession_(body.sessionToken); return cruscottoOggi_();
+    case 'sumup_sincronizza': requireSession_(body.sessionToken); return sincronizzaSumUp_(true);
+    case 'vault_apri': requireSession_(body.sessionToken); return vaultApri_(body);
+    case 'demo_crea': requireSession_(body.sessionToken); return creaDemo_();
+    case 'demo_elimina': requireSession_(body.sessionToken); return eliminaDemo_();
+    case 'lead_statistiche': requireSession_(body.sessionToken); return leadStatistiche_(body);
+    case 'servizi_stato': requireSession_(body.sessionToken); return serviziStato_();
+    case 'get_attestato_pubblico': return attestatoPubblico_(body.codice);
     case 'get_testimonianze_pubbliche': return getTestimonianzePubbliche_();
 
     // V38 · Rete Leader (lettura pubblica solo della pagina attiva)
@@ -1311,6 +1335,7 @@ function CONTROLLO_NOTTURNO() {
   } else if (pct >= 0.7 || nota) {
     sendTelegramMessage_(testo + (pct >= 0.7 ? '\n\n⚠️ Google al 70%: prepariamo la Fase 3.' : ''));
   }
+  try { copiaNotturnaDrive_(); } catch (e) { writeAuditLog_('WARN_BACKUP', e.toString()); sendTelegramMessage_('⚠️ <b>Copia notturna</b> non riuscita: ' + escTg_(e.message || e)); }
   writeAuditLog_('CONTROLLO_NOTTURNO', 'Google ' + contattiGoogle + ' | Supabase ' + contattiSupabase + ' | carico ' + pctTxt);
 }
 
@@ -1348,18 +1373,21 @@ function SUPABASE_SVEGLIA() {
 
 /** Da eseguire UNA volta: attiva tutti gli automatismi (coda ogni ora, controllo notturno, sveglia Supabase) */
 function ATTIVA_AUTOMATISMI() {
-  const nomi = ['SUPABASE_SVEGLIA', 'RIPROVA_CODA_SUPABASE', 'CONTROLLO_NOTTURNO', 'CONTROLLA_POSTA', 'RAPPORTO_ALISON'];
+  const nomi = ['SUPABASE_SVEGLIA', 'RIPROVA_CODA_SUPABASE', 'CONTROLLO_NOTTURNO', 'CONTROLLA_POSTA', 'RAPPORTO_ALISON', 'RESOCONTO_DOMENICA'];
   ScriptApp.getProjectTriggers().forEach(function (t) { if (nomi.indexOf(t.getHandlerFunction()) !== -1) ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('RIPROVA_CODA_SUPABASE').timeBased().everyHours(1).create();
   ScriptApp.newTrigger('CONTROLLO_NOTTURNO').timeBased().everyDays(1).atHour(3).create();
   ScriptApp.newTrigger('SUPABASE_SVEGLIA').timeBased().everyDays(1).atHour(4).create();
   ScriptApp.newTrigger('CONTROLLA_POSTA').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('RESOCONTO_DOMENICA').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(20).nearMinute(30).inTimezone(TZ_).create();
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('MODALITA')) p.setProperty('MODALITA', 'DOPPIO');
   if (!p.getProperty('STANDBY_AUTOMATICO')) p.setProperty('STANDBY_AUTOMATICO', 'si');
+  let kitMsg = '';
+  try { kitMsg = ', ' + CONDIVIDI_KIT(); } catch (e) { writeAuditLog_('WARN_KIT', e.toString()); }
   let rapporti = 'rapporti di Alison non attivati (Supabase non raggiungibile)';
   try { rapporti = 'rapporti di Alison alle ' + ATTIVA_RAPPORTI_ALISON().join(', '); } catch (e) { writeAuditLog_('WARN_RAPPORTI', e.toString()); }
-  Logger.log('Automatismi attivi: coda ogni ora, posta ogni ora, controllo notturno alle 3:00, sveglia Supabase alle 4:00, ' + rapporti + '. Modalità: ' + p.getProperty('MODALITA'));
+  Logger.log('Automatismi attivi: coda ogni ora, posta ogni ora, controllo notturno alle 3:00, sveglia Supabase alle 4:00, ' + rapporti + kitMsg + '. Modalità: ' + p.getProperty('MODALITA'));
 }
 
 /** Nome vecchio, tenuto per compatibilità */
@@ -1565,6 +1593,12 @@ const TABELLE_ = {
   premi: { ordine: 'creato_il.desc', campi: ['corsista_id','beneficiario','tipo','motivo','stato','carta_destinatario','note'] },
   incontri_leader: { ordine: 'quando.desc', campi: ['quando','titolo','link_meet','ordine_giorno','note','presenze'] },
   testimonianze: { ordine: 'creato_il.desc', campi: ['stato','motivo'] },
+  rate: { ordine: 'scadenza.asc', campi: ['corsista_id','numero','di','importo','scadenza','stato','metodo','note'] },
+  sos: { ordine: 'creato_il.desc', campi: ['stato','risposta'] },
+  contenuti: { ordine: 'creato_il.desc', campi: ['titolo','testo','media_url','formato','pubblicato','giorno'] },
+  vault: { ordine: 'creato_il.desc', campi: ['titolo','categoria','url','note'] },
+  attestati: { ordine: 'creato_il.desc', campi: ['stato'], chiaveTesto: true },
+  pagamenti_sumup: { ordine: 'data.desc', campi: ['abbinato'], chiaveTesto: true },
   incontri: { ordine: 'quando.desc.nullsfirst', campi: ['corsista_id','quando','durata_min','stato','link_meet','nota_corsista','nota_ceo'] },
   messaggi: { ordine: 'creato_il.desc', campi: ['corsista_id','da','testo','letto'] },
   lezioni: { ordine: 'quando.desc', campi: ['percorso','titolo','quando','link_meet','note'] },
@@ -1606,6 +1640,8 @@ function datiSalva_(body) {
   }
   const r0 = (out || [])[0];
   if (body.tabella === 'corsisti' && r0 && body.evento) supa_('post', 'corsisti_eventi', [{ corsista_id: r0.id, testo: String(body.evento) }], 'return=minimal');
+  if (body.tabella === 'corsisti' && r0) { try { dopoSalvaCorsista_(r0); } catch (e) { writeAuditLog_('WARN_CORSISTA', e.toString()); } }
+  if (r0 && body.tabella === 'sos' && body.riga && body.riga.risposta) { try { messaggioSistema_(r0.corsista_id, 'Risposta al tuo SOS: ' + String(body.riga.risposta).slice(0, 1500)); const cs = (supa_('get', 'corsisti?select=nome,email&id=eq.' + r0.corsista_id) || [])[0]; mailCorsista_(cs, 'Risposta al tuo SOS', 'Ciao ' + nomeBreve_(cs && cs.nome) + ',\n\n' + body.riga.risposta + '\n\nLa trovi anche nei Messaggi della tua Area: ' + AREA_URL_ + '\n\nSuprema Future X'); } catch (e) { writeAuditLog_('WARN_SOS', e.toString()); } }
   if (r0 && (body.tabella === 'incontri' || body.tabella === 'messaggi')) { try { avvisaCorsista_(body.tabella, r0); } catch (e) { writeAuditLog_('WARN_AVVISO', e.toString()); } }
   if (body.tabella === 'corsisti' && r0 && r0.gold_card) { try { supa_('patch', 'goldcard?card_id=eq.' + enc_(r0.gold_card), { punti: Number(r0.punti) || 0, titolare: r0.nome, email: r0.email, livello: r0.percorso === 'enterprise' ? 'enterprise' : 'gold', aggiornato_il: new Date().toISOString() }, 'return=minimal'); } catch (e) {} }
   writeAuditLog_('DATI_SALVA', body.tabella + ' #' + (r0 ? r0.id : '?'));
@@ -1650,6 +1686,7 @@ function corsistaDaApprovazione_(ap) {
   if (esiste) { supa_('patch', 'corsisti?id=eq.' + esiste.id, dati, 'return=minimal'); id = esiste.id; }
   else { dati.codice = codiceSfxPerEmail_(dati.email); id = (supa_('post', 'corsisti', [dati], 'return=representation') || [])[0].id; }
   supa_('post', 'corsisti_eventi', [{ corsista_id: id, testo: 'Attivato da approvazione CEO: ' + ap.titolo + ' (' + percorso + ', ' + giorni + ' giorni)' }], 'return=minimal');
+  try { const cn = (supa_('get', 'corsisti?select=*&id=eq.' + id) || [])[0]; if (cn) dopoSalvaCorsista_(cn); } catch (e) { writeAuditLog_('WARN_BENVENUTO', e.toString()); }
 }
 /** Riepilogo finanza del mese (AAAA-MM) con ripartizione e stima imposte */
 function getFinanza_(mese) {
@@ -1814,6 +1851,7 @@ function getRadioPubblica_() {
 function CONTROLLA_POSTA() {
   try { controllaPosta_(false); } catch (e) { writeAuditLog_('ERROR_POSTA', e.toString()); }
   try { recuperaRapporti_(); } catch (e) { writeAuditLog_('WARN_RAPPORTI', e.toString()); }
+  try { controllaOgniOra_(); } catch (e) { writeAuditLog_('WARN_ORARIO', e.toString()); }
 }
 function controllaPosta_(manuale) {
   const conf = leggiImpostazione_('rapporti_alison') || {};
@@ -2050,8 +2088,9 @@ function generaRapporto_(fascia, tipo, invia) {
     const ult = (supa_('get', 'rapporti_alison?select=periodo_a&tipo=eq.automatico&order=creato_il.desc&limit=1') || [])[0];
     if (ult && ult.periodo_a && tipo === 'automatico') { const d = new Date(ult.periodo_a); if (d > da && d < adesso) da = d; }
   } catch (e) {}
+  if (tipo === 'settimanale') da = new Date(adesso.getTime() - 7 * 86400000);
   const D = datiRapporto_(da, adesso);
-  const titolo = (tipo === 'automatico' ? 'Rapporto delle ' + fascia : tipo === 'prova' ? 'Rapporto di prova' : 'Rapporto chiesto alle ' + Utilities.formatDate(adesso, TZ_, 'HH:mm'));
+  const titolo = (tipo === 'automatico' ? 'Rapporto delle ' + fascia : tipo === 'prova' ? 'Rapporto di prova' : tipo === 'settimanale' ? 'Resoconto della settimana' : 'Rapporto chiesto alle ' + Utilities.formatDate(adesso, TZ_, 'HH:mm'));
   const quando = 'dal ' + Utilities.formatDate(da, TZ_, 'dd/MM HH:mm') + ' al ' + Utilities.formatDate(adesso, TZ_, 'dd/MM HH:mm');
 
   // commento di Alison: riceve solo numeri
@@ -2765,6 +2804,7 @@ function routeArea_(b) {
     case 'area_settimana': return areaSettimana_(c, b);
     case 'area_registro': return areaRegistro_(c, b);
     case 'area_pagina': return areaPagina_(c, b);
+    case 'area_sos': return areaSos_(c, b);
   }
   return { status: 'error', message: 'Azione non riconosciuta: ' + b.action };
 }
@@ -2793,6 +2833,11 @@ function areaDati_(s) {
   const pagina = safe(function () { return (supa_('get', 'leader?select=*&corsista_id=eq.' + c.id) || [])[0] || null; }, null);
   const bacheca = safe(function () { return (supa_('get', 'bacheca?select=titolo,testo,link,creato_il,scade_il&pubblicato=eq.true&order=creato_il.desc&limit=5') || []).filter(function (x) { return !x.scade_il || x.scade_il >= oggi; }); }, []);
   const classi = safe(function () { return (leggiImpostazione_('classroom') || {}).classi || {}; }, {});
+  const rate = safe(function () { return supa_('get', 'rate?select=id,numero,di,importo,scadenza,stato,pagata_il,ricevuta&corsista_id=eq.' + c.id + '&stato=neq.annullata&order=scadenza.asc') || []; }, []);
+  const attestati = safe(function () { return supa_('get', 'attestati?select=codice,percorso,data_fine,stato,nome&corsista_id=eq.' + c.id + '&stato=eq.valido') || []; }, []);
+  const sos = safe(function () { return supa_('get', 'sos?select=id,testo,stato,risposta,creato_il&corsista_id=eq.' + c.id + '&order=creato_il.desc&limit=10') || []; }, []);
+  const contenuti = pagina && pagina.stato === 'attiva' ? safe(function () { return supa_('get', 'contenuti?select=id,titolo,testo,media_url,formato,giorno&pubblicato=eq.true&order=creato_il.desc&limit=40') || []; }, []) : [];
+  const prenota = safe(function () { return confPrenotazioni_().link || ''; }, '');
   const kit = c.percorso === 'enterprise' ? safe(function () { return (leggiImpostazione_('kit_enterprise') || {}).voci || []; }, []) : [];
   const previsti = incontriPrevisti_(c.percorso);
   const fatti = incontri.filter(function (i) { return i.stato === 'fatto'; }).length;
@@ -2812,7 +2857,7 @@ function areaDati_(s) {
     lezioni: lezioni, materiali: materiali, messaggi: messaggi, settimanaCorrente: sett, settimane: settimane, registro: registro,
     pagina: pagina, paginaAmmessa: !!(conf.pagine_percorsi || {})[c.percorso], nomePagine: conf.nome_pagine, bacheca: bacheca,
     classe: classi[c.percorso] || null, kit: kit, avanzamento: avanzamento, giorniPassati: giorniPassati, giorniTotali: giorniTot,
-    compitiFatti: okCompiti, compitiTotali: totCompiti };
+    compitiFatti: okCompiti, compitiTotali: totCompiti, rate: rate, attestati: attestati, sos: sos, contenuti: contenuti, prenota: /^https:\/\//.test(prenota) ? prenota : '' };
 }
 
 /* ---------- Azioni del corsista ---------- */
@@ -2996,4 +3041,573 @@ function PROVA_CLASSROOM() {
   if (!classroomOk_()) { Logger.log(MSG_CLASSROOM_); return; }
   const r = Classroom.Courses.list({ pageSize: 5 });
   Logger.log('Classroom collegato. Classi trovate: ' + ((r.courses || []).map(function (x) { return x.name; }).join(', ') || 'nessuna'));
+}
+
+/* ============================================================================
+ * 20. V45 · BLOCCO UNICO
+ * Posta per alias, attestati con QR, kit di benvenuto, inattività 48 ore, rate e ricevute,
+ * SOS, prenotazioni Calendar, CRM a colonne, ricerca unica, grafici, cruscotto di oggi,
+ * resoconto della domenica, Sala Contenuti, uscita ordinata, SumUp, Vault e regole,
+ * allarme sito, copia notturna su Drive, modalità prova, lead generation (Meta).
+ * ========================================================================== */
+const SITO_ = 'https://supremafuturex.com';
+const VERIFICA_URL_ = SITO_ + '/verifica/?c=';
+const COLONNE_CRM_ = ['nuovo', 'contattato', 'appuntamento', 'iscritto', 'perso'];
+const RATE_PREDEFINITE_ = { gold: 83.33, premium: 100, enterprise: 116 };
+const DEMO_EMAIL_ = 'demo-%25%40esempio.invalid';
+function oggiRoma_() { return Utilities.formatDate(new Date(), TZ_, 'yyyy-MM-dd'); }
+function nomeBreve_(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
+function euro_(n) { return (Number(n) || 0).toFixed(2).replace('.', ',') + ' €'; }
+function emailOk_(e) { e = String(e || ''); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !/@esempio\.invalid$/.test(e) && e.indexOf('lead-') !== 0; }
+function mailCorsista_(c, oggetto, testo, html) {
+  if (!c || !emailOk_(c.email)) return false;
+  try {
+    MailApp.sendEmail({ to: c.email, name: 'Suprema Future X', replyTo: 'corsisti@supremafuturex.com', subject: oggetto + ' · Suprema Future X', body: testo, htmlBody: html || undefined });
+    return true;
+  } catch (e) { writeAuditLog_('ERROR_MAIL_CORSISTA', e.toString()); return false; }
+}
+function messaggioSistema_(corsistaId, testo) { try { supa_('post', 'messaggi', [{ corsista_id: corsistaId, da: 'sistema', testo: testo }], 'return=minimal'); } catch (e) {} }
+function evento_(corsistaId, testo) { try { supa_('post', 'corsisti_eventi', [{ corsista_id: corsistaId, testo: testo }], 'return=minimal'); } catch (e) {} }
+function confPrenotazioni_() { try { return leggiImpostazione_('prenotazioni') || {}; } catch (e) { return {}; } }
+
+/* ---------- 2 · Posta divisa per alias (Apri / Fatto) ---------- */
+function postaAlias_(body) {
+  const giorni = Math.min(Math.max(Number(body.giorni) || 7, 1), 30);
+  const threads = GmailApp.search('in:inbox newer_than:' + giorni + 'd', 0, 100);
+  const fatte = {};
+  try { (supa_('get', 'posta_fatte?select=thread_id&fatta_il=gte.' + enc_(new Date(Date.now() - 31 * 86400000).toISOString())) || []).forEach(function (r) { fatte[r.thread_id] = true; }); } catch (e) {}
+  const gruppi = {};
+  threads.forEach(function (t) {
+    const msgs = t.getMessages(); const m = msgs[msgs.length - 1]; const primo = msgs[0];
+    let dest = [primo.getTo(), primo.getCc()].join(',');
+    try { dest += ',' + (primo.getHeader('Delivered-To') || '') + ',' + (primo.getHeader('X-Original-To') || ''); } catch (e) {}
+    const alias = (dest.toLowerCase().match(/[a-z0-9._%+-]+@supremafuturex\.com/g) || []).filter(function (a, i, arr) { return arr.indexOf(a) === i; });
+    const chiave = alias.length ? alias[0] : 'altra posta';
+    (gruppi[chiave] = gruppi[chiave] || []).push({ id: t.getId(), oggetto: String(m.getSubject() || '(senza oggetto)').slice(0, 200), da: String(m.getFrom()).slice(0, 160),
+      quando: m.getDate().toISOString(), estratto: m.getPlainBody().replace(/\s+/g, ' ').slice(0, 220), nonLetta: t.isUnread(), messaggi: msgs.length,
+      link: 'https://mail.google.com/mail/u/0/#inbox/' + t.getId(), fatta: !!fatte[t.getId()] });
+  });
+  const elenco = Object.keys(gruppi).sort(function (a, b) { return a === 'altra posta' ? 1 : b === 'altra posta' ? -1 : a.localeCompare(b); })
+    .map(function (k) { return { alias: k, mail: gruppi[k], daFare: gruppi[k].filter(function (x) { return !x.fatta; }).length }; });
+  return { status: 'success', gruppi: elenco, giorni: giorni };
+}
+function postaFatta_(body) {
+  const id = String(body.thread_id || '').replace(/[^A-Za-z0-9]/g, '');
+  if (!id) return { status: 'error', message: 'Email non indicata' };
+  if (body.annulla) supa_('delete', 'posta_fatte?thread_id=eq.' + enc_(id), undefined, 'return=minimal');
+  else {
+    supa_('post', 'posta_fatte?on_conflict=thread_id', [{ thread_id: id, fatta_il: new Date().toISOString() }], 'resolution=merge-duplicates,return=minimal');
+    try { const t = GmailApp.getThreadById(id); if (t) { t.markRead(); if (body.archivia) t.moveToArchive(); } } catch (e) {}
+  }
+  return { status: 'success' };
+}
+
+/* ---------- 4 · Attestato con QR di verifica ---------- */
+function emettiAttestato_(body, silenzioso) {
+  const c = (supa_('get', 'corsisti?select=*&id=eq.' + enc_(Number(body.corsista_id))) || [])[0];
+  if (!c) return { status: 'error', message: 'Corsista non trovato' };
+  if (c.stato !== 'completato' && !body.forza) return { status: 'error', message: 'L\'attestato si emette quando il percorso è COMPLETATO (stato del corsista).' };
+  const gia = (supa_('get', 'attestati?select=*&stato=eq.valido&corsista_id=eq.' + c.id + '&percorso=eq.' + enc_(c.percorso)) || [])[0];
+  if (gia) return { status: 'success', attestato: gia, url: VERIFICA_URL_ + gia.codice, gia: true };
+  const codice = 'ATT-' + Utilities.formatDate(new Date(), TZ_, 'yyyy') + '-' + Utilities.getUuid().replace(/-/g, '').slice(0, 8).toUpperCase();
+  const riga = { codice: codice, corsista_id: c.id, nome: c.nome, percorso: c.percorso, data_fine: c.scadenza && c.scadenza < oggiRoma_() ? c.scadenza : oggiRoma_(), punti: Number(c.punti) || 0, stato: 'valido' };
+  supa_('post', 'attestati', [riga], 'return=minimal');
+  evento_(c.id, 'Attestato emesso: ' + codice);
+  const url = VERIFICA_URL_ + codice;
+  messaggioSistema_(c.id, 'Il tuo attestato è pronto (codice ' + codice + '). Lo scarichi in PDF dalla tua Area, scheda Gold Card. Chiunque può verificarlo qui: ' + url);
+  mailCorsista_(c, 'Il tuo attestato è pronto', 'Ciao ' + nomeBreve_(c.nome) + ',\n\ncomplimenti: hai completato il percorso ' + c.percorso + '.\nIl tuo attestato ha il codice ' + codice + ' e lo scarichi in PDF dalla tua Area Corsisti: ' + AREA_URL_ + '\n\nChiunque può verificarlo qui: ' + url + '\n\nSuprema Future X');
+  if (!silenzioso) writeAuditLog_('ATTESTATO', codice + ' · ' + c.codice);
+  return { status: 'success', attestato: riga, url: url };
+}
+function attestatoPubblico_(codice) {
+  codice = String(codice || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
+  if (!/^ATT-\d{4}-[A-Z0-9]{8}$/.test(codice)) return { status: 'error', message: 'Codice non valido' };
+  const a = (supa_('get', 'attestati?select=codice,nome,percorso,data_fine,stato,creato_il&codice=eq.' + enc_(codice)) || [])[0];
+  if (!a) return { status: 'error', message: 'Attestato non trovato' };
+  return { status: 'success', attestato: a };
+}
+
+/* ---------- 5 · Kit di benvenuto · 16 · uscita ordinata · attestato automatico ---------- */
+function dopoSalvaCorsista_(c) {
+  if (!c || !c.id) return;
+  if (!c.benvenuto_il && ['attivo', 'in_prova'].indexOf(c.stato) !== -1 && emailOk_(c.email)) kitBenvenuto_(c);
+  if (c.stato === 'ritirato' || c.stato === 'sospeso') {
+    const p = (supa_('get', 'leader?select=id,stato&corsista_id=eq.' + c.id + '&stato=eq.attiva') || [])[0];
+    if (p) {
+      supa_('patch', 'leader?id=eq.' + enc_(p.id), { stato: c.stato === 'ritirato' ? 'chiusa' : 'sospesa', aggiornato_il: new Date().toISOString() }, 'return=minimal');
+      try { CacheService.getScriptCache().remove('LEADER_' + p.id); } catch (e) {}
+      evento_(c.id, 'Suprema Point ' + p.id + ' ' + (c.stato === 'ritirato' ? 'chiuso' : 'sospeso') + ' (uscita ordinata)');
+      sendTelegramMessage_('📍 <b>Uscita ordinata</b>: il Suprema Point di ' + escTg_(c.nome) + ' è stato ' + (c.stato === 'ritirato' ? 'chiuso' : 'sospeso') + '. Chi apre il link viene portato al sito ufficiale.');
+    }
+  }
+  if (c.stato === 'completato') emettiAttestato_({ corsista_id: c.id }, true);
+}
+function kitBenvenuto_(c) {
+  const pren = confPrenotazioni_();
+  const kit = c.percorso === 'enterprise' ? ((leggiImpostazione_('kit_enterprise') || {}).voci || []) : [];
+  const righe = [
+    'Ciao ' + nomeBreve_(c.nome) + ', benvenuto in Suprema Future X.',
+    '',
+    'Il tuo codice è ' + (c.codice || '') + ' e il tuo percorso è: ' + c.percorso + (c.scadenza ? ' (fino al ' + c.scadenza + ')' : '') + '.',
+    '',
+    '1) Entra nella tua Area Corsisti: ' + AREA_URL_ + ' (scrivi la tua email e ricevi un codice).',
+    '2) Lì trovi il programma, gli incontri one to one, i compiti, i materiali, la scheda della settimana e la tua Gold Card.',
+    pren.link ? '3) Prenota i tuoi incontri con il CEO da qui: ' + pren.link : '3) Gli incontri con il CEO li chiedi dalla scheda Incontri della tua Area.',
+    '4) Per qualsiasi blocco usa il pulsante SOS nella tua Area: arriva subito alla Presidenza.',
+    kit.length ? '5) Il tuo Kit Enterprise (copie personali con un clic):\n' + kit.map(function (v) { return '   - ' + v.titolo + ': ' + (v.link || v.url || ''); }).join('\n') : '',
+    '',
+    'Regole semplici: puntualità, rispetto, nessuna promessa di guadagno. Il codice etico è qui: ' + SITO_ + '/documenti.html#codice-etico',
+    '',
+    'Buon lavoro,',
+    'Giuliano Caratelli · Founder & CEO · Suprema Future X'
+  ].filter(function (x, i, a) { return x !== '' || a[i - 1] !== ''; });
+  if (mailCorsista_(c, 'Benvenuto: il tuo kit per iniziare', righe.join('\n'))) {
+    supa_('patch', 'corsisti?id=eq.' + c.id, { benvenuto_il: new Date().toISOString() }, 'return=minimal');
+    messaggioSistema_(c.id, 'Benvenuto! Ti abbiamo mandato via email il kit per iniziare. Parti dalla scheda Percorso e prenota il primo incontro.');
+    evento_(c.id, 'Kit di benvenuto inviato');
+  }
+}
+
+/* ---------- 7 · Rate e ricevute ---------- */
+function creaPianoRate_(body) {
+  const c = (supa_('get', 'corsisti?select=*&id=eq.' + enc_(Number(body.corsista_id))) || [])[0];
+  if (!c) return { status: 'error', message: 'Corsista non trovato' };
+  const aperte = supa_('get', 'rate?select=id&corsista_id=eq.' + c.id + '&stato=eq.da_pagare') || [];
+  if (aperte.length) return { status: 'error', message: 'Questo corsista ha già ' + aperte.length + ' rate da pagare: chiudi o annulla quelle prima.' };
+  const n = Math.min(Math.max(parseInt(body.numero, 10) || 3, 1), 24);
+  const importo = Math.round((Number(String(body.importo || '').replace(',', '.')) || RATE_PREDEFINITE_[c.percorso] || 0) * 100) / 100;
+  if (!(importo > 0)) return { status: 'error', message: 'Scrivi l\'importo di ogni rata.' };
+  const inizio = /^\d{4}-\d{2}-\d{2}$/.test(body.prima || '') ? body.prima : oggiRoma_();
+  const righe = [];
+  for (let i = 0; i < n; i++) {
+    const d = new Date(inizio + 'T12:00:00'); d.setMonth(d.getMonth() + i);
+    righe.push({ corsista_id: c.id, numero: i + 1, di: n, importo: importo, scadenza: Utilities.formatDate(d, TZ_, 'yyyy-MM-dd'), stato: 'da_pagare', note: String(body.note || '').slice(0, 200) || null });
+  }
+  supa_('post', 'rate', righe, 'return=minimal');
+  evento_(c.id, 'Piano rate: ' + n + ' × ' + euro_(importo) + ' dal ' + inizio);
+  messaggioSistema_(c.id, 'Il tuo piano di pagamento: ' + n + ' rate da ' + euro_(importo) + ', la prima il ' + inizio + '. Lo vedi nella scheda Percorso della tua Area.');
+  return { status: 'success', rate: righe.length };
+}
+function prossimaRicevuta_() {
+  const anno = Utilities.formatDate(new Date(), TZ_, 'yyyy');
+  const u = (supa_('get', 'rate?select=ricevuta&ricevuta=like.' + enc_('RIC-' + anno + '-') + '%25&order=ricevuta.desc&limit=1') || [])[0];
+  const n = u ? (parseInt(String(u.ricevuta).split('-')[2], 10) || 0) + 1 : 1;
+  return 'RIC-' + anno + '-' + ('0000' + n).slice(-5);
+}
+function rataPagata_(body) {
+  const r = (supa_('get', 'rate?select=*&id=eq.' + enc_(Number(body.id))) || [])[0];
+  if (!r) return { status: 'error', message: 'Rata non trovata' };
+  if (body.annulla) { supa_('patch', 'rate?id=eq.' + r.id, { stato: 'annullata' }, 'return=minimal'); return { status: 'success' }; }
+  if (r.stato === 'pagata') return { status: 'success', ricevuta: r.ricevuta, gia: true };
+  const c = (supa_('get', 'corsisti?select=*&id=eq.' + r.corsista_id) || [])[0] || {};
+  const ricevuta = prossimaRicevuta_();
+  const metodo = String(body.metodo || 'bonifico').slice(0, 40);
+  const ora = new Date();
+  supa_('patch', 'rate?id=eq.' + r.id, { stato: 'pagata', pagata_il: ora.toISOString(), metodo: metodo, ricevuta: ricevuta }, 'return=minimal');
+  supa_('post', 'finanza_movimenti', [{ data: oggiRoma_(), descrizione: 'Rata ' + r.numero + '/' + r.di + ' · ' + (c.nome || '') + ' (' + (c.codice || '') + ')', tipo: 'entrata', importo: Number(r.importo), categoria: 'corsi', metodo: metodo, riferimento: ricevuta }], 'return=minimal');
+  evento_(r.corsista_id, 'Rata ' + r.numero + '/' + r.di + ' pagata · ricevuta ' + ricevuta);
+  const testo = 'Ciao ' + nomeBreve_(c.nome) + ',\n\nabbiamo ricevuto il tuo pagamento. Grazie.\n\nRICEVUTA DI PAGAMENTO ' + ricevuta + '\nData: ' + Utilities.formatDate(ora, TZ_, 'dd/MM/yyyy') + '\nRicevuto da: ' + (c.nome || '') + ' (' + (c.codice || '') + ')\nCausale: rata ' + r.numero + ' di ' + r.di + ' · percorso ' + (c.percorso || '') + '\nImporto: ' + euro_(r.importo) + '\nMetodo: ' + metodo + '\n\nSuprema Future X di Giuliano Caratelli · P.IVA 17548131006\nDocumento di conferma del pagamento. Il documento fiscale, quando previsto, è emesso a parte.';
+  mailCorsista_(c, 'Ricevuta ' + ricevuta, testo);
+  messaggioSistema_(r.corsista_id, 'Pagamento ricevuto: rata ' + r.numero + ' di ' + r.di + ' (' + euro_(r.importo) + '). Ricevuta ' + ricevuta + ' inviata via email.');
+  return { status: 'success', ricevuta: ricevuta };
+}
+
+/* ---------- 8 · SOS dall'Area ---------- */
+function areaSos_(c, b) {
+  const testo = String(b.testo || '').trim().slice(0, 1500);
+  if (testo.length < 5) return { status: 'error', message: 'Scrivi in due righe cosa ti blocca.' };
+  const cache = CacheService.getScriptCache(); const k = 'SOS_' + c.id; const n = Number(cache.get(k) || 0);
+  if (n >= 3) return { status: 'error', message: 'Hai già mandato 3 SOS oggi: la Presidenza ti risponde a breve. Se è urgente scrivi su WhatsApp.' };
+  cache.put(k, String(n + 1), 21600);
+  supa_('post', 'sos', [{ corsista_id: c.id, testo: testo, stato: 'aperto' }], 'return=minimal');
+  sendTelegramMessage_('🆘 <b>SOS dall\'Area</b> · ' + escTg_(c.nome) + ' (' + escTg_(c.codice || '') + ', ' + escTg_(c.percorso) + ')\n' + escTg_(testo.slice(0, 800)) + '\nX-BOX → SOS');
+  sendEmailToCeoAndBackup_('🆘 SOS · ' + c.nome, 'SOS dall\'Area Corsisti\n' + c.nome + ' (' + (c.codice || '') + ')\n\n' + testo + '\n\nRispondi da X-BOX → SOS.');
+  messaggioSistema_(c.id, 'Il tuo SOS è arrivato alla Presidenza. Ti rispondiamo il prima possibile.');
+  return { status: 'success' };
+}
+
+/* ---------- 10 · CRM a colonne ---------- */
+function crmColonne_() {
+  const L = supa_('get', 'leads?select=email,nome,whatsapp,citta,percorsi,categorie,crm_stato,creato_il,aggiornato_il&order=aggiornato_il.desc.nullslast&limit=600') || [];
+  const col = {}; COLONNE_CRM_.forEach(function (k) { col[k] = []; });
+  L.forEach(function (l) {
+    if (/@esempio\.invalid$/.test(l.email || '') && !demoAttiva_()) return;
+    (col[COLONNE_CRM_.indexOf(l.crm_stato) !== -1 ? l.crm_stato : 'nuovo']).push(l);
+  });
+  return { status: 'success', colonne: COLONNE_CRM_.map(function (k) { return { id: k, schede: col[k].slice(0, 150), totale: col[k].length }; }) };
+}
+function crmSposta_(body) {
+  const email = String(body.email || '').toLowerCase().trim();
+  if (!email || COLONNE_CRM_.indexOf(body.stato) === -1) return { status: 'error', message: 'Dati non validi' };
+  supa_('patch', 'leads?email=eq.' + enc_(email), { crm_stato: body.stato, aggiornato_il: new Date().toISOString() }, 'return=minimal');
+  writeAuditLog_('CRM_SPOSTA', email + ' → ' + body.stato);
+  return { status: 'success' };
+}
+
+/* ---------- 11 · Ricerca unica ---------- */
+function cercaOvunque_(body) {
+  const q = String(body.q || '').replace(/[,()*%\\"']/g, ' ').trim().slice(0, 60);
+  if (q.length < 2) return { status: 'error', message: 'Scrivi almeno 2 lettere.' };
+  const w = '*' + q.replace(/\s+/g, '*') + '*';
+  const or = function (campi) { return '&or=(' + campi.map(function (k) { return k + '.ilike.' + enc_(w); }).join(',') + ')'; };
+  const fonti = [
+    ['corsisti', 'Corsisti', 'corsisti', 'id,nome,email,codice,percorso,stato', ['nome', 'email', 'codice', 'whatsapp', 'citta'], function (r) { return [r.nome, r.codice + ' · ' + r.percorso + ' · ' + r.stato, r.id]; }],
+    ['leads', 'Contatti (CRM)', 'crm', 'email,nome,whatsapp,citta,crm_stato', ['nome', 'email', 'whatsapp', 'citta'], function (r) { return [r.nome || r.email, r.email + ' · ' + (r.crm_stato || 'nuovo'), r.email]; }],
+    ['richieste', 'Richieste', 'richieste', 'id,nome,email,protocollo,categoria,ricevuta_il', ['nome', 'email', 'protocollo', 'whatsapp'], function (r) { return [r.nome, r.protocollo + ' · ' + r.categoria, r.id]; }],
+    ['goldcard', 'Gold Card', 'goldcard', 'card_id,titolare,email,punti,stato', ['card_id', 'titolare', 'email'], function (r) { return [r.titolare || r.email, r.card_id + ' · ' + r.punti + ' punti', r.card_id]; }],
+    ['leader', 'Suprema Point', 'leader', 'id,nome,citta,stato', ['id', 'nome', 'citta'], function (r) { return [r.nome, '/point/' + r.id + ' · ' + r.stato, r.id]; }],
+    ['materiali', 'Materiali', 'materiali', 'id,titolo,tipo,categoria', ['titolo', 'descrizione', 'categoria'], function (r) { return [r.titolo, r.tipo + ' · ' + (r.categoria || ''), r.id]; }],
+    ['ceo_privato', 'Agenda privata', 'privato', 'id,titolo,tipo,quando', ['titolo', 'testo'], function (r) { return [r.titolo, r.tipo + (r.quando ? ' · ' + String(r.quando).slice(0, 10) : ''), r.id]; }],
+    ['approvazioni', 'Approvazioni', 'approvazioni', 'id,titolo,stato,tipo', ['titolo', 'dettagli', 'riferimento'], function (r) { return [r.titolo, r.tipo + ' · ' + r.stato, r.id]; }],
+    ['vault', 'Vault', 'vault', 'id,titolo,categoria', ['titolo', 'categoria', 'note'], function (r) { return [r.titolo, r.categoria || '', r.id]; }],
+    ['finanza_movimenti', 'Entrate e uscite', 'finanza', 'id,descrizione,importo,data,tipo', ['descrizione', 'riferimento'], function (r) { return [r.descrizione, r.data + ' · ' + r.tipo + ' ' + euro_(r.importo), r.id]; }]
+  ];
+  const out = [];
+  fonti.forEach(function (f) {
+    try {
+      const R = supa_('get', f[0] + '?select=' + f[3] + or(f[4]) + '&limit=8') || [];
+      if (R.length) out.push({ fonte: f[1], pagina: f[2], risultati: R.map(function (r) { const x = f[5](r); return { titolo: x[0], sotto: x[1], id: x[2] }; }) });
+    } catch (e) {}
+  });
+  return { status: 'success', q: q, gruppi: out, totale: out.reduce(function (t, g) { return t + g.risultati.length; }, 0) };
+}
+
+/* ---------- 12 · Grafici del percorso: visita → modulo → prova → pagamento ---------- */
+function graficiPercorso_(body) {
+  const giorni = Math.min(Math.max(Number(body.giorni) || 30, 7), 365);
+  const da = new Date(Date.now() - giorni * 86400000);
+  const R = supa_('get', 'richieste?select=categoria,ricevuta_il,note&ricevuta_il=gte.' + enc_(da.toISOString()) + '&limit=5000') || [];
+  const P = supa_('get', 'finanza_movimenti?select=data,importo,categoria&tipo=eq.entrata&data=gte.' + Utilities.formatDate(da, TZ_, 'yyyy-MM-dd') + '&limit=5000') || [];
+  const conta = function (re) { return R.filter(function (r) { return re.test(r.categoria || ''); }).length; };
+  let visite = null;
+  try { visite = visiteUmami_(da); } catch (e) {}
+  const moduli = R.length, conferenze = conta(/CONFERENZA/), prove = conta(/PROVA/), corsi = conta(/CORSO/), pagamenti = P.length;
+  const giornaliero = {};
+  for (let i = 0; i < giorni; i++) giornaliero[Utilities.formatDate(new Date(da.getTime() + (i + 1) * 86400000), TZ_, 'yyyy-MM-dd')] = { moduli: 0, pagamenti: 0, incasso: 0 };
+  R.forEach(function (r) { const g = Utilities.formatDate(new Date(r.ricevuta_il), TZ_, 'yyyy-MM-dd'); if (giornaliero[g]) giornaliero[g].moduli++; });
+  P.forEach(function (p) { const g = String(p.data).slice(0, 10); if (giornaliero[g]) { giornaliero[g].pagamenti++; giornaliero[g].incasso += Number(p.importo) || 0; } });
+  const fonti = {};
+  R.forEach(function (r) { const m = String(r.note || '').match(/utm_source=([a-z0-9_-]+)/i); const k = m ? m[1].toLowerCase() : 'sito'; fonti[k] = (fonti[k] || 0) + 1; });
+  return { status: 'success', giorni: giorni, imbuto: [
+    { passo: 'Visite al sito', n: visite },
+    { passo: 'Moduli compilati', n: moduli },
+    { passo: 'Conferenze chieste', n: conferenze },
+    { passo: 'Prove gratuite', n: prove },
+    { passo: 'Corsi richiesti', n: corsi },
+    { passo: 'Pagamenti ricevuti', n: pagamenti }
+  ], incasso: P.reduce(function (t, p) { return t + (Number(p.importo) || 0); }, 0), giornaliero: giornaliero, fonti: fonti, notaVisite: visite === null ? 'Per le visite aggiungi UMAMI_API_KEY e UMAMI_SITE_ID nelle Proprietà dello script.' : '' };
+}
+function visiteUmami_(da) {
+  const p = PropertiesService.getScriptProperties();
+  const key = p.getProperty('UMAMI_API_KEY'), sito = p.getProperty('UMAMI_SITE_ID');
+  if (!key || !sito) return null;
+  const r = UrlFetchApp.fetch('https://api.umami.is/v1/websites/' + enc_(sito) + '/stats?startAt=' + da.getTime() + '&endAt=' + Date.now(), { headers: { 'x-umami-api-key': key, Accept: 'application/json' }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return null;
+  const j = JSON.parse(r.getContentText());
+  const v = j.visitors !== undefined ? j.visitors : j.uniques;
+  return typeof v === 'object' && v ? Number(v.value) || 0 : Number(v) || 0;
+}
+
+/* ---------- 13 · Cruscotto di oggi ---------- */
+function cruscottoOggi_() {
+  const oggi = oggiRoma_();
+  const inizio = new Date(oggi + 'T00:00:00'), fine = new Date(inizio.getTime() + 86400000);
+  const safe = function (f, d) { try { return f(); } catch (e) { return d; } };
+  const n = function (q) { return safe(function () { return (supa_('get', q) || []).length; }, 0); };
+  const tra7 = Utilities.formatDate(new Date(Date.now() + 7 * 86400000), TZ_, 'yyyy-MM-dd');
+  const avvisi = [
+    { id: 'approvazioni', t: 'Approvazioni in attesa', n: n('approvazioni?select=id&stato=eq.in_attesa&limit=500') },
+    { id: 'sos', t: 'SOS aperti', n: n('sos?select=id&stato=neq.chiuso&limit=500'), urgente: true },
+    { id: 'rate', t: 'Rate scadute', n: n('rate?select=id&stato=eq.da_pagare&scadenza=lt.' + oggi), urgente: true },
+    { id: 'rate', t: 'Rate in scadenza (7 giorni)', n: n('rate?select=id&stato=eq.da_pagare&scadenza=gte.' + oggi + '&scadenza=lte.' + tra7) },
+    { id: 'areacorsisti', t: 'Messaggi dei corsisti da leggere', n: n('messaggi?select=id&da=eq.corsista&letto=eq.false&limit=500') },
+    { id: 'areacorsisti', t: 'Incontri da fissare', n: n('incontri?select=id&stato=eq.richiesto&limit=500') },
+    { id: 'posta', t: 'Email con parole d\'allarme', n: n('posta_allarmi?select=id&stato=eq.nuovo&limit=500'), urgente: true },
+    { id: 'testimonianze', t: 'Testimonianze da controllare', n: n('testimonianze?select=id&stato=eq.da_controllare&limit=500') },
+    { id: 'corsisti', t: 'Corsisti fermi da 48 ore', n: safe(function () { return inattivi_().length; }, 0) }
+  ].filter(function (a) { return a.n > 0; });
+  const agenda = [];
+  safe(function () { (supa_('get', 'incontri?select=quando,stato,link_meet,corsista_id,corsisti(nome)&quando=gte.' + enc_(inizio.toISOString()) + '&quando=lt.' + enc_(fine.toISOString()) + '&stato=in.(confermato,richiesto)&order=quando.asc') || []).forEach(function (i) { agenda.push({ ora: Utilities.formatDate(new Date(i.quando), TZ_, 'HH:mm'), t: 'One to one · ' + ((i.corsisti || {}).nome || ''), link: i.link_meet || '' }); }); }, null);
+  safe(function () { (supa_('get', 'lezioni?select=titolo,quando,link_meet&quando=gte.' + enc_(inizio.toISOString()) + '&quando=lt.' + enc_(fine.toISOString())) || []).forEach(function (l) { agenda.push({ ora: Utilities.formatDate(new Date(l.quando), TZ_, 'HH:mm'), t: 'Lezione · ' + l.titolo, link: l.link_meet || '' }); }); }, null);
+  safe(function () { (supa_('get', 'ceo_privato?select=titolo,quando,link&quando=gte.' + enc_(inizio.toISOString()) + '&quando=lt.' + enc_(fine.toISOString()) + '&stato=eq.aperto') || []).forEach(function (p) { agenda.push({ ora: Utilities.formatDate(new Date(p.quando), TZ_, 'HH:mm'), t: p.titolo, link: p.link || '' }); }); }, null);
+  safe(function () { CalendarApp.getDefaultCalendar().getEvents(inizio, fine).slice(0, 20).forEach(function (ev) { agenda.push({ ora: ev.isAllDayEvent() ? 'tutto il giorno' : Utilities.formatDate(ev.getStartTime(), TZ_, 'HH:mm'), t: '📅 ' + ev.getTitle(), link: '' }); }); }, null);
+  agenda.sort(function (a, b) { return a.ora < b.ora ? -1 : 1; });
+  const suggerimenti = [];
+  avvisi.forEach(function (a) { if (a.urgente) suggerimenti.push('Prima cosa: ' + a.t.toLowerCase() + ' (' + a.n + ').'); });
+  if (!agenda.length) suggerimenti.push('Oggi l\'agenda è libera: buon momento per contenuti e richiami del CRM.');
+  const nuovi = n('leads?select=email&crm_stato=eq.nuovo&limit=500');
+  if (nuovi) suggerimenti.push(nuovi + ' contatti nuovi nel CRM aspettano il primo messaggio.');
+  return { status: 'success', oggi: oggi, avvisi: avvisi, agenda: agenda, suggerimenti: suggerimenti.slice(0, 5) };
+}
+function inattivi_() {
+  const limite = new Date(Date.now() - 48 * 3600000).toISOString();
+  const C = supa_('get', 'corsisti?select=id,nome,email,codice,percorso,ultimo_accesso,inattivo_avvisato,data_inizio&stato=in.(attivo,in_prova)&limit=1000') || [];
+  return C.filter(function (c) {
+    if (/@esempio\.invalid$/.test(c.email || '')) return false;
+    const rif = c.ultimo_accesso || (c.data_inizio ? c.data_inizio + 'T00:00:00Z' : null);
+    return rif && rif < limite;
+  });
+}
+
+/* ---------- 17 · SumUp nel registro entrate ---------- */
+function sincronizzaSumUp_(manuale) {
+  const key = PropertiesService.getScriptProperties().getProperty('SUMUP_API_KEY');
+  if (!key) return { status: 'error', message: 'Collegamento SumUp non attivo: aggiungi SUMUP_API_KEY nelle Proprietà dello script (chiave privata del tuo account SumUp).' };
+  const r = UrlFetchApp.fetch('https://api.sumup.com/v0.1/me/transactions/history?limit=100&order=descending&statuses[]=SUCCESSFUL', { headers: { Authorization: 'Bearer ' + key }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) { writeAuditLog_('WARN_SUMUP', r.getResponseCode() + ' ' + r.getContentText().slice(0, 150)); return { status: 'error', message: 'SumUp non risponde (' + r.getResponseCode() + '): controlla la chiave.' }; }
+  const items = (JSON.parse(r.getContentText()).items || []).filter(function (t) { return t.status === 'SUCCESSFUL' && t.transaction_code; });
+  if (!items.length) return { status: 'success', nuovi: 0 };
+  const codici = items.map(function (t) { return t.transaction_code; });
+  const gia = {};
+  (supa_('get', 'pagamenti_sumup?select=codice&codice=in.(' + codici.map(function (c) { return '"' + String(c).replace(/"/g, '') + '"'; }).map(enc_).join(',') + ')') || []).forEach(function (x) { gia[x.codice] = true; });
+  const nuovi = items.filter(function (t) { return !gia[t.transaction_code]; });
+  nuovi.forEach(function (t) {
+    const desc = String(t.product_summary || t.payment_type || 'Pagamento SumUp').slice(0, 200);
+    supa_('post', 'pagamenti_sumup', [{ codice: t.transaction_code, importo: Number(t.amount) || 0, valuta: t.currency || 'EUR', descrizione: desc, data: t.timestamp, stato: t.status }], 'resolution=ignore-duplicates,return=minimal');
+    supa_('post', 'finanza_movimenti', [{ data: Utilities.formatDate(new Date(t.timestamp), TZ_, 'yyyy-MM-dd'), descrizione: 'SumUp · ' + desc, tipo: 'entrata', importo: Number(t.amount) || 0, categoria: 'corsi', metodo: 'SumUp', riferimento: 'SUMUP ' + t.transaction_code }], 'return=minimal');
+  });
+  if (nuovi.length) sendTelegramMessage_('💳 <b>SumUp</b>: ' + nuovi.length + ' nuovi pagamenti nel registro entrate (' + euro_(nuovi.reduce(function (s, t) { return s + (Number(t.amount) || 0); }, 0)) + ').');
+  if (manuale) writeAuditLog_('SUMUP', nuovi.length + ' nuovi pagamenti');
+  return { status: 'success', nuovi: nuovi.length };
+}
+
+/* ---------- 19 · Vault e regole di lavoro ---------- */
+function vaultApri_(body) {
+  const voci = supa_('get', 'vault?select=*&order=categoria.asc,titolo.asc&limit=500') || [];
+  let regole = [];
+  try { regole = (leggiImpostazione_('regole_lavoro') || {}).regole || []; } catch (e) {}
+  writeAuditLog_('VAULT', 'Aperto dalla X-BOX');
+  return { status: 'success', voci: voci.map(function (v) { if (!v.url && v.drive_id) v.url = 'https://drive.google.com/open?id=' + v.drive_id; return v; }), regole: regole };
+}
+
+/* ---------- 22 · Modalità prova con dati finti ---------- */
+function demoAttiva_() { try { return !!(leggiImpostazione_('modalita_prova') || {}).attiva; } catch (e) { return false; } }
+function creaDemo_() {
+  if ((supa_('get', 'corsisti?select=id&email=like.' + DEMO_EMAIL_ + '&limit=1') || []).length) return { status: 'error', message: 'I dati di prova ci sono già: eliminali prima di crearne di nuovi.' };
+  const nomi = [['Marta Prova', 'gold', 'attivo'], ['Luca Esempio', 'premium', 'attivo'], ['Sara Finta', 'enterprise', 'completato'], ['Paolo Demo', 'prova', 'in_prova'], ['Elena Test', 'base', 'attivo']];
+  const oggi = new Date();
+  const corsisti = nomi.map(function (x, i) {
+    const ini = new Date(oggi.getTime() - (10 + i * 7) * 86400000), fin = new Date(ini.getTime() + 90 * 86400000);
+    return { codice: 'DEMO ' + ('0000' + (i + 1)).slice(-5), nome: x[0], email: 'demo-' + (i + 1) + '@esempio.invalid', whatsapp: '+390000000' + i, citta: ['Roma', 'Milano', 'Napoli', 'Torino', 'Bari'][i], percorso: x[1], stato: x[2], data_inizio: Utilities.formatDate(ini, TZ_, 'yyyy-MM-dd'), scadenza: Utilities.formatDate(fin, TZ_, 'yyyy-MM-dd'), punti: 100 * (i + 1), note: 'DATI DI PROVA', benvenuto_il: oggi.toISOString() };
+  });
+  const C = supa_('post', 'corsisti', corsisti, 'return=representation') || [];
+  const rate = [], comp = [];
+  C.forEach(function (c, i) {
+    for (let k = 1; k <= 3; k++) rate.push({ corsista_id: c.id, numero: k, di: 3, importo: RATE_PREDEFINITE_[c.percorso] || 83.33, scadenza: Utilities.formatDate(new Date(oggi.getTime() + (k - 2) * 30 * 86400000), TZ_, 'yyyy-MM-dd'), stato: k === 1 ? 'pagata' : 'da_pagare', note: 'DATI DI PROVA' });
+    comp.push({ corsista_id: c.id, modulo: 'Modulo 1', titolo: 'Compito di prova', stato: i % 2 ? 'fatto' : 'da_fare' });
+  });
+  supa_('post', 'rate', rate, 'return=minimal');
+  supa_('post', 'compiti', comp, 'return=minimal');
+  const colonne = ['nuovo', 'nuovo', 'contattato', 'appuntamento', 'iscritto', 'perso'];
+  supa_('post', 'leads', colonne.map(function (s, i) { return { email: 'demo-lead-' + (i + 1) + '@esempio.invalid', nome: 'Contatto di prova ' + (i + 1), whatsapp: '+390000001' + i, citta: 'Roma', categorie: 'CONFERENZA_GRATUITA', percorsi: 'Conferenza', punti_totali: 0, stato: 'NUOVO', crm_stato: s }; }), 'resolution=merge-duplicates,return=minimal');
+  salvaImpostazione_({ chiave: 'modalita_prova', valore: { attiva: true, creato_il: oggi.toISOString() } });
+  writeAuditLog_('DEMO', 'Dati di prova creati');
+  return { status: 'success', corsisti: C.length, contatti: colonne.length };
+}
+function eliminaDemo_() {
+  const C = supa_('get', 'corsisti?select=id&email=like.' + DEMO_EMAIL_) || [];
+  const ids = C.map(function (c) { return c.id; });
+  if (ids.length) {
+    const inId = 'corsista_id=in.(' + ids.join(',') + ')';
+    ['rate', 'compiti', 'corsisti_eventi', 'messaggi', 'incontri', 'sos', 'scheda_settimanale', 'registro_colloqui', 'attestati'].forEach(function (t) { try { supa_('delete', t + '?' + inId, undefined, 'return=minimal'); } catch (e) {} });
+    try { supa_('delete', 'leader?' + inId, undefined, 'return=minimal'); } catch (e) {}
+    supa_('delete', 'corsisti?id=in.(' + ids.join(',') + ')', undefined, 'return=minimal');
+  }
+  try { supa_('delete', 'leads?email=like.' + DEMO_EMAIL_.replace('demo-', 'demo-lead-'), undefined, 'return=minimal'); } catch (e) {}
+  try { supa_('delete', 'leads?email=like.' + DEMO_EMAIL_, undefined, 'return=minimal'); } catch (e) {}
+  salvaImpostazione_({ chiave: 'modalita_prova', valore: { attiva: false } });
+  writeAuditLog_('DEMO', 'Dati di prova eliminati (' + ids.length + ' corsisti)');
+  return { status: 'success', eliminati: ids.length };
+}
+
+/* ---------- 26 · Lead generation legale (Meta Lead Ads, WhatsApp) ---------- */
+function leadStatistiche_(body) {
+  const giorni = Math.min(Math.max(Number(body.giorni) || 30, 7), 365);
+  const da = new Date(Date.now() - giorni * 86400000).toISOString();
+  const R = supa_('get', 'richieste?select=categoria,form_id,note,ricevuta_il&ricevuta_il=gte.' + enc_(da) + '&limit=5000') || [];
+  const perFonte = {}, perTipo = {};
+  R.forEach(function (r) {
+    const m = String(r.note || '').match(/utm_source=([a-z0-9_-]+)/i);
+    const f = r.form_id === 'META' ? 'meta' : m ? m[1].toLowerCase() : 'sito';
+    perFonte[f] = (perFonte[f] || 0) + 1; perTipo[r.categoria || 'altro'] = (perTipo[r.categoria || 'altro'] || 0) + 1;
+  });
+  const p = PropertiesService.getScriptProperties();
+  let conf = {}; try { conf = leggiImpostazione_('lead_generation') || {}; } catch (e) {}
+  return { status: 'success', giorni: giorni, totale: R.length, perFonte: perFonte, perTipo: perTipo,
+    meta: { collegato: !!p.getProperty('META_PAGE_TOKEN'), verifica: !!p.getProperty('META_VERIFY_TOKEN'), webhook: ScriptApp.getService().getUrl() },
+    whatsapp: 'https://wa.me/393474429091?text=' + encodeURIComponent('Ciao, vorrei informazioni sulla conferenza gratuita con il CEO'), conf: conf };
+}
+function metaVerifica_(params) {
+  const atteso = PropertiesService.getScriptProperties().getProperty('META_VERIFY_TOKEN');
+  if (atteso && params['hub.mode'] === 'subscribe' && params['hub.verify_token'] === atteso) return ContentService.createTextOutput(String(params['hub.challenge'] || ''));
+  return null;
+}
+/** Webhook Meta Lead Ads: il contatto viene riletto da Meta con la nostra chiave, quindi un invio falso non entra */
+function metaLead_(body) {
+  const token = PropertiesService.getScriptProperties().getProperty('META_PAGE_TOKEN');
+  if (!token) return { status: 'ignored' };
+  let n = 0;
+  (body.entry || []).forEach(function (en) {
+    (en.changes || []).forEach(function (ch) {
+      if (ch.field !== 'leadgen' || !ch.value || !ch.value.leadgen_id) return;
+      const id = String(ch.value.leadgen_id).replace(/\D/g, '');
+      const r = UrlFetchApp.fetch('https://graph.facebook.com/v19.0/' + id + '?access_token=' + enc_(token), { muteHttpExceptions: true });
+      if (r.getResponseCode() !== 200) { writeAuditLog_('WARN_META', 'Lead ' + id + ' non letto: ' + r.getResponseCode()); return; }
+      const d = {}; (JSON.parse(r.getContentText()).field_data || []).forEach(function (f) { d[String(f.name).toLowerCase()] = (f.values || [])[0] || ''; });
+      const email = String(d.email || '').toLowerCase().trim() || ('lead-meta-' + id + '@supremafuturex.com');
+      const nome = String(d.full_name || [d.first_name, d.last_name].filter(String).join(' ') || 'Contatto Meta').slice(0, 120);
+      const tel = String(d.phone_number || d.telefono || '').slice(0, 30);
+      const citta = String(d.city || d.citta || '').slice(0, 60);
+      supa_('post', 'richieste?on_conflict=chiave', [{ protocollo: 'META-' + id.slice(-8), email: email, nome: nome, whatsapp: tel, citta: citta, categoria: 'CONFERENZA_GRATUITA', percorso: 'Conferenza con il CEO (Meta Lead Ads)', form_id: 'META', note: 'utm_source=meta · lead ' + id, chiave: 'META-' + id }], 'resolution=ignore-duplicates,return=minimal');
+      supa_('post', 'leads?on_conflict=email', [{ email: email, nome: nome, whatsapp: tel, citta: citta, categorie: 'CONFERENZA_GRATUITA', percorsi: 'Meta Lead Ads', stato: 'NUOVO', crm_stato: 'nuovo', aggiornato_il: new Date().toISOString() }], 'resolution=merge-duplicates,return=minimal');
+      sendTelegramMessage_('📣 <b>Nuovo contatto da Meta</b>\n👤 ' + escTg_(nome) + (tel ? '\n📞 ' + escTg_(tel) : '') + (citta ? '\n📍 ' + escTg_(citta) : '') + '\nX-BOX → CRM a colonne');
+      n++;
+    });
+  });
+  writeAuditLog_('META_LEAD', n + ' contatti');
+  return { status: 'success', ricevuti: n };
+}
+
+/* ---------- Stato dei servizi (pagina Sicurezza e servizi) ---------- */
+function serviziStato_() {
+  const p = PropertiesService.getScriptProperties();
+  const has = function (k) { return !!p.getProperty(k); };
+  let supaOk = false; try { supa_('get', 'impostazioni?select=chiave&limit=1'); supaOk = true; } catch (e) {}
+  const trig = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
+  return { status: 'success', versione: SFX_V32_CONFIG.VERSION, servizi: [
+    { t: 'Database Supabase', ok: supaOk },
+    { t: 'Telegram', ok: has('TELEGRAM_TOKEN') },
+    { t: 'Alison (Anthropic)', ok: has('ANTHROPIC_API_KEY') },
+    { t: 'SumUp automatico', ok: has('SUMUP_API_KEY'), nota: 'SUMUP_API_KEY nelle Proprietà dello script' },
+    { t: 'Meta Lead Ads', ok: has('META_PAGE_TOKEN') && has('META_VERIFY_TOKEN'), nota: 'META_PAGE_TOKEN e META_VERIFY_TOKEN' },
+    { t: 'Visite (Umami)', ok: has('UMAMI_API_KEY') && has('UMAMI_SITE_ID'), nota: 'UMAMI_API_KEY e UMAMI_SITE_ID' },
+    { t: 'Classroom', ok: classroomOk_(), nota: 'Servizi + → Google Classroom API' },
+    { t: 'Prenotazioni Google Calendar', ok: !!confPrenotazioni_().link, nota: 'link della pagina di prenotazione in Impostazioni → prenotazioni' },
+    { t: 'Automatismi', ok: ['CONTROLLA_POSTA', 'CONTROLLO_NOTTURNO', 'RAPPORTO_ALISON', 'RESOCONTO_DOMENICA'].every(function (f) { return trig.indexOf(f) !== -1; }), nota: 'esegui ATTIVA_AUTOMATISMI una volta' }
+  ], ultimaCopia: p.getProperty('ULTIMA_COPIA_DRIVE') || '', sito: p.getProperty('SITO_STATO') || '', modalitaProva: demoAttiva_() };
+}
+
+/* ---------- Automatismi ogni ora (6 inattività, 7 rate, 9 prenotazioni, 17 SumUp, 20 sito) ---------- */
+function controllaOgniOra_() {
+  const p = PropertiesService.getScriptProperties();
+  const safe = function (n, f) { try { f(); } catch (e) { writeAuditLog_('WARN_' + n, e.toString()); } };
+  safe('SITO', controllaSito_);
+  safe('PRENOTAZIONI', sincronizzaPrenotazioni_);
+  if (p.getProperty('SUMUP_API_KEY')) safe('SUMUP', function () { sincronizzaSumUp_(false); });
+  const ora = +Utilities.formatDate(new Date(), TZ_, 'H'), oggi = oggiRoma_();
+  if (ora >= 9 && p.getProperty('GIORNALIERO_FATTO') !== oggi) {
+    p.setProperty('GIORNALIERO_FATTO', oggi);
+    safe('INATTIVI', avvisaInattivi_);
+    safe('RATE', promemoriaRate_);
+  }
+}
+function controllaSito_() {
+  const p = PropertiesService.getScriptProperties();
+  const pagine = [SITO_ + '/', SITO_ + '/area/', SITO_ + '/point/'];
+  const ko = [];
+  pagine.forEach(function (u) {
+    let code = 0; try { code = UrlFetchApp.fetch(u, { muteHttpExceptions: true, followRedirects: true }).getResponseCode(); } catch (e) {}
+    if (code !== 200) ko.push(u + ' (' + (code || 'nessuna risposta') + ')');
+  });
+  const ora = Utilities.formatDate(new Date(), TZ_, 'dd/MM HH:mm');
+  const prima = p.getProperty('SITO_STATO') || '';
+  if (ko.length) {
+    p.setProperty('SITO_STATO', 'FERMO ' + ora + ': ' + ko.join(', '));
+    if (prima.indexOf('FERMO') !== 0) { sendTelegramMessage_('🔴 <b>Sito fermo</b>\n' + escTg_(ko.join('\n'))); sendEmailToCeoAndBackup_('🔴 Sito fermo · Suprema Future X', 'Pagine che non rispondono alle ' + ora + ':\n' + ko.join('\n')); }
+  } else {
+    p.setProperty('SITO_STATO', 'OK ' + ora);
+    if (prima.indexOf('FERMO') === 0) sendTelegramMessage_('🟢 <b>Sito di nuovo online</b> (' + ora + ')');
+  }
+}
+function avvisaInattivi_() {
+  const sette = new Date(Date.now() - 7 * 86400000).toISOString();
+  const L = inattivi_().filter(function (c) { return !c.inattivo_avvisato || c.inattivo_avvisato < sette; });
+  L.slice(0, 40).forEach(function (c) {
+    mailCorsista_(c, 'Ti aspettiamo nella tua Area', 'Ciao ' + nomeBreve_(c.nome) + ',\n\nnon ti vediamo nella tua Area Corsisti da un paio di giorni. Bastano 10 minuti oggi: apri la scheda della settimana e segna il prossimo passo.\n\n' + AREA_URL_ + '\n\nSe hai un blocco usa il pulsante SOS: la Presidenza ti risponde.\n\nSuprema Future X');
+    supa_('patch', 'corsisti?id=eq.' + c.id, { inattivo_avvisato: new Date().toISOString() }, 'return=minimal');
+    evento_(c.id, 'Avviso inattività 48 ore inviato');
+  });
+  if (L.length) sendTelegramMessage_('😴 <b>Corsisti fermi da 48 ore</b>: ' + L.length + '\n' + L.slice(0, 15).map(function (c) { return '• ' + escTg_(c.nome) + ' (' + escTg_(c.percorso) + ')'; }).join('\n') + '\nHanno ricevuto un promemoria gentile.');
+}
+function promemoriaRate_() {
+  const oggi = oggiRoma_(), tra3 = Utilities.formatDate(new Date(Date.now() + 3 * 86400000), TZ_, 'yyyy-MM-dd');
+  const prossime = supa_('get', 'rate?select=*,corsisti(nome,email,codice)&stato=eq.da_pagare&scadenza=gte.' + oggi + '&scadenza=lte.' + tra3 + '&promemoria_il=is.null') || [];
+  prossime.forEach(function (r) {
+    const c = r.corsisti || {};
+    if (mailCorsista_(c, 'Promemoria rata ' + r.numero + ' di ' + r.di, 'Ciao ' + nomeBreve_(c.nome) + ',\n\nti ricordiamo che il ' + r.scadenza + ' scade la rata ' + r.numero + ' di ' + r.di + ' (' + euro_(r.importo) + ').\nAppena paghi ricevi la ricevuta via email.\n\nSe hai già pagato, ignora questo messaggio.\n\nSuprema Future X'))
+      supa_('patch', 'rate?id=eq.' + r.id, { promemoria_il: new Date().toISOString() }, 'return=minimal');
+  });
+  const scadute = supa_('get', 'rate?select=importo,scadenza,numero,di,corsisti(nome)&stato=eq.da_pagare&scadenza=lt.' + oggi + '&order=scadenza.asc&limit=30') || [];
+  if (scadute.length) sendTelegramMessage_('💶 <b>Rate scadute</b>: ' + scadute.length + '\n' + scadute.slice(0, 15).map(function (r) { return '• ' + escTg_((r.corsisti || {}).nome || '') + ' · ' + r.numero + '/' + r.di + ' · ' + euro_(r.importo) + ' (dal ' + r.scadenza + ')'; }).join('\n') + '\nX-BOX → Corsisti → Rate');
+}
+/** 9 · Le prenotazioni fatte sulla pagina Google Calendar del CEO diventano incontri nella scheda del corsista */
+function sincronizzaPrenotazioni_() {
+  const conf = confPrenotazioni_();
+  if (!conf.link && !conf.sincronizza) return;
+  const ora = new Date(), fine = new Date(ora.getTime() + 21 * 86400000);
+  const eventi = CalendarApp.getDefaultCalendar().getEvents(ora, fine);
+  eventi.forEach(function (ev) {
+    const ospiti = ev.getGuestList().map(function (g) { return String(g.getEmail()).toLowerCase(); });
+    if (!ospiti.length) return;
+    ospiti.forEach(function (em) {
+      const c = corsistaPerEmail_(em);
+      if (!c) return;
+      const quando = ev.getStartTime().toISOString();
+      if ((supa_('get', 'incontri?select=id&corsista_id=eq.' + c.id + '&quando=eq.' + enc_(quando)) || []).length) return;
+      const desc = String(ev.getDescription() || '');
+      const meet = (desc.match(/https:\/\/meet\.google\.com\/[a-z-]+/) || [])[0] || '';
+      const attesa = (supa_('get', 'incontri?select=id&corsista_id=eq.' + c.id + '&stato=eq.richiesto&order=creato_il.asc&limit=1') || [])[0];
+      const riga = { quando: quando, durata_min: Math.round((ev.getEndTime() - ev.getStartTime()) / 60000), stato: 'confermato', link_meet: meet || null, nota_ceo: 'Prenotato dal calendario' };
+      if (attesa) supa_('patch', 'incontri?id=eq.' + attesa.id, riga, 'return=minimal');
+      else {
+        if (controllaIncontro_({ corsista_id: c.id })) return;
+        riga.corsista_id = c.id; supa_('post', 'incontri', [riga], 'return=minimal');
+      }
+      messaggioSistema_(c.id, 'Incontro con il CEO confermato: ' + Utilities.formatDate(ev.getStartTime(), TZ_, "EEEE dd/MM 'alle' HH:mm") + (meet ? ' · ' + meet : ''));
+      evento_(c.id, 'Incontro prenotato dal calendario: ' + quando);
+    });
+  });
+}
+
+/* ---------- 14 · Resoconto della domenica ---------- */
+function RESOCONTO_DOMENICA() {
+  try { generaRapporto_('domenica', 'settimanale', true); } catch (e) { writeAuditLog_('ERROR_DOMENICA', e.toString()); }
+}
+
+/* ---------- 21 · Copia notturna su Drive, 30 giorni ---------- */
+function cartellaBackup_() {
+  const it = DriveApp.getFoldersByName('SUPREMA_BACKUP');
+  return it.hasNext() ? it.next() : DriveApp.createFolder('SUPREMA_BACKUP');
+}
+function copiaNotturnaDrive_() {
+  const cart = cartellaBackup_();
+  const giorno = oggiRoma_();
+  const out = { creato_il: new Date().toISOString(), versione: SFX_V32_CONFIG.VERSION, tabelle: {} };
+  Object.keys(TABELLE_).concat(['approvazioni', 'agenti', 'impostazioni', 'leads', 'richieste', 'goldcard', 'punti_movimenti', 'rapporti_alison']).forEach(function (t) {
+    try { out.tabelle[t] = supa_('get', t + '?select=*&limit=10000') || []; } catch (e) { out.tabelle[t] = { errore: String(e) }; }
+  });
+  cart.createFile('supabase-' + giorno + '.json', JSON.stringify(out), 'application/json');
+  try { DriveApp.getFileById(SpreadsheetApp.getActiveSpreadsheet().getId()).makeCopy('crm-' + giorno, cart); } catch (e) { writeAuditLog_('WARN_BACKUP_CRM', e.toString()); }
+  const limite = new Date(Date.now() - 30 * 86400000);
+  const files = cart.getFiles();
+  let tolti = 0;
+  while (files.hasNext()) { const f = files.next(); if (f.getDateCreated() < limite) { f.setTrashed(true); tolti++; } }
+  PropertiesService.getScriptProperties().setProperty('ULTIMA_COPIA_DRIVE', Utilities.formatDate(new Date(), TZ_, 'dd/MM/yyyy HH:mm'));
+  writeAuditLog_('BACKUP_DRIVE', 'Copia ' + giorno + ' · tolte ' + tolti + ' copie oltre 30 giorni');
+}
+
+
+/* ---------- 1 · Kit Enterprise: link "chiunque abbia il link può vedere" (per la copia con un clic) ---------- */
+function CONDIVIDI_KIT() {
+  const voci = (leggiImpostazione_('kit_enterprise') || {}).voci || [];
+  let ok = 0; const ko = [];
+  voci.forEach(function (v) {
+    const id = v.drive_id || (String(v.link || '').match(/\/d\/([\w-]{20,})/) || [])[1];
+    if (!id) return;
+    try { DriveApp.getFileById(id).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); ok++; }
+    catch (e) { ko.push(v.titolo); writeAuditLog_('WARN_KIT', v.titolo + ': ' + e.toString()); }
+  });
+  const msg = 'Kit Enterprise condiviso: ' + ok + ' file' + (ko.length ? ' (non riusciti: ' + ko.join(', ') + ')' : '');
+  Logger.log(msg);
+  return msg;
 }

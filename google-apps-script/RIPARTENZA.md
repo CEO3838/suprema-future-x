@@ -51,3 +51,8 @@ Prompt per una chat nuova:
 ## 2 dicembre, 18:14 · V44 installato (deployment 42)
 
 - Prove dall'editor riuscite (rapporti di Alison, Gold Card). Landing completa pubblicata con QR del biglietto digitale. Dettagli in PASSAGGIO-CONSEGNE.md (ultima sezione).
+
+## 2 dicembre, notte · Blocco unico 1-26 fatto (codice V45)
+
+- Tutto in `Codice-V45.gs` + pagine `/area/`, `/verifica/`, `/xbox/`. Kit Enterprise su Drive (7 modelli) e Registro privacy. Dettagli in PASSAGGIO-CONSEGNE.md (ultima sezione).
+- Da fare dal CEO: incollare il V45, Nuova versione, ATTIVA_AUTOMATISMI (attiva anche il link pubblico del Kit), PROVA_CLASSROOM; chiavi facoltative; link pagina prenotazioni in X-BOX; alias notifiche; Registro privacy al legale.

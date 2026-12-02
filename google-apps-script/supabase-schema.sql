@@ -158,3 +158,20 @@ alter table public.leader add column if not exists storia text;
 alter table public.leader add column if not exists eventi text;
 -- leader.percorso ammette ora prova, base, gold, premium, enterprise (i percorsi abilitati li decide il CEO)
 -- impostazioni: area_corsisti (accessi, nome_pagine "Suprema Point", pagine_percorsi, incontri 20/30/50), classroom, kit_enterprise
+
+-- ===== Blocco unico V45 (1-26): attestati, rate, SOS, posta per alias, Sala Contenuti, Vault, SumUp =====
+create table if not exists public.attestati (codice text primary key, creato_il timestamptz default now(), corsista_id bigint references public.corsisti(id) on delete set null, nome text not null, percorso text, data_fine date, punti int, stato text default 'valido' check (stato in ('valido','revocato')));
+create table if not exists public.rate (id bigint generated always as identity primary key, creato_il timestamptz default now(), corsista_id bigint references public.corsisti(id) on delete cascade, numero int not null, di int not null, importo numeric(10,2) not null, scadenza date, stato text default 'da_pagare' check (stato in ('da_pagare','pagata','annullata')), pagata_il timestamptz, metodo text, ricevuta text unique, promemoria_il timestamptz, note text);
+create index if not exists rate_scad_idx on public.rate (stato, scadenza);
+create table if not exists public.sos (id bigint generated always as identity primary key, creato_il timestamptz default now(), corsista_id bigint references public.corsisti(id) on delete cascade, testo text not null, stato text default 'aperto' check (stato in ('aperto','in_corso','chiuso')), risposta text);
+create table if not exists public.posta_fatte (thread_id text primary key, fatta_il timestamptz default now());
+create table if not exists public.contenuti (id bigint generated always as identity primary key, creato_il timestamptz default now(), titolo text not null, testo text, media_url text, formato text default 'post', pubblicato boolean default false, giorno text);
+create table if not exists public.vault (id bigint generated always as identity primary key, creato_il timestamptz default now(), titolo text not null, categoria text default 'documento', drive_id text, url text, note text);
+create table if not exists public.pagamenti_sumup (codice text primary key, creato_il timestamptz default now(), importo numeric(10,2), valuta text, descrizione text, data timestamptz, stato text, abbinato text);
+alter table public.rapporti_alison drop constraint if exists rapporti_alison_tipo_check;
+alter table public.rapporti_alison add constraint rapporti_alison_tipo_check check (tipo in ('automatico','manuale','prova','settimanale'));
+alter table public.leads add column if not exists crm_stato text default 'nuovo';
+alter table public.corsisti add column if not exists inattivo_avvisato timestamptz;
+alter table public.corsisti add column if not exists benvenuto_il timestamptz;
+alter table public.attestati enable row level security; alter table public.rate enable row level security; alter table public.sos enable row level security; alter table public.posta_fatte enable row level security; alter table public.contenuti enable row level security; alter table public.vault enable row level security; alter table public.pagamenti_sumup enable row level security;
+-- Impostazioni (righe in public.impostazioni): regole_lavoro (90 regole), prenotazioni {link,sincronizza}, lead_generation, modalita_prova {attiva}, kit_enterprise {voci:[{titolo,descrizione,drive_id,link}]}
