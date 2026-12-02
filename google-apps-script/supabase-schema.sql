@@ -108,3 +108,13 @@ create table if not exists public.ceo_privato (id bigint generated always as ide
 create index if not exists privato_tipo_idx on public.ceo_privato (tipo, quando);
 alter table public.posta_allarmi enable row level security;
 alter table public.ceo_privato enable row level security;
+
+-- ===================== BLOCCO 5 · Rete Leader (già applicato) =====================
+create table if not exists public.leader (id text primary key check (id ~ '^[a-z0-9-]{3,40}$'), creato_il timestamptz default now(), aggiornato_il timestamptz default now(), corsista_id bigint references public.corsisti(id) on delete set null, nome text not null, titolo text, bio text, foto_url text, citta text, whatsapp text, email_pubblica text, percorso text check (percorso in ('premium','enterprise')), stato text default 'bozza' check (stato in ('bozza','attiva','sospesa','chiusa')), codice_accettato_il timestamptz);
+create table if not exists public.bacheca (id bigint generated always as identity primary key, creato_il timestamptz default now(), titolo text not null, testo text, link text, pubblicato boolean default false, scade_il date);
+create table if not exists public.premi (id bigint generated always as identity primary key, creato_il timestamptz default now(), corsista_id bigint references public.corsisti(id) on delete set null, beneficiario text, tipo text not null check (tipo in ('weekend_hotel','corso_gold','altro')), motivo text, stato text default 'assegnato' check (stato in ('assegnato','carta_dono','consegnato','annullato')), carta_codice text unique, carta_destinatario text, carta_firmata_il timestamptz, note text);
+create table if not exists public.incontri_leader (id bigint generated always as identity primary key, quando timestamptz not null, titolo text default 'Incontro settimanale leader', link_meet text, ordine_giorno text, note text, presenze jsonb default '[]'::jsonb);
+alter table public.leader enable row level security;
+alter table public.bacheca enable row level security;
+alter table public.premi enable row level security;
+alter table public.incontri_leader enable row level security;
