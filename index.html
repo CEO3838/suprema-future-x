@@ -1267,11 +1267,21 @@ const box=document.getElementById('s3Msgs');if(!box)return;
 function add(cls,html){const d=document.createElement('div');d.className='bub '+cls;d.innerHTML=html;box.appendChild(d);box.scrollTop=box.scrollHeight}
 function txt(cls,t){const d=document.createElement('div');d.className='bub '+cls;d.textContent=t;box.appendChild(d);box.scrollTop=box.scrollHeight}
 let n=0;
-function answer(k){const x=A[k];txt('u',x.q);setTimeout(()=>{add('a',x.a);n++;if(n===5)add('a','Per una risposta su misura, il CEO ti incontra di persona.<br>'+btn(T,'Aderisci alla conferenza con il CEO',' data-conf'))},350);try{window.umami&&umami.track('Alison domanda',{tema:k})}catch(_){}}
+function answer(k){const x=A[k];txt('u',x.q);setTimeout(()=>{add('a',x.a);conta()},350);try{window.umami&&umami.track('Alison domanda',{tema:k})}catch(_){}}
 document.getElementById('s3Quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)answer(b.dataset.q)});
 document.getElementById('s3Form').addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('s3In');const q=i.value.trim();if(!q)return;txt('u',q);i.value='';
  const l=q.toLowerCase();const k=/rimbors|recess|disdett/.test(l)?'rimborso':/garant|risultat/.test(l)?'risultati':/privacy|miei dati|dati personali|cookie/.test(l)?'dati':/pag|prezz|cost|rate|bonific/.test(l)?'paga':/e-?commerce|negozio|luxury|online|black/.test(l)?'ecommerce':/persona|umana|robot|sei vera|sei un/.test(l)?'persona':/corso|percors|academy|gold\b|premium|enterprise/.test(l)?'percorsi':/conferen|ceo|incontr|colloqu/.test(l)?'conferenza':/card|punti/.test(l)?'goldcard':/lezion|live|dal vivo|modul/.test(l)?'come':/contatt|email|telefon/.test(l)?'contatti':null;
- setTimeout(()=>{if(k)add('a',A[k].a);else add('a','Sono un\'assistente IA e per ora rispondo alle domande principali qui sopra. Per tutto il resto il CEO ti risponde di persona.<br>'+btn(T,'Aderisci alla conferenza con il CEO',' data-conf'));n++;if(n===5)add('a','Per una risposta su misura, il CEO ti incontra di persona.<br>'+btn(T,'Aderisci alla conferenza con il CEO',' data-conf'))},350);try{window.umami&&umami.track('Alison domanda libera')}catch(_){}});
+ if(k){setTimeout(()=>{add('a',A[k].a);conta()},350)}else{chiediAI(q)}try{window.umami&&umami.track('Alison domanda libera')}catch(_){}});
+/* V39: le domande libere senza risposta pronta vanno ad Alison AI (assistente IA dichiarata, con limiti) */
+const STORIA=[];let VIS='';try{VIS=localStorage.getItem('sfx_vis')||'';if(!VIS){VIS='v'+Math.random().toString(36).slice(2,12);localStorage.setItem('sfx_vis',VIS)}}catch(_){VIS='v'+Math.random().toString(36).slice(2,12)}
+function conta(){n++;if(n===5)add('a','Per una risposta su misura, il CEO ti incontra di persona.<br>'+btn(T,'Aderisci alla conferenza con il CEO',' data-conf'));if(n===10)add('a','Hai già fatto 10 domande: il modo migliore per continuare è la conferenza gratuita con il CEO, su Google Meet.<br>'+btn(T,'Prenota la conferenza gratuita',' data-conf'))}
+function chiediAI(q){const w=document.createElement('div');w.className='bub a';w.textContent='Alison sta scrivendo…';box.appendChild(w);box.scrollTop=box.scrollHeight;
+ const fine=t=>{w.textContent=t;box.scrollTop=box.scrollHeight;conta()};
+ const riserva=()=>{w.remove();add('a','Sono un\'assistente IA e per ora rispondo alle domande principali qui sopra. Per tutto il resto il CEO ti risponde di persona.<br>'+btn(T,'Aderisci alla conferenza con il CEO',' data-conf'));conta()};
+ fetch('https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec',{method:'POST',body:JSON.stringify({action:'chiedi_alison_pubblico',messaggio:q,visitatore:VIS,storia:STORIA.slice(-6)})}).then(r=>r.json()).then(r=>{
+  if(r&&r.status==='success'&&r.risposta){STORIA.push({role:'user',content:q},{role:'assistant',content:r.risposta});fine(r.risposta)}
+  else if(r&&r.status==='limite'){w.remove();add('a',(r.message||'')+'<br>'+btn(T,'Prenota la conferenza gratuita',' data-conf'));conta()}
+  else riserva()}).catch(riserva)}
 /* "Richiama Alison" porta alla chat della sezione 3 */
 const cf=document.getElementById('callFloat');
 if(cf)cf.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();window.closeAllPanels&&window.closeAllPanels();document.getElementById('SEC-03').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>document.getElementById('s3In').focus({preventScroll:true}),700)},true);
