@@ -134,3 +134,12 @@ alter table public.goldcard add column if not exists richiesta_il timestamptz de
 alter table public.goldcard add column if not exists emessa_il timestamptz;
 alter table public.goldcard add column if not exists inviata_il timestamptz;
 create index if not exists goldcard_email_idx on public.goldcard (email);
+
+-- ===================== V44 · Punti, premi, Diventa leader, Testimonianze (già applicato il 2 dicembre) =====================
+create table if not exists public.punti_movimenti (id bigint generated always as identity primary key, creato_il timestamptz default now(), card_id text, email text, punti int not null, tipo text default 'bonus' check (tipo in ('bonus','regola','correzione')), motivo text, totale_dopo int);
+create index if not exists punti_mov_card_idx on public.punti_movimenti (card_id, creato_il desc);
+alter table public.punti_movimenti enable row level security;
+create table if not exists public.testimonianze (id bigint generated always as identity primary key, creato_il timestamptz default now(), nome text not null, citta text, percorso text, stelle int check (stelle between 1 and 5), testo text not null, stato text default 'da_controllare' check (stato in ('pubblicata','da_controllare','bloccata','nascosta')), motivo text, visitatore text);
+create index if not exists testimonianze_stato_idx on public.testimonianze (stato, creato_il desc);
+alter table public.testimonianze enable row level security;
+-- impostazioni nuove: punti_regole, premi_catalogo, diventa_leader (formato { attivo, bozza, versione, approvato_il, precedente })

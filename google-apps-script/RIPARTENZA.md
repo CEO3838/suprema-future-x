@@ -39,3 +39,9 @@ Prompt per una chat nuova:
 - Fatto: `Codice-V43.gs` = V42 + Gold Card automatica (Tally → card in attesa → Approva → email al titolare con la card), pagina X-BOX → Gold Card (emissione ai corsisti, PNG fronte/retro, stampa, sospendi/riattiva). Pubblicato su main.
 - Da fare dal CEO: incollare il V43 (contiene anche i rapporti), Nuova versione, ATTIVA_AUTOMATISMI, PROVA_RAPPORTO_ALISON.
 - In coda: sezione "Diventa leader" (bozza per l'avvocato), Prova sociale (testimonianze vere, Media Vault, Negozi digitali), Area Corsista (da far approvare), Kit Enterprise.
+
+## Aggiornamento 2 dicembre, sera tardi · Punti, premi, Diventa leader, Testimonianze (codice V44)
+
+- Fatto: `Codice-V44.gs` (contiene tutto), X-BOX → Punti e premi, Diventa leader, Testimonianze. Pubblicato.
+- Landing NON toccata: le nuove sezioni sono in `proposte/landing-v44-sezioni.html` e nell'anteprima privata claude.ai/artifact/DcXhgZR7h1jJfDekczhUkT, in attesa del "approvo" del CEO.
+- Da fare dal CEO: incollare il V44, Nuova versione, ATTIVA_AUTOMATISMI, PROVA_RAPPORTO_ALISON; guardare l'anteprima e dire se approva.

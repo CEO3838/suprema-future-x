@@ -1,0 +1,113 @@
+<!-- ======================================================================
+     PROPOSTA V44 per la landing (DA APPROVARE DAL CEO prima di inserirla in index.html)
+     1) SEC-LEAD "Diventa leader": dopo SEC-05; compare solo se il CEO la rende visibile dalla X-BOX
+     2) SEC-TEST "Dicono di noi": prima di SEC-11; testimonianze pubblicate + modulo con filtro anti-offese
+     3) Gold Card "Come funziona": tabella punti e premi in vigore, presa dalle regole approvate dal CEO
+     Usa solo classi già esistenti (sec, sec-id, s1-claim, glow, btn, s1-name, mt-list) più poche regole nuove.
+     ====================================================================== -->
+<style>
+#txList{display:grid;grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));overflow:visible;max-width:1100px;margin:0 auto}
+.tx-card{scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;border:1px solid rgba(212,175,55,.55);border-radius:16px;background:#fff;padding:16px;color:var(--ink);box-shadow:0 6px 18px rgba(11,25,44,.08);min-height:170px}
+.tx-card .st{color:#D4AF37;font-size:18px;letter-spacing:2px}
+.tx-card p{margin:0;line-height:1.55;font-size:14px}
+.tx-card small{color:var(--muted);font-size:12px;margin-top:auto}
+.tx-sum{text-align:center;margin:0 0 14px;color:var(--muted)}
+.tx-sum b{color:#B8860B;font-size:20px}
+.tx-form{max-width:640px;margin:18px auto 0}
+.tx-form label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px;color:var(--ink);text-align:left}
+.tx-form input[type=text],.tx-form select,.tx-form textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(212,175,55,.7);background:#fff;font:15px Inter,sans-serif;color:var(--ink);box-sizing:border-box}
+.tx-form textarea{min-height:110px;resize:vertical}
+.tx-stars{display:flex;gap:4px;justify-content:flex-start}
+.tx-stars button{background:none;border:0;font-size:30px;line-height:1;color:#D8D2C2;cursor:pointer;padding:2px}
+.tx-stars button.on{color:#D4AF37}
+.tx-ok{display:flex;gap:8px;align-items:flex-start;font-weight:400!important;font-size:13px!important}
+.tx-ok input{margin-top:3px;width:18px;height:18px;flex:none}
+.tx-msg{min-height:22px;margin-top:10px;font-size:14px;font-weight:600}
+.tx-msg.err{color:#C0392B}.tx-msg.ok{color:#1F8A63}
+.tx-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.ld-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;max-width:980px;margin:0 auto}
+.ld-it{border:1px solid rgba(212,175,55,.55);border-radius:16px;background:#fff;padding:14px 16px;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+.ld-it b{font-size:16px}
+.ld-on{color:#1F8A63;font-weight:700;font-size:13px}.ld-off{color:#9A9A9A;font-weight:700;font-size:13px}
+.gc-tab{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+.gc-tab td{padding:6px 4px;border-bottom:1px solid rgba(212,175,55,.3)}
+.gc-tab td:last-child{text-align:right;font-weight:700;color:#B8860B;white-space:nowrap}
+</style>
+
+<!-- SEC-LEAD · DIVENTA LEADER (compare solo se il CEO la rende visibile dalla X-BOX) -->
+<section class="sec" id="SEC-LEAD" hidden>
+  <div class="sec-id">SEC-LEAD · DIVENTA LEADER</div>
+  <h2 class="s1-claim">Dall'Academy alla Rete Leader</h2>
+  <p style="text-align:center;max-width:760px;margin:0 auto 18px;line-height:1.6">Chi completa il suo percorso può scegliere, liberamente, di diventare leader Suprema e avere la sua pagina personale. È una scelta, non un obbligo.</p>
+  <div class="ld-grid" id="ldGrid"></div>
+  <ul class="s1-name" style="max-width:980px;margin:18px auto 0">
+    <li><b>LIBERA SCELTA</b><span>Nessuno è obbligato: decidi tu se e quando.</span></li>
+    <li><b>GUADAGNI NON GARANTITI</b><span>Gli eventuali guadagni derivano solo dalla vendita di prodotti e servizi, non sono garantiti e dipendono dal tuo lavoro.</span></li>
+    <li><b>NESSUN COMPENSO PER ISCRIZIONI</b><span>Nessun compenso, premio o sconto per l'iscrizione di altre persone. I corsi li tiene solo il CEO.</span></li>
+  </ul>
+  <p id="ldNota" style="text-align:center;margin:14px auto 0;color:var(--muted)" hidden></p>
+  <div class="s6-cta" style="justify-content:center;margin-top:18px"><a class="btn solid" href="https://tally.so/r/xVM4AJ" target="_blank" rel="noopener" data-umami-event="Diventa leader conferenza">Parlane con il CEO alla conferenza gratuita</a></div>
+</section>
+
+<!-- SEC-TEST · DICONO DI NOI -->
+<section class="sec" id="SEC-TEST">
+  <div class="sec-id">SEC-TEST · DICONO DI NOI</div>
+  <h2 class="s1-claim">Dicono di noi</h2>
+  <p class="tx-sum" id="txSum">Le testimonianze vere di chi ha partecipato. Sii tra i primi a lasciare la tua.</p>
+  <div class="mt-list" id="txList" aria-live="polite"></div>
+  <div class="glow tx-form">
+    <h2 style="font-size:22px;text-align:center;margin:0 0 6px">Lascia la tua testimonianza</h2>
+    <p style="color:var(--muted);line-height:1.6;margin:0 0 6px;text-align:center">Positiva o critica, purché rispettosa: niente offese, volgarità, bestemmie, violenza, razzismo, frasi contro le donne, politica o religione.</p>
+    <form id="txForm" novalidate>
+      <label for="txNome">Nome o iniziali (verrà pubblicato)</label><input type="text" id="txNome" maxlength="40" autocomplete="given-name" required>
+      <label for="txCitta">Città (facoltativa)</label><input type="text" id="txCitta" maxlength="40" autocomplete="address-level2">
+      <label for="txPerc">Cosa hai provato</label>
+      <select id="txPerc"><option>Conferenza con il CEO</option><option>Prova gratuita 8 giorni</option><option>Suprema Base</option><option>Corso Gold</option><option>Corso Premium</option><option>Corso Enterprise</option><option>Gold Card</option><option>Promo SFX 365</option><option>Altro</option></select>
+      <label>Il tuo voto</label><div class="tx-stars" id="txStars" role="radiogroup" aria-label="Voto da 1 a 5 stelle"></div>
+      <label for="txTesto">La tua esperienza</label><textarea id="txTesto" maxlength="600" required></textarea>
+      <input type="text" id="txSito" class="tx-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="tx-ok"><input type="checkbox" id="txOk"><span>Acconsento alla pubblicazione sul sito di nome, città, voto e testo, come da <a href="documenti.html#privacy" target="_blank" rel="noopener">informativa privacy</a>. Posso chiederne la rimozione in qualsiasi momento.</span></label>
+      <div style="text-align:center;margin-top:12px"><button class="btn solid" type="submit" id="txInvia">Invia la testimonianza</button></div>
+      <div class="tx-msg" id="txMsg" role="status"></div>
+    </form>
+  </div>
+</section>
+
+<script>
+/* V44 · Regole pubbliche (punti, premi, Diventa leader) e testimonianze, lette dal motore Google */
+(function(){var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';
+if(!window.fetch)return;
+function e(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function post(b){return fetch(API,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json()})}
+/* 1) Regole in vigore */
+post({action:'get_regole_pubbliche'}).then(function(r){if(!r||r.status!=='success')return;
+ var L=r.leader||{};var sec=document.getElementById('SEC-LEAD');
+ if(sec&&L.visibile){document.getElementById('ldGrid').innerHTML=(L.percorsi||[]).map(function(p){return '<div class="ld-it"><b>'+e(p.nome)+'</b><span class="'+(p.operativo?'ld-on':'ld-off')+'">'+(p.operativo?'● Operativo':'○ Non operativo')+'</span><small style="color:var(--muted)">'+(p.operativo?'Al termine del percorso puoi chiedere di diventare leader.':'Per ora da questo percorso non si diventa leader.')+'</small></div>'}).join('');
+  if(L.nota){var n=document.getElementById('ldNota');n.textContent=L.nota;n.hidden=false}sec.hidden=false}
+ try{if(typeof SH!=='undefined'&&SH.goldcard&&(r.punti||[]).length&&SH.goldcard.body.indexOf('gc-tab')<0){
+  var t='<table class="gc-tab"><tbody>'+r.punti.map(function(x){return '<tr><td>'+e(x.etichetta)+'</td><td>+'+Number(x.punti).toLocaleString('it-IT')+' punti</td></tr>'}).join('')+'</tbody></table>';
+  var pr=(r.premi||[]).length?'<p><b>Premi della community</b> (interni, mai in denaro):</p><table class="gc-tab"><tbody>'+r.premi.map(function(x){return '<tr><td>'+e(x.premio)+(x.descrizione?'<br><small style="color:var(--muted)">'+e(x.descrizione)+'</small>':'')+'</td><td>da '+Number(x.soglia).toLocaleString('it-IT')+' punti</td></tr>'}).join('')+'</tbody></table>':'';
+  SH.goldcard.body=SH.goldcard.body.replace('<p class="sheet-note">','<p><b>Come si guadagnano i punti</b></p>'+t+(r.sogliaMetallo?'<p>Da '+Number(r.sogliaMetallo).toLocaleString('it-IT')+' punti la card diventa in metallo.</p>':'')+pr+'<p class="sheet-note">')}}catch(_){}
+}).catch(function(){});
+/* 2) Testimonianze */
+var stelle=0,box=document.getElementById('txStars');
+function disegnaStelle(){box.innerHTML=[1,2,3,4,5].map(function(i){return '<button type="button" role="radio" aria-checked="'+(i===stelle)+'" aria-label="'+i+' stell'+(i>1?'e':'a')+'" data-s="'+i+'" class="'+(i<=stelle?'on':'')+'">★</button>'}).join('')}
+disegnaStelle();box.addEventListener('click',function(ev){var b=ev.target.closest('[data-s]');if(b){stelle=+b.dataset.s;disegnaStelle()}});
+function carica(){post({action:'get_testimonianze_pubbliche'}).then(function(r){if(!r||r.status!=='success'||!(r.testimonianze||[]).length)return;
+ document.getElementById('txSum').innerHTML='Voto medio <b>'+String(r.media).replace('.',',')+' / 5</b> · '+r.totale+' testimonianz'+(r.totale===1?'a':'e')+' vere';
+ document.getElementById('txList').innerHTML=r.testimonianze.map(function(t){return '<div class="tx-card"><span class="st" aria-label="'+t.stelle+' stelle su 5">'+'★'.repeat(t.stelle)+'<span style="color:#D8D2C2">'+'★'.repeat(5-t.stelle)+'</span></span><p>'+e(t.testo)+'</p><small><b>'+e(t.nome)+'</b>'+(t.citta?' · '+e(t.citta):'')+' · '+e(t.percorso||'')+'</small></div>'}).join('')}).catch(function(){})}
+carica();
+var vis;try{vis=localStorage.getItem('sfx_vis')}catch(_){}if(!vis){vis=Math.random().toString(36).slice(2,14);try{localStorage.setItem('sfx_vis',vis)}catch(_){}}
+document.getElementById('txForm').addEventListener('submit',function(ev){ev.preventDefault();var m=document.getElementById('txMsg'),b=document.getElementById('txInvia');
+ var d={action:'invia_testimonianza',nome:document.getElementById('txNome').value.trim(),citta:document.getElementById('txCitta').value.trim(),percorso:document.getElementById('txPerc').value,stelle:stelle,testo:document.getElementById('txTesto').value.trim(),consenso:document.getElementById('txOk').checked,sito:document.getElementById('txSito').value,visitatore:vis};
+ if(d.nome.length<2){m.textContent='Scrivi il tuo nome o le iniziali.';m.className='tx-msg err';return}
+ if(!stelle){m.textContent='Scegli da 1 a 5 stelle.';m.className='tx-msg err';return}
+ if(d.testo.length<15){m.textContent='Scrivi almeno una frase.';m.className='tx-msg err';return}
+ if(!d.consenso){m.textContent='Serve il consenso alla pubblicazione.';m.className='tx-msg err';return}
+ b.disabled=true;m.textContent='Invio in corso…';m.className='tx-msg';
+ post(d).then(function(r){b.disabled=false;m.textContent=(r&&r.message)||'Non è stato possibile inviare. Riprova.';m.className='tx-msg '+(r&&r.status==='success'&&r.stato!=='bloccata'?'ok':'err');
+  if(r&&r.status==='success'&&r.stato!=='bloccata'){document.getElementById('txForm').reset();stelle=0;disegnaStelle();if(r.stato==='pubblicata')carica()}
+  try{window.umami&&umami.track('Testimonianza '+(r&&r.stato||'errore'))}catch(_){}
+ }).catch(function(){b.disabled=false;m.textContent='Collegamento non riuscito. Riprova tra poco.';m.className='tx-msg err'})});
+})();
+</script>

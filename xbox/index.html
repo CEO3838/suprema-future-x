@@ -353,7 +353,7 @@ function quando(s){try{return new Date(s).toLocaleString('it-IT',{day:'2-digit',
 var P={
  home:{t:'X-BOX',ic:'⌂',menu:1,r:function(el){
    el.innerHTML='<h2 class="pt">Benvenuto, CEO</h2><p class="ps" id="hclock"></p><div class="kpis" id="kpis"></div>'+
-   '<div class="tiles">'+['approvazioni','rapporti','goldcard','corsisti','finanza','programmi','social','materiali','radio','posta','privato','rete','agenti','anthropic','crm','corsi','comunic','appc','impostazioni','controlli'].map(tile).join('')+'</div>'+
+   '<div class="tiles">'+['approvazioni','rapporti','goldcard','puntipremi','corsisti','finanza','programmi','social','materiali','radio','posta','privato','rete','diventaleader','testimonianze','agenti','anthropic','crm','corsi','comunic','appc','impostazioni','controlli'].map(tile).join('')+'</div>'+
    '<div class="card" style="margin-top:16px"><h3>Ultime richieste <button class="nb" type="button" data-go="crm">Apri CRM →</button></h3><div id="last"><p class="empty">Caricamento…</p></div></div>';
    caricaDash(function(){var r=DATA;if(!r)return;var c=r.perCategoria||{};
      $('kpis').innerHTML=[[r.totale,'Richieste totali'],[nAttesa,'Da approvare'],[c.PROVA_GRATUITA||0,'Prove 8 giorni'],[c.CORSO_ACADEMY||0,'Corsi'],[c.CONFERENZA_GRATUITA||0,'Conferenze'],[(c.NEWSLETTER||0)+(c.FEEDBACK||0),'Newsletter e feedback']].map(function(x,i){return '<div class="kpi"><b'+(i===1?' id="kA"':'')+'>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>'}).join('');
@@ -823,6 +823,78 @@ P.goldcard={t:'Gold Card',ic:'💳',d:'Automatica: richiesta, approvazione, emai
   });
 }};
 
+/* ================= V44 · Punti e premi, Diventa leader, Testimonianze ================= */
+var REG=null;function caricaRegole(cb){api({action:'regole_elenco',sessionToken:ses},function(r){if(r.status==='success')REG=r;cb(r)})}
+function infoVer(v){return 'Versione in vigore: <b>'+esc(v.versione||0)+'</b>'+(v.approvato_il?' · approvata il '+esc(quando(v.approvato_il)):'')+(v.bozza?' · <b style="color:var(--gl)">c\'è una bozza da approvare</b>':'')}
+function v44msg(el,t,k){el.dataset.m44=t||'';el.dataset.k44=k||'';var m=el.querySelector('.v44m');if(m){m.textContent=t;m.className='msg v44m '+(k||'')}}
+function v44rip(el){var t=el.dataset.m44;if(t){var m=el.querySelector('.v44m');if(m){m.textContent=t;m.className='msg v44m '+(el.dataset.k44||'')}el.dataset.m44=''}}
+P.puntipremi={t:'Punti e premi',ic:'⭐',d:'Regole, premi e bonus: decidi tu, poi approvi',parent:'home',menu:1,r:function(el){
+  el.onclick=null;var tab=el.dataset.tab||'regole';
+  el.innerHTML='<h2 class="pt">Punti e premi della Gold Card</h2><p class="ps">Cambi le regole in <b>bozza</b>; quando premi <b>Approva e applica</b> sostituiscono le vecchie e valgono subito per moduli, card e pagine pubbliche. I punti già dati restano com\'erano.</p>'+
+   '<div class="tabs2">'+[['regole','Regole dei punti'],['premi','Premi'],['bonus','Bonus corsista'],['storico','Storico punti']].map(function(x){return '<button type="button" data-tab="'+x[0]+'"'+(x[0]===tab?' class="on"':'')+'>'+x[1]+'</button>'}).join('')+'</div><div class="msg v44m"></div><div id="ppb"><p class="empty">Caricamento…</p></div>'+
+   nota('Regole fisse: i punti premiano solo acquisti, impegno e risultati personali; nessun punto o premio per inviti o iscrizioni di altre persone; i premi sono interni e non si convertono in denaro.');
+  v44rip(el);el.querySelector('.tabs2').onclick=function(e){var b=e.target.closest('[data-tab]');if(!b)return;el.dataset.tab=b.dataset.tab;P.puntipremi.r(el)};
+  var box=$('ppb');
+  if(tab==='bonus'){
+    box.innerHTML=card('Assegna un bonus','<div style="'+FORM+'">'+campo('bxc','Codice SFX della Gold Card','','text','placeholder="SFX 00002"')+campo('bxp','Punti (negativi per togliere)','','number','step="1"')+campo('bxm','Motivo (impegno, studio, risultato)','')+'</div><button class="nb gold" id="bxg" style="margin-top:10px">⭐ Assegna</button>'+
+      '<p class="empty">Il bonus va subito sulla card e sulla scheda del corsista; se supera la soglia di un premio ti arriva l\'avviso e trovi "Consegna premio" in Approvazioni.</p>');
+    $('bxg').onclick=function(){var bt=$('bxg');bt.disabled=true;v44msg(el,'Assegno…');api({action:'assegna_bonus',codice:$('bxc').value,punti:Number($('bxp').value),motivo:$('bxm').value,sessionToken:ses},function(r){bt.disabled=false;
+      if(r.status!=='success'){v44msg(el,nonV34(r)?'Serve il codice Google V44.':r.message,'err');return}
+      v44msg(el,r.card_id+': '+r.prima+' → '+r.dopo+' punti.'+(r.premi&&r.premi.length?' Premio raggiunto: '+r.premi.join(', ')+' (vedi Approvazioni).':''),'ok');$('bxp').value='';$('bxm').value=''})};
+    return}
+  if(tab==='storico'){api({action:'punti_movimenti',limit:100,sessionToken:ses},function(r){if(!$('ppb'))return;if(r.status!=='success'){err(box,r);return}
+    box.innerHTML='<div class="card"><h3>Ultimi movimenti</h3>'+((r.movimenti||[]).map(function(m){return '<div class="row"><b>'+esc(m.card_id||'')+'</b> · '+(m.punti>0?'+':'')+esc(m.punti)+' → '+esc(m.totale_dopo)+' <span class="tag">'+esc(m.tipo)+'</span><small>'+esc(quando(m.creato_il))+' · '+esc(m.motivo||'')+'</small></div>'}).join('')||'<p class="empty">Nessun movimento ancora.</p>')+'</div>'});return}
+  caricaRegole(function(r){if(!$('ppb'))return;if(r.status!=='success'){box.innerHTML=nota(nonV34(r)?'Serve il codice Google V44 (incollalo e aggiorna il deployment).':'Messaggio del server: «'+(r.message||'errore')+'»');return}
+    if(tab==='regole'){var v=r.punti_regole||{};var src=v.bozza?v.bozza.regole:v.attivo||[];var sg=v.bozza?v.bozza.soglia_metallo:(v.soglia_metallo||800);
+      box.innerHTML='<p class="ps">'+infoVer(v)+'</p><div class="card"><h3>'+(v.bozza?'Bozza (non ancora in vigore)':'Regole in vigore · modificale per creare una bozza')+'</h3>'+
+        src.map(function(x,i){return '<div class="ap"><div style="flex:1"><input data-re="'+i+'" data-k="'+esc(x.chiave)+'" value="'+esc(x.etichetta)+'" style="margin-bottom:6px"><small>'+esc(x.chiave)+'</small></div><div class="act" style="align-items:center"><input type="number" min="0" step="1" data-rp="'+i+'" value="'+esc(x.punti)+'" style="width:120px"> punti <label style="display:flex;gap:6px;align-items:center;margin:0 0 0 8px"><input type="checkbox" data-ra="'+i+'"'+(x.attiva?' checked':'')+' style="width:20px;height:20px;padding:0"> attiva</label></div></div>'}).join('')+
+        '<div style="'+FORM+';margin-top:12px">'+campo('rgs','Punti per la card in metallo',sg,'number','min="1"')+'</div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="nb" id="rgb">💾 Salva bozza</button><button class="nb gold" id="rga">✅ Approva e applica</button>'+(v.bozza?'<button class="nb no2" id="rgx">Scarta bozza</button>':'')+'</div></div>';
+      var leggi=function(){return {regole:src.map(function(x,i){return {chiave:x.chiave,etichetta:box.querySelector('[data-re="'+i+'"]').value,punti:Number(box.querySelector('[data-rp="'+i+'"]').value)||0,attiva:box.querySelector('[data-ra="'+i+'"]').checked}}),soglia_metallo:Number($('rgs').value)||0}};
+      $('rgb').onclick=function(){api({action:'regole_bozza',chiave:'punti_regole',bozza:leggi(),sessionToken:ses},function(x){if(x.status!=='success'){v44msg(el,x.message,'err');return}v44msg(el,'Bozza salvata: non è ancora in vigore. Premi "Approva e applica" quando sei sicuro.','ok');P.puntipremi.r(el)})};
+      $('rga').onclick=function(){if(!confirm('Approvi le nuove regole dei punti? Sostituiscono quelle in vigore da subito.'))return;api({action:'regole_approva',chiave:'punti_regole',bozza:leggi(),sessionToken:ses},function(x){if(x.status!=='success'){v44msg(el,x.message,'err');return}v44msg(el,'Approvata la versione '+x.versione+': in vigore da adesso.'+(x.cardAggiornate?' Card aggiornate alla nuova soglia: '+x.cardAggiornate+'.':''),'ok');P.puntipremi.r(el)})};
+      if($('rgx'))$('rgx').onclick=function(){api({action:'regole_scarta',chiave:'punti_regole',sessionToken:ses},function(){P.puntipremi.r(el)})};
+    }
+    if(tab==='premi'){var w=r.premi_catalogo||{};var L=(w.bozza?w.bozza.premi:w.attivo||[]).slice();
+      var riga=function(p,i){return '<div class="ap" data-pr="'+i+'"><div style="flex:1;display:grid;gap:6px"><input data-f="premio" value="'+esc(p.premio||'')+'" placeholder="Premio (es. weekend in hotel)"><input data-f="descrizione" value="'+esc(p.descrizione||'')+'" placeholder="Descrizione (facoltativa)"></div><div class="act" style="align-items:center"><input type="number" min="1" data-f="soglia" value="'+esc(p.soglia||'')+'" placeholder="punti" style="width:120px"> punti <label style="display:flex;gap:6px;align-items:center;margin:0 0 0 8px"><input type="checkbox" data-f="attivo"'+(p.attivo!==false?' checked':'')+' style="width:20px;height:20px;padding:0"> attivo</label><button class="nb no2" data-del="'+i+'">✕</button></div></div>'};
+      var draw=function(){box.innerHTML='<p class="ps">'+infoVer(w)+'</p><div class="card"><h3>'+(w.bozza?'Bozza dei premi':'Premi in vigore · modificali per creare una bozza')+'</h3><div id="prl">'+(L.map(riga).join('')||'<p class="empty">Nessun premio ancora: aggiungine uno.</p>')+'</div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="nb" id="pra">＋ Aggiungi premio</button><button class="nb" id="prb">💾 Salva bozza</button><button class="nb gold" id="prg">✅ Approva e applica</button>'+(w.bozza?'<button class="nb no2" id="prx">Scarta bozza</button>':'')+'</div></div>';
+        var leggiP=function(){return [].map.call(box.querySelectorAll('[data-pr]'),function(d){var g=function(f){return d.querySelector('[data-f="'+f+'"]')};return {premio:g('premio').value,descrizione:g('descrizione').value,soglia:Number(g('soglia').value)||0,attivo:g('attivo').checked}})};
+        $('pra').onclick=function(){L=leggiP();L.push({premio:'',soglia:'',attivo:true});draw()};
+        $('prl').onclick=function(e){var d=e.target.closest('[data-del]');if(!d)return;L=leggiP();L.splice(+d.dataset.del,1);draw()};
+        $('prb').onclick=function(){api({action:'regole_bozza',chiave:'premi_catalogo',bozza:{premi:leggiP()},sessionToken:ses},function(x){if(x.status!=='success'){v44msg(el,x.message,'err');return}v44msg(el,'Bozza salvata: non è ancora in vigore.','ok');P.puntipremi.r(el)})};
+        $('prg').onclick=function(){if(!confirm('Approvi i nuovi premi? Sostituiscono quelli in vigore da subito.'))return;api({action:'regole_approva',chiave:'premi_catalogo',bozza:{premi:leggiP()},sessionToken:ses},function(x){if(x.status!=='success'){v44msg(el,x.message,'err');return}v44msg(el,'Approvata la versione '+x.versione+' dei premi: in vigore da adesso.','ok');P.puntipremi.r(el)})};
+        if($('prx'))$('prx').onclick=function(){api({action:'regole_scarta',chiave:'premi_catalogo',sessionToken:ses},function(){P.puntipremi.r(el)})}};
+      draw();
+    }
+  });
+}};
+P.diventaleader={t:'Diventa leader',ic:'🌟',d:'Quali percorsi sono operativi: decidi tu',parent:'home',menu:1,r:function(el){
+  el.onclick=null;
+  el.innerHTML='<h2 class="pt">Diventa leader</h2><p class="ps">Spunta i percorsi da cui si può diventare leader: la casella spuntata dice <b>Operativo</b>, quella spenta <b>Non operativo</b>. Premi "Salva e applica" e la scelta vale subito.</p><div class="msg v44m"></div><div id="dlb"><p class="empty">Caricamento…</p></div>';v44rip(el);
+  caricaRegole(function(r){var box=$('dlb');if(!box)return;if(r.status!=='success'){box.innerHTML=nota(nonV34(r)?'Serve il codice Google V44 (incollalo e aggiorna il deployment).':'Messaggio del server: «'+(r.message||'errore')+'»');return}
+    var v=r.diventa_leader||{},a=v.attivo||{percorsi:[]};
+    var lab=function(on){return on?'<b style="color:var(--ok)">● Operativo</b>':'<b style="color:var(--no)">○ Non operativo</b>'};
+    box.innerHTML='<p class="ps">'+infoVer(v)+'</p><div class="card"><h3>Percorsi</h3>'+(a.percorsi||[]).map(function(p){return '<label class="ap" style="cursor:pointer;display:flex;align-items:center;gap:12px;margin:0"><input type="checkbox" data-dl="'+esc(p.chiave)+'"'+(p.operativo?' checked':'')+' style="width:24px;height:24px;padding:0;flex:none"><span style="flex:1"><b>'+esc(p.nome)+'</b></span><span data-st="'+esc(p.chiave)+'">'+lab(p.operativo)+'</span></label>'}).join('')+'</div>'+
+      card('Sezione sulla landing','<label style="display:flex;gap:10px;align-items:center;cursor:pointer;margin:0"><input type="checkbox" id="dlv"'+(a.visibile?' checked':'')+' style="width:24px;height:24px;padding:0;flex:none"><span>Mostra la sezione "Diventa leader" sul sito</span></label><p class="empty">La sezione della landing va prima approvata da te nell\'anteprima e letta dall\'avvocato: finché non è pubblicata, questa casella prepara solo la scelta.</p><label>Nota facoltativa (es. "dal prossimo gruppo di marzo")<input id="dln" value="'+esc(a.nota||'')+'" maxlength="400"></label>')+
+      '<button class="nb gold" id="dls">✅ Salva e applica</button>';
+    box.onchange=function(e){var c=e.target.closest('[data-dl]');if(c)box.querySelector('[data-st="'+c.dataset.dl+'"]').innerHTML=lab(c.checked)};
+    $('dls').onclick=function(){var b={visibile:$('dlv').checked,nota:$('dln').value,percorsi:[].map.call(box.querySelectorAll('[data-dl]'),function(c){return {chiave:c.dataset.dl,operativo:c.checked}})};
+      api({action:'regole_approva',chiave:'diventa_leader',bozza:b,sessionToken:ses},function(x){if(x.status!=='success'){v44msg(el,x.message,'err');return}v44msg(el,'Salvato e applicato (versione '+x.versione+').','ok');P.diventaleader.r(el)})};
+  });
+}};
+P.testimonianze={t:'Testimonianze',ic:'💬',d:'Dalla landing, con filtro anti-offese',parent:'home',menu:1,r:function(el){
+  el.onclick=null;var f=el.dataset.f||'pubblicata';
+  el.innerHTML='<h2 class="pt">Testimonianze</h2><p class="ps">Arrivano dalla landing. Il filtro blocca da solo offese, volgarità, bestemmie, violenza e guerra, razzismo, frasi contro le donne, politica e religione; le critiche educate passano. Tu puoi sempre nascondere o eliminare.</p>'+
+   '<div class="tabs2">'+[['pubblicata','Pubblicate'],['da_controllare','Da controllare'],['bloccata','Bloccate'],['nascosta','Nascoste']].map(function(x){return '<button type="button" data-f="'+x[0]+'"'+(x[0]===f?' class="on"':'')+'>'+x[1]+'</button>'}).join('')+'</div><div id="tsb"><p class="empty">Caricamento…</p></div>';
+  el.querySelector('.tabs2').onclick=function(e){var b=e.target.closest('[data-f]');if(!b)return;el.dataset.f=b.dataset.f;P.testimonianze.r(el)};
+  dati('testimonianze',{stato:f},function(r){var box=$('tsb');if(!box)return;if(r.status!=='success'){err(box,r);return}
+    box.innerHTML=(r.righe||[]).map(function(t){return '<div class="ap"><div><b>'+esc(t.nome)+'</b>'+(t.citta?' · '+esc(t.citta):'')+' · <span style="color:var(--gl)">'+'★'.repeat(t.stelle||0)+'</span> <span class="tag">'+esc(t.percorso||'')+'</span><small style="font-size:14px;color:var(--ink);margin:6px 0">'+esc(t.testo)+'</small><small>'+esc(quando(t.creato_il))+(t.motivo?' · '+esc(t.motivo):'')+'</small></div><div class="act">'+
+      (f!=='pubblicata'?'<button class="nb ok2" data-ts="'+t.id+'" data-st="pubblicata">✓ Pubblica</button>':'')+(f==='pubblicata'?'<button class="nb" data-ts="'+t.id+'" data-st="nascosta">Nascondi</button>':'')+'<button class="nb no2" data-td="'+t.id+'">✕ Elimina</button></div></div>'}).join('')||'<p class="empty">Niente qui.</p>';
+    box.onclick=function(e){var b=e.target.closest('[data-ts]');if(b){if(b.dataset.st==='pubblicata'&&f==='bloccata'&&!confirm('Questa era stata bloccata dal filtro. Vuoi davvero pubblicarla?'))return;salva('testimonianze',{id:+b.dataset.ts,stato:b.dataset.st,motivo:b.dataset.st==='pubblicata'?'Pubblicata dal CEO':'Nascosta dal CEO'},function(){P.testimonianze.r(el)});return}
+      var d=e.target.closest('[data-td]');if(d){if(d.dataset.ok){elimina('testimonianze',+d.dataset.td,function(){P.testimonianze.r(el)})}else{d.dataset.ok=1;d.textContent='Sicuro?'}}}});
+}};
+
 function tile(id){var p=P[id];return '<button class="tile" type="button" data-go="'+id+'"><span class="ti">'+p.ic+'</span><b>'+esc(p.t)+'</b><small>'+esc(p.d||'')+'</small>'+(id==='approvazioni'?'<span class="bd" id="bdA" hidden></span>':'')+'</button>'}
 function alertBox(el,t){el.insertAdjacentHTML('afterbegin',nota(t))}
 function trovaAg(id){return (AGENTI||[]).filter(function(g){return g.id===id})[0]}
@@ -861,7 +933,7 @@ function home(){var st=$('stage');st.innerHTML='';STACK=[];FWD=[];vai('home')}
 function salta(id,pa){var i=STACK.length-1;while(i>=0&&!(STACK[i].id===id&&(STACK[i].pa||'')===(pa||'')))i--;
   if(i<0){vai(id,pa);return}while(STACK.length-1>i)indietro()}
 function menu(on){$('mnu').classList.toggle('on',on)}
-function costruisciMenu(){var G=[['Direzione',['home','approvazioni','rapporti','agenti','anthropic','impostazioni']],['Academy e finanza',['corsisti','goldcard','programmi','finanza']],['Contenuti',['social','materiali','radio']],['Posta e Privato',['posta','privato']],['Rete Leader',['rete']],['Operativo',['crm','corsi','comunic','appc','controlli']]];
+function costruisciMenu(){var G=[['Direzione',['home','approvazioni','rapporti','agenti','anthropic','impostazioni']],['Academy e finanza',['corsisti','goldcard','puntipremi','programmi','finanza']],['Contenuti',['social','materiali','testimonianze','radio']],['Posta e Privato',['posta','privato']],['Rete Leader',['rete','diventaleader']],['Operativo',['crm','corsi','comunic','appc','controlli']]];
   $('mnav').innerHTML='<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><img src="favicon.png" alt="" style="width:40px;height:40px;border-radius:50%;border:1.5px solid #D4AF37"><b style="font:700 20px Cinzel,serif;color:#00E5FF">X-BOX</b></div>'+
    G.map(function(g){return '<details open><summary>'+esc(g[0])+'</summary>'+g[1].map(function(id){return '<button class="mi" type="button" data-go="'+id+'">'+P[id].ic+' '+esc(P[id].t)+'</button>'}).join('')+'</details>'}).join('')+
    MENU.map(function(g){return '<details><summary>'+esc(g[0])+'</summary>'+g[1].map(function(k){var x=L[k];return '<a class="mi" href="'+esc(x.u)+'" target="_blank" rel="noopener">'+x.i+' '+esc(x.t)+'</a>'}).join('')+'</details>'}).join('')}
