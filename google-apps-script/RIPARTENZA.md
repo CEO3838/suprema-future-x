@@ -56,3 +56,8 @@ Prompt per una chat nuova:
 
 - Tutto in `Codice-V45.gs` + pagine `/area/`, `/verifica/`, `/xbox/`. Kit Enterprise su Drive (7 modelli) e Registro privacy. Dettagli in PASSAGGIO-CONSEGNE.md (ultima sezione).
 - Da fare dal CEO: incollare il V45, Nuova versione, ATTIVA_AUTOMATISMI (attiva anche il link pubblico del Kit), PROVA_CLASSROOM; chiavi facoltative; link pagina prenotazioni in X-BOX; alias notifiche; Registro privacy al legale.
+
+## 2 dicembre, 22:04 · V45 installato (deployment 43)
+
+- ATTIVA_AUTOMATISMI riuscito: Kit Enterprise condiviso (7 file), rapporti 09:00/17:00/21:00, resoconto della domenica attivo.
+- Restano al CEO: Classroom API + PROVA_CLASSROOM, chiavi facoltative (SUMUP, UMAMI, META), link prenotazioni, alias notifiche@, Registro privacy all'avvocato.
