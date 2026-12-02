@@ -651,6 +651,8 @@ footer.sec{background:#000 !important;background-image:none !important}footer.se
 .hb-qr img{width:96px;height:96px;flex:none;border-radius:8px;image-rendering:pixelated}
 .hb-qr b{display:block;font-size:17px;color:#B8860B;letter-spacing:.02em}
 .hb-qr span{display:block;font-size:13px;line-height:1.4;color:var(--muted)}
+.hb-qr span{min-width:0}
+.hb-qr-link{display:block;margin-top:4px;font-size:12px;line-height:1.35;color:#0B6E8A;text-decoration:underline;overflow-wrap:anywhere;word-break:break-all}
 @media(max-width:700px){.hb-qr img{width:84px;height:84px}}
 </style>
 </head>
@@ -690,7 +692,7 @@ footer.sec{background:#000 !important;background-image:none !important}footer.se
     <div class="hb-right">
       <div class="hb-frame"><div class="vwrap"><video id="ceoVid" src="media/ceo-video-intro.mp4" poster="media/ceo-video-poster.jpg" muted playsinline autoplay loop preload="auto" aria-label="Video di presentazione del CEO, clicca per vederlo dall'inizio con l'audio"></video><button type="button" class="vhint" id="vhint" aria-label="Ascolta il video con l'audio dall'inizio"><span>🔊 Ascolta con l'audio</span></button><button class="vfull" id="vfull" type="button" aria-label="Guarda il video a schermo intero">⛶ Ingrandisci</button></div><img class="hb-badge" src="media/logo-globo.webp" alt=""></div>
       <div class="tag">Giuliano Caratelli · 1 minuto · premi «Ascolta con l'audio»</div>
-      <a class="hb-qr" href="https://app.touchandcontact.com/public-profile/9dffee8b-bdfa-4615-b793-579cec74294b" target="_blank" rel="noopener" data-umami-event="Biglietto digitale CEO"><img src="media/qr-biglietto-ceo.png" alt="QR del biglietto digitale di Giuliano Caratelli" width="96" height="96" loading="lazy"><span><b>Inquadra il QR</b>Biglietto digitale del Founder: salva il contatto di Giuliano Caratelli. Dal telefono tocca qui.</span></a>
+      <div class="hb-qr"><a href="https://app.touchandcontact.com/public-profile/9dffee8b-bdfa-4615-b793-579cec74294b" target="_blank" rel="noopener" data-umami-event="Biglietto digitale CEO QR"><img src="media/qr-biglietto-ceo.png" alt="QR del biglietto digitale di Giuliano Caratelli: apre il biglietto" width="96" height="96" loading="lazy"></a><span><b>Inquadra il QR</b>Biglietto digitale del Founder: salva il contatto di Giuliano Caratelli. Oppure apri il link:<a class="hb-qr-link" href="https://app.touchandcontact.com/public-profile/9dffee8b-bdfa-4615-b793-579cec74294b" target="_blank" rel="noopener" data-umami-event="Biglietto digitale CEO link">https://app.touchandcontact.com/public-profile/9dffee8b-bdfa-4615-b793-579cec74294b</a></span></div>
     </div>
   </div>
   <div class="hb-courses">
