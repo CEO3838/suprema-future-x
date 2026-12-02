@@ -143,3 +143,18 @@ create table if not exists public.testimonianze (id bigint generated always as i
 create index if not exists testimonianze_stato_idx on public.testimonianze (stato, creato_il desc);
 alter table public.testimonianze enable row level security;
 -- impostazioni nuove: punti_regole, premi_catalogo, diventa_leader (formato { attivo, bozza, versione, approvato_il, precedente })
+
+-- ===================== V45 · Area Corsisti, Suprema Point (già applicato il 2 dicembre) =====================
+create table if not exists public.incontri (id bigint generated always as identity primary key, creato_il timestamptz default now(), corsista_id bigint references public.corsisti(id) on delete cascade, quando timestamptz, durata_min int default 50, stato text default 'richiesto' check (stato in ('richiesto','confermato','fatto','annullato')), link_meet text, nota_corsista text, nota_ceo text);
+create table if not exists public.messaggi (id bigint generated always as identity primary key, creato_il timestamptz default now(), corsista_id bigint references public.corsisti(id) on delete cascade, da text not null check (da in ('ceo','corsista','sistema')), testo text not null, letto boolean default false);
+create table if not exists public.lezioni (id bigint generated always as identity primary key, creato_il timestamptz default now(), percorso text, titolo text not null, quando timestamptz, link_meet text, note text);
+create table if not exists public.scheda_settimanale (id bigint generated always as identity primary key, corsista_id bigint references public.corsisti(id) on delete cascade, settimana date not null, dati jsonb default '{}'::jsonb, aggiornato_il timestamptz default now(), unique (corsista_id, settimana));
+create table if not exists public.registro_colloqui (id bigint generated always as identity primary key, creato_il timestamptz default now(), corsista_id bigint references public.corsisti(id) on delete cascade, giorno date default current_date, nome text, cognome text, telefono text, email text, tipo text, incontrato boolean default false, esito text default '' check (esito in ('','entra_in_rete','non_vuole','richiamare')), richiamo date, note text, origine text default 'manuale');
+alter table public.corsisti add column if not exists classroom_stato text;
+alter table public.corsisti add column if not exists classroom_invito text;
+alter table public.corsisti add column if not exists ultimo_accesso timestamptz;
+alter table public.materiali add column if not exists corsisti boolean default false;
+alter table public.leader add column if not exists storia text;
+alter table public.leader add column if not exists eventi text;
+-- leader.percorso ammette ora prova, base, gold, premium, enterprise (i percorsi abilitati li decide il CEO)
+-- impostazioni: area_corsisti (accessi, nome_pagine "Suprema Point", pagine_percorsi, incontri 20/30/50), classroom, kit_enterprise
