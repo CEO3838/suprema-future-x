@@ -267,3 +267,12 @@ Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX
 - Filtro testimonianze: il CEO vuole bloccate anche le frasi religiose gentili (deciso).
 - Da fare dal CEO: alias notifiche@supremafuturex.com (Admin → utente → alias, poi filtro Gmail con etichetta "SFX Notifiche", poi X-BOX → Impostazioni → notifiche); far leggere "Diventa leader" all'avvocato.
 - Prossimi lavori: Area Corsista con accesso (da progettare e far approvare), Kit Enterprise, Blocco 7; Media Vault e Negozi digitali da definire; aggiornare le 3 anteprime della landing su claude.ai.
+
+## Aggiornamento 2 dicembre, sera · Area Corsisti e Suprema Point (codice V45)
+
+- `Codice-V45.gs`: Area Corsisti (azioni `area_*` in doPost prima del lock; sessione corsista in CacheService `CS_<token>` 6 ore; accesso A codice email sempre attivo, accesso B Google con `impostazioni.area_corsisti.accesso_google` + `google_client_id`), incontri 20/30/50 (`area_corsisti.incontri`, limite anche in `datiSalva_`), messaggi (avviso email al corsista), scheda settimanale, registro colloqui, Suprema Point (tabella `leader`, percorsi abilitati in `area_corsisti.pagine_percorsi`, default premium+enterprise; approvazione `SUPREMA_POINT` lo attiva), conferenza dal Point (`utm_source=point&utm_campaign=<pagina>` sul modulo Tally xVM4AJ: entra nel registro del corsista + email), Classroom (servizio avanzato da attivare: `PROVA_CLASSROOM`).
+- Pagine nuove: `/area/` (Area Corsisti, noindex), `/point/` (Suprema Point; `/point/nome` via 404.html; `/leader/` reindirizza qui), stile comune `media/casa-madre.css`, QR locale `media/qrcode.min.js`.
+- X-BOX: scheda corsista con Incontri, Messaggi, Settimana e registro, "Apri come il corsista", "Invita in Classroom"; pagina "Area Corsisti" (impostazioni, Classroom, lezioni).
+- **Imperya non va mai nominata** in Area, Point, SEO: qui solo Suprema Future X (decisione del CEO).
+- In attesa di approvazione del CEO: voce "Area Corsisti" nel Suprema Menu della landing (solo sul branch di lavoro).
+- Da fare: CRM e Kit Enterprise (impostazione `kit_enterprise.voci` = [{titolo, descrizione, link}] letta dall'Area), Posta per alias, PDF Gold Card.
