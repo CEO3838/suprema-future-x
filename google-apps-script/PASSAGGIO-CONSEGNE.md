@@ -1,0 +1,256 @@
+# Passaggio di consegne · Suprema Future X
+
+Aggiornato il 2 dicembre 2026, pomeriggio. **Leggere tutto prima di toccare qualsiasi cosa.**
+
+## 1. Chi è il cliente e come lavorare con lui
+
+- **Giuliano Caratelli**, CEO di **Suprema Future X**: ditta individuale, P.IVA 17548131006, Colleferro.
+- Scrive in italiano, spesso dal telefono, in fretta e con refusi. Rispondi in **italiano semplice**, a passi numerati, con i nomi esatti dei pulsanti.
+- Non è un programmatore: scrivi tu tutto il codice. Lui fa solo:
+  - incollare il codice;
+  - fare il deployment;
+  - inserire le chiavi nelle Proprietà script;
+  - premere "Esegui".
+- **Prima di iniziare un lavoro nuovo e grande, aspetta il suo ok.** Per i Blocchi 1-7 ha già dato il consenso pieno.
+- Dopo ogni modifica, **pubblica online** e aggiorna la lista **Cose da fare**.
+
+### Regole fisse (non negoziabili)
+
+- **Segreti:**
+  - mai chiedere o ricevere password, PIN, chiavi o token in chat;
+  - le chiavi stanno **solo** nelle Proprietà script di Apps Script;
+  - se l'utente incolla un segreto in chat, fagli revocare e sostituire quel segreto;
+  - prima di mandare screenshot delle Proprietà script, l'utente deve coprire la colonna "Valore".
+- **Email sul sito:**
+  - mai mostrare supremaofficial1@gmail.com;
+  - le email del sito sono @supremafuturex.com (per il contatto del CEO è ammessa ceo@supremaofficial.com).
+- **Prezzi e guadagni:**
+  - niente prezzi barrati finti;
+  - niente promesse di guadagno o di risultato.
+- **Reclutamento:**
+  - nessun compenso, premio o sconto legato all'iscrizione di altre persone (legge 173/2005);
+  - i corsi li tiene solo il CEO;
+  - i premi sono solo interni e non si convertono in denaro.
+- **Contatti e privacy:**
+  - niente scraping di persone né di WhatsApp senza consenso;
+  - niente trucchi "anti-ban".
+- **AI:** gli agenti AI dichiarano sempre di essere AI.
+
+## 2. Dove sta tutto
+
+| Cosa | Dove |
+|---|---|
+| Sito pubblico | https://supremafuturex.com (GitHub Pages, repo `CEO3838/suprema-future-x`, branch `main`) |
+| X-BOX (pannello del CEO) | https://supremafuturex.com/xbox/ → file `xbox/index.html` (copia di prova in `xbox/anteprima/index.html`, con percorsi `../`) |
+| Pagina pubblica dei leader | `leader/index.html` (legge `?n=nome`) + `404.html` (porta `/leader/nome` → `/leader/?n=nome`) |
+| Istruzioni installazione app studenti | `app.html` |
+| Codice Google (motore) | `google-apps-script/Codice-V39.gs` = versione attuale installata. Le versioni V34…V38 sono lo storico |
+| Schema database | `google-apps-script/supabase-schema.sql` (tutte le tabelle sono già create) |
+| Nota breve | `google-apps-script/RIPARTENZA.md` |
+| Lista Cose da fare (pagina) | https://claude.ai/artifact/7YThQsF3r667yB9fGWRE1A (pubblicarla sempre con `url` = questo) |
+| Pagina "copia il codice" | https://claude.ai/artifact/VE9TU9EG3tCoTyqDQH2gg3 (contiene V39, con istruzioni in alto) |
+| Anteprime della landing | https://claude.ai/artifact/X3Rhoi5tbqB44gq9LcNR2s, https://claude.ai/artifact/Bek958jTE4FcqUZsVsswAW, https://claude.ai/artifact/2WVUgERfTXRnD7mALzfy8H |
+
+**Anteprime della landing:** quando cambia `index.html` vanno aggiornate tutte e tre. Il file è identico, cambia solo il `<title>`:
+- "Anteprima sezioni 00-13 · Suprema Future X"
+- "Anteprima B · Suprema Future X"
+- "Anteprima Prova e Base"
+
+### Salvataggi su GitHub
+
+- Autore dei commit: `git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit …`
+- Righe finali del messaggio: le righe `Co-Authored-By` e `Claude-Session` indicate dal sistema.
+- Push su **entrambi** i branch:
+  `git -c push.negotiate=true push -q origin HEAD:aggiorna-foto-video && git -c push.negotiate=true push -q origin HEAD:main`
+
+## 3. Architettura (come gira)
+
+```
+Moduli Tally (10)  ──webhook──►  Google Apps Script (Codice.gs V39)  ──►  Supabase (fonte di verità)
+Sito + X-BOX  ──fetch POST text/plain──►  stesso Apps Script                ──►  Foglio Google SUPREMA_MASTER_BACKEND (copia leggera)
+                                          └─► notifiche: email ceo@supremafuturex.com + Telegram @SupremaFutureX_NocBot
+                                          └─► Claude API (Haiku 5.5) per gli agenti e per Alison sul sito
+```
+
+### Apps Script
+
+- Progetto: **"Suprema Future X Master Core"**, collegato al foglio SUPREMA_MASTER_BACKEND (id `1WUeAUOuAzTIz0q1UXEhl1A4Bv8SPNoyTqe0rlXv61jE`).
+- L'utente lo apre con l'account in posizione `/u/2/` del browser.
+- Nel progetto ci sono solo due file: `codice.gs` e `XBox.html`. XBox.html è vecchio e **non usato**: la X-BOX vive sul sito.
+- URL dell'app web (non cambia mai):
+  `https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec`
+- Deployment attuale: **versione 41** (2 dic 13:52), con **codice V39**. Aprendo l'URL `/exec` nel browser compare `"version":"V39-2026-12-02"`.
+
+**Come si aggiorna (IMPORTANTE):**
+1. Incollare il codice in `codice.gs` e premere Cmd+S.
+2. Esegui il deployment → Gestisci deployment → matita → Versione: **Nuova versione** → Esegui il deployment.
+3. Mai scegliere "Nuovo deployment": cambia l'URL.
+
+L'errore "Azione non riconosciuta: …" vuol dire che il deployment contiene codice vecchio.
+
+**Limiti di questo ambiente:**
+- Da questo ambiente cloud, script.google.com è **bloccato dal proxy** (403): non si può chiamare l'API dal vivo.
+- Si verifica in tre modi:
+  - test con finti UrlFetchApp in `node` (harness `vm`);
+  - Playwright con route finte su `script.google.com`;
+  - lettura dei log di Supabase (`query_logs` su `edge_logs`) e delle tabelle per vedere se le richieste arrivano.
+
+**Proprietà script** (solo i nomi, MAI i valori):
+- SUPABASE_URL, SUPABASE_KEY
+- TELEGRAM_TOKEN (forse rigenerato con /revoke il 2 dic)
+- PASSWORD_HASH, PIN_HASH, AUTH_SALT
+- VIDEO_PIN_HASH
+- ANTHROPIC_API_KEY (attiva, scade il 31/12/2030)
+- MODALITA=DOPPIO, STANDBY_AUTOMATICO=si
+
+Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX_PIN_HASH, MASTER_AUTH_HASH e tutte le `INSERISCI_*`.
+
+**Attivatori** (creati da `ATTIVA_AUTOMATISMI`):
+- RIPROVA_CODA_SUPABASE: ogni ora
+- CONTROLLA_POSTA: ogni ora
+- CONTROLLO_NOTTURNO: alle 3:00
+- SUPABASE_SVEGLIA: alle 4:00
+
+**Azioni dell'API** (`routeAction_` in Codice.gs). Tutte richiedono `sessionToken` tranne quelle pubbliche indicate.
+
+| Gruppo | Azioni |
+|---|---|
+| Accesso | setup_status, setup_credentials, verify_password, verify_pin, logout |
+| Vecchie (V33) | get_dashboard, get_crm_leads, update_lead_status, goldcard… |
+| V34 | get/decidi/crea_approvazione, get_agenti, salva_agente, chiedi_agente, get_agenti_log, get_storico_addestramento, get_impostazioni, salva_impostazione, get_anthropic_stato |
+| V35 | dati_elenco, dati_salva, dati_elimina (generiche con elenco `TABELLE_` consentite), get_finanza |
+| V36 | carica_file (Drive, base64), imposta_pin_video, stato_pin_video, **pubblica** get_materiali_pubblici, **pubblica** get_radio_pubblica |
+| V37 | posta_controlla, backup_completo |
+| V38 | **pubblica** get_leader_pubblico |
+| V39 | **pubblica** chiedi_alison_pubblico (gestita in `doPost` PRIMA del lock) |
+
+**Limiti di Alison sul sito:** 10 domande l'ora per visitatore, 300 al giorno, tetto mensile Anthropic di 20 $ (impostazione `anthropic`).
+
+**Regole speciali dentro `datiSalva_`:**
+- `materiali` → `salvaMateriale_`: limiti foto 100, video 50, testo 50, slide 50, PDF 100; i video richiedono il PIN video;
+- `leader` → `salvaLeader_`: si attiva solo con un corsista premium o enterprise in stato `completato` e con il Codice accettato;
+- `premi` con stato `carta_dono` → `emettiCartaDono_`: solo per il premio corso_gold;
+- `ceo_privato`: massimo 300 elementi attivi;
+- `posta_allarmi`: non si inserisce a mano.
+
+### Supabase
+
+- Progetto `evqtdeuunzdywpbynvwb` (eu-central-1). Connettore MCP Supabase disponibile.
+- RLS attiva **senza policy**: si accede solo dalla chiave segreta in Apps Script.
+
+**Tabelle:**
+- leads, richieste, goldcard
+- approvazioni, agenti, agenti_log, agenti_addestramento_storico, impostazioni
+- corsisti, corsisti_eventi, compiti, programmi, finanza_movimenti, scadenze_fiscali
+- social_post, materiali, radio_brani (13 righe)
+- posta_allarmi, ceo_privato
+- leader, bacheca, premi, incontri_leader
+
+**Agenti** (tabella `agenti`):
+- alison (supervisora dei rapporti interni)
+- ginevra (social)
+- nicole (finanza)
+- chiara (posta)
+- tally (CRM)
+- calliope (corsi)
+- **alison_sito** (Alison pubblica della landing, addestramento modificabile dalla X-BOX)
+
+**Impostazioni** (tabella `impostazioni`):
+- prezzi
+- pagamenti
+- **rapporti_alison**: orari `["09:00","17:00","21:00"]` (cambiati il 2 dic su richiesta del CEO) e parole_allarme `[rimborso, contratto, recesso, avvocato, garante]`
+- anthropic: haiku, 20 $, low
+- fisco: coefficiente 0.78, aliquota 0.05
+- ripartizione: 60/30/10
+
+### Claude API
+
+- Chiamata HTTP diretta da Apps Script: `https://api.anthropic.com/v1/messages`, header `x-api-key` e `anthropic-version`.
+- Modello `claude-haiku-5-5`, `output_config.effort` "low".
+- Costi misurati: circa 0,0001 $ a risposta (prova del 2 dic, 15:12).
+- Credito prepagato: 5 $, ricarica automatica **spenta**.
+
+## 4. La X-BOX (`xbox/index.html`)
+
+- Pagina unica e statica. Pagine a tutto schermo sovrapposte, con animazione.
+- Barra in alto: Indietro, Avanti, Menu, Ultimo menu, Home X-BOX, Landing, Esci. Sotto la barra c'è il percorso cliccabile.
+- Accesso:
+  - password di 20 caratteri e PIN di 10 cifre;
+  - la sessione dura 8 ore (CacheService);
+  - il token sta in `sessionStorage.xbox_ses`.
+- Motore di navigazione: `STACK`, `vai(id,pa)`, `indietro()`, `crea()`, `disegna()`. Le pagine sono in un oggetto `P`; ogni pagina è `{t,ic,d,parent,menu,r(el,pa)}`.
+- Pagine:
+  - home, approvazioni, agenti, agente, anthropic, impostazioni, crm, corsi, comunic, appc, controlli (Blocco 1);
+  - corsisti, corsista, programmi, programma, finanza (Blocco 2);
+  - social, materiali, radio (Blocco 3);
+  - posta, privato (Blocco 4);
+  - rete (Blocco 5).
+- Funzioni di servizio: `api(body,cb)`, `dati(tab,filtri,cb)`, `salva(tab,riga,cb,evento)`, `elimina(tab,id,cb)`.
+  - `err(box,r)` mostra il messaggio esatto del server.
+  - Altre: `campo()`, `scelta()`, `card()`, `nota()`, `esc()`, `quando()`, `eur()`.
+- Il codice nuovo si inserisce **prima di** `function tile(id){`. Poi si aggiungono l'id nell'elenco delle tessere della home e nel gruppo giusto di `costruisciMenu()`.
+- **Attenzione agli id duplicati:**
+  - `id="mx"` è il canvas di sfondo, per esempio;
+  - le pagine restano impilate fino a 6, quindi nei test usa i selettori `.sheet:last-child …`;
+  - dopo ogni modifica controlla che non ci siano id statici duplicati.
+- Le modifiche vanno fatte **anche** in `xbox/anteprima/index.html` (stessa sostituzione).
+
+## 5. Landing (`index.html`)
+
+- **SEC-03 Alison:**
+  - 11 risposte rapide fisse;
+  - le domande libere senza parola chiave chiamano `chiedi_alison_pubblico`;
+  - alla 5ª domanda propone il CEO, alla 10ª la conferenza;
+  - se non c'è chiave o in caso di errore, usa la risposta di riserva.
+- **SEC-MAT Materiali:** prima di SEC-08 Social. È nascosta (`hidden`) finché `get_materiali_pubblici` non restituisce elementi.
+- PWA: `manifest.webmanifest` e icone `media/app-icon-*`.
+
+## 6. Stato al 2 dicembre pomeriggio
+
+**FATTO e online:**
+- Blocchi 1, 2, 3, 4 e 5.
+- Blocco 6, parte 1 (Alison AI sul sito).
+- X-BOX: errori sempre visibili, scritta del PIN video più chiara.
+
+**Fatto dal CEO oggi:**
+- deployment v41 con il codice V39;
+- autorizzazioni Drive e Gmail; ATTIVA_AUTOMATISMI;
+- PIN video impostato (VIDEO_PIN_HASH presente);
+- prova dell'Agenda riuscita (2 righe "suprema future x", una è doppia);
+- credito Anthropic di 5 $ e chiave creata (scadenza 31/12/2030, l'ha sostituita dopo averla incollata in chat); PROVA_ANTHROPIC riuscita alle 15:12;
+- Workspace Business Standard rinnovato (16,20 €/mese);
+- Codice del Leader approvato per l'avvocato.
+
+**Da verificare con il CEO:**
+- che nella Claude Console sia rimasta una sola chiave;
+- che dopo `/revoke` di Telegram il nuovo TELEGRAM_TOKEN sia nelle Proprietà script e gli avvisi arrivino.
+
+## 7. Prossimi lavori, in ordine
+
+1. **Rapporti automatici di Alison alle 9:00, 17:00 e 21:00.**
+   - Una funzione `RAPPORTO_ALISON` riassume dalle ultime ore:
+     - nuove richieste/lead;
+     - approvazioni in attesa;
+     - posta segnalata;
+     - spesa Anthropic;
+     - corsisti in scadenza.
+   - Usa Haiku per un testo breve (con riserva senza AI).
+   - Invia email a ceo@supremafuturex.com e Telegram.
+   - Gli attivatori leggono gli orari da `impostazioni.rapporti_alison.orari` (Apps Script: `everyDays(1).atHour(h)`). Vanno aggiunti a `ATTIVA_AUTOMATISMI`.
+   - Il CEO poi deve: incollare il codice, fare una Nuova versione, eseguire `ATTIVA_AUTOMATISMI`.
+2. **Generatore Gold Card** dai codici SFX 00002 in poi (tabella `goldcard`/`corsisti.gold_card`).
+3. **Area Corsista con accesso:** tocca le credenziali degli studenti, va progettata con cura e chiesta al CEO prima di farla.
+4. **Kit Enterprise.**
+5. **Blocco 7:**
+   - Vault e sicurezza (le 90 regole);
+   - pulizia delle Proprietà vecchie;
+   - eliminare `XBox.html` da Apps Script;
+   - le idee nella lista (11 corsisti, 5 X-BOX, 3 landing), i 12 suggerimenti;
+   - lead generation legale, Meta Business Suite.
+6. **Borsa di Studio:** IN ATTESA di una decisione del CEO. Non costruirla.
+7. **Suprema Black Studios:** 20 lezioni da 90 minuti, premio solo per chi ha completato Enterprise. **Per ultima.**
+
+**Altro in sospeso:**
+- modulo Tally `jearR1` "SCHEDA DI ACCREDITO", non collegato: decide il CEO;
+- lista doppia `MSXeGiYJi3KxVsapyAsqAG`: chiedere se eliminarla;
+- giorno fisso dell'incontro settimanale dei leader: deve deciderlo il CEO.

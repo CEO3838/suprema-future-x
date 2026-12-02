@@ -1,5 +1,7 @@
 # Ripartenza progetto Suprema Future X
 
+> Documento completo per la nuova chat: **google-apps-script/PASSAGGIO-CONSEGNE.md** (leggere per primo).
+
 Prompt per una chat nuova:
 
 > Riprendi il progetto Suprema Future X. Leggi la lista Cose da fare (claude.ai/artifact/7YThQsF3r667yB9fGWRE1A) e la cartella google-apps-script del repository, poi continua dal primo blocco non spuntato.
