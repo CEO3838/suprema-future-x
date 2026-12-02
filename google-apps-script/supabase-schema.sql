@@ -89,3 +89,14 @@ alter table public.compiti enable row level security;
 alter table public.programmi enable row level security;
 alter table public.finanza_movimenti enable row level security;
 alter table public.scadenze_fiscali enable row level security;
+
+-- ===================== BLOCCO 3 · Social, Materiali, Radio (già applicato) =====================
+create table if not exists public.social_post (id bigint generated always as identity primary key, creato_il timestamptz default now(), aggiornato_il timestamptz default now(), data_pubblicazione timestamptz, canale text default 'instagram', titolo text not null, testo text, hashtag text, media_url text, stato text default 'bozza' check (stato in ('idea','bozza','da_approvare','approvato','pubblicato','scartato')), agente text, note text);
+create index if not exists social_data_idx on public.social_post (data_pubblicazione);
+create table if not exists public.materiali (id bigint generated always as identity primary key, creato_il timestamptz default now(), aggiornato_il timestamptz default now(), tipo text not null check (tipo in ('foto','video','testo','slide','pdf')), categoria text default 'generale', titolo text not null, descrizione text, url text, anteprima_url text, drive_id text, youtube_id text, pubblico boolean default false, ordine int default 0);
+create index if not exists materiali_tipo_idx on public.materiali (tipo, ordine);
+create table if not exists public.radio_brani (id int primary key check (id between 1 and 13), titolo text, artista text default 'Suprema Future X', url text, sezione text, attivo boolean default false);
+insert into public.radio_brani (id, sezione) select g, 'Sezione ' || lpad(g::text, 2, '0') from generate_series(1,13) g on conflict (id) do nothing;
+alter table public.social_post enable row level security;
+alter table public.materiali enable row level security;
+alter table public.radio_brani enable row level security;

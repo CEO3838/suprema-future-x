@@ -546,6 +546,18 @@ body{padding-bottom:0}
 .s6 .s1g-video .s1-box{aspect-ratio:auto;width:100%;min-height:300px}
 .slot span{max-width:calc(100% - 24px);text-align:center}
 .s6-cta{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}.s6-cta .btn{cursor:pointer;font-family:inherit}
+/* SEC-MAT Materiali (V36) */
+#SEC-MAT .mt-tabs,#SEC-MAT .mt-cats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:0 0 12px}
+#SEC-MAT .mt-tabs button,#SEC-MAT .mt-cats button{padding:8px 14px;border-radius:22px;border:1px solid var(--gold);background:#fff;color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}
+#SEC-MAT .mt-cats button{padding:5px 11px;font-size:12px}
+#SEC-MAT button.on{background:linear-gradient(135deg,var(--gold-light),var(--gold));border-color:var(--gold-deep)}
+#SEC-MAT .mt-list{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,260px);gap:14px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+#SEC-MAT .mt-it{scroll-snap-align:start;display:flex;flex-direction:column;border:1px solid rgba(212,175,55,.55);border-radius:16px;background:#fff;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:0 6px 18px rgba(11,25,44,.08)}
+#SEC-MAT .mt-th{position:relative;aspect-ratio:4/3;background:#0B192C center/cover no-repeat;display:grid;place-items:center;font-size:42px;color:#F4DF8E;border:0;padding:0;cursor:pointer;width:100%}
+#SEC-MAT .mt-th iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#SEC-MAT .mt-th .pl{width:58px;height:58px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;font-size:24px;color:#fff}
+#SEC-MAT .mt-tx{padding:10px 12px}#SEC-MAT .mt-tx b{display:block;font-size:15px}#SEC-MAT .mt-tx small{color:var(--muted);font-size:12px}
+@media(max-width:600px){#SEC-MAT .mt-list{grid-auto-columns:78%}}
 /* SEC-08 Social */
 .s8{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:28px;max-width:1100px;margin:0 auto;align-items:center}
 .s8-img{width:100%;max-width:360px;justify-self:center;border-radius:24px;border:1.5px solid var(--gold)}
@@ -789,6 +801,16 @@ footer.sec{background:#000 !important;background-image:none !important}footer.se
     </div>
     <div class="s1g-video"><div class="s1-box s7-video"><video id="s7Vid" src="media/black365-video.mp4" poster="media/black365-video-poster.jpg" muted loop playsinline preload="metadata" aria-label="Video promo Suprema Black 365"></video><button type="button" class="vhint" id="s7Hint" aria-label="Ascolta il video con l'audio dall'inizio"><span>🔊 Ascolta con l'audio</span></button><button class="vfull" id="s7Full" type="button" aria-label="Guarda il video a schermo intero">⛶ Ingrandisci</button></div><div class="tag">Promo Suprema Black 365 · 71 secondi</div></div>
   </div>
+</section>
+
+<!-- SEC-MAT · MATERIALI (compare solo quando ci sono materiali pubblici) -->
+<section class="sec" id="SEC-MAT" hidden>
+  <div class="sec-id">SEC-MAT · MATERIALI SUPREMA</div>
+  <h2 class="s1-claim">Materiali</h2>
+  <p style="text-align:center;max-width:720px;margin:0 auto 14px">Foto, video, testi, slide e PDF di Suprema Future X, scelti dalla Presidenza.</p>
+  <div class="mt-tabs" id="mtTabs" role="tablist"></div>
+  <div class="mt-cats" id="mtCats"></div>
+  <div class="mt-list" id="mtList" aria-live="polite"></div>
 </section>
 
 <!-- SEC-08 · SUPREMA SOCIAL -->
@@ -1256,5 +1278,27 @@ if(cf)cf.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagat
 })();
 </script>
 <script>document.addEventListener('click',e=>{const b=e.target.closest('.bk-copy');if(!b)return;e.preventDefault();const t=b.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='Copiato ✓';setTimeout(()=>b.textContent='Copia',2000)}).catch(()=>{b.textContent=t});try{window.umami&&umami.track('Copia IBAN')}catch(_){}});</script>
+<script>
+/* Materiali pubblici (V36): letti dal motore Google, solo quelli segnati "pubblico" dal CEO */
+(function(){var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';
+var sec=document.getElementById('SEC-MAT');if(!sec||!window.fetch)return;
+var T=[['foto','Foto','🖼️'],['video','Video','🎬'],['testo','Testi','📝'],['slide','Slide','📊'],['pdf','PDF','📄']],M=[],tipo='',cat='';
+function e(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ok(u){return /^https:\/\//.test(u||'')}
+function draw(){var L=M.filter(function(m){return m.tipo===tipo});var cats=[];L.forEach(function(m){var c=m.categoria||'generale';if(cats.indexOf(c)<0)cats.push(c)});
+ document.getElementById('mtCats').innerHTML=cats.length>1?['<button type="button" data-c=""'+(cat?'':' class="on"')+'>Tutte</button>'].concat(cats.map(function(c){return '<button type="button" data-c="'+e(c)+'"'+(c===cat?' class="on"':'')+'>'+e(c)+'</button>'})).join(''):'';
+ var ic=(T.filter(function(t){return t[0]===tipo})[0]||[])[2];
+ document.getElementById('mtList').innerHTML=L.filter(function(m){return !cat||(m.categoria||'generale')===cat}).map(function(m){
+  var bg=ok(m.anteprima_url)?' style="background-image:url(\''+e(m.anteprima_url)+'\')"':'';
+  if(m.tipo==='video'&&/^[A-Za-z0-9_-]{11}$/.test(m.youtube_id||''))return '<div class="mt-it"><button type="button" class="mt-th" data-yt="'+e(m.youtube_id)+'"'+bg+' aria-label="Guarda '+e(m.titolo)+'"><span class="pl">▶</span></button><div class="mt-tx"><b>'+e(m.titolo)+'</b><small>'+e(m.descrizione||m.categoria||'')+'</small></div></div>';
+  return '<a class="mt-it" href="'+(ok(m.url)?e(m.url):'#')+'" target="_blank" rel="noopener"><span class="mt-th"'+bg+'>'+(bg?'':ic)+'</span><span class="mt-tx"><b>'+e(m.titolo)+'</b><small>'+e(m.descrizione||m.categoria||'')+'</small></span></a>'}).join('');}
+sec.addEventListener('click',function(ev){var b=ev.target.closest('[data-t]');if(b){tipo=b.dataset.t;cat='';[].forEach.call(document.getElementById('mtTabs').children,function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b)});draw();return}
+ var c=ev.target.closest('[data-c]');if(c){cat=c.dataset.c;draw();return}
+ var y=ev.target.closest('[data-yt]');if(y&&!y.querySelector('iframe')){y.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+y.dataset.yt+'?autoplay=1&rel=0" title="Video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'}});
+fetch(API,{method:'POST',body:JSON.stringify({action:'get_materiali_pubblici'})}).then(function(r){return r.json()}).then(function(r){
+ if(!r||r.status!=='success'||!(r.materiali||[]).length)return;M=r.materiali;var presenti=T.filter(function(t){return M.some(function(m){return m.tipo===t[0]})});tipo=presenti[0][0];
+ document.getElementById('mtTabs').innerHTML=presenti.map(function(t,i){return '<button type="button" role="tab" aria-selected="'+(i===0)+'" data-t="'+t[0]+'"'+(i===0?' class="on"':'')+'>'+t[2]+' '+t[1]+'</button>'}).join('');
+ sec.hidden=false;draw()}).catch(function(){});})();
+</script>
 </body>
 </html>
