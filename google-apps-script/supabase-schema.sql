@@ -100,3 +100,11 @@ insert into public.radio_brani (id, sezione) select g, 'Sezione ' || lpad(g::tex
 alter table public.social_post enable row level security;
 alter table public.materiali enable row level security;
 alter table public.radio_brani enable row level security;
+
+-- ===================== BLOCCO 4 · Posta e Privato CEO (già applicato) =====================
+create table if not exists public.posta_allarmi (id bigint generated always as identity primary key, creato_il timestamptz default now(), ricevuta_il timestamptz, mittente text, oggetto text, estratto text, parole text, thread_id text unique, link text, stato text default 'nuovo' check (stato in ('nuovo','visto','gestito')));
+create index if not exists posta_stato_idx on public.posta_allarmi (stato, ricevuta_il desc);
+create table if not exists public.ceo_privato (id bigint generated always as identity primary key, creato_il timestamptz default now(), aggiornato_il timestamptz default now(), tipo text not null default 'nota' check (tipo in ('nota','decisione','agenda','documento')), titolo text not null, testo text, quando timestamptz, stato text default 'aperto' check (stato in ('aperto','fatto','archiviato')), etichette text, link text, fissato boolean default false);
+create index if not exists privato_tipo_idx on public.ceo_privato (tipo, quando);
+alter table public.posta_allarmi enable row level security;
+alter table public.ceo_privato enable row level security;

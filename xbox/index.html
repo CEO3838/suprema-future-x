@@ -353,7 +353,7 @@ function quando(s){try{return new Date(s).toLocaleString('it-IT',{day:'2-digit',
 var P={
  home:{t:'X-BOX',ic:'⌂',menu:1,r:function(el){
    el.innerHTML='<h2 class="pt">Benvenuto, CEO</h2><p class="ps" id="hclock"></p><div class="kpis" id="kpis"></div>'+
-   '<div class="tiles">'+['approvazioni','corsisti','finanza','programmi','social','materiali','radio','agenti','anthropic','crm','corsi','comunic','appc','impostazioni','controlli'].map(tile).join('')+'</div>'+
+   '<div class="tiles">'+['approvazioni','corsisti','finanza','programmi','social','materiali','radio','posta','privato','agenti','anthropic','crm','corsi','comunic','appc','impostazioni','controlli'].map(tile).join('')+'</div>'+
    '<div class="card" style="margin-top:16px"><h3>Ultime richieste <button class="nb" type="button" data-go="crm">Apri CRM →</button></h3><div id="last"><p class="empty">Caricamento…</p></div></div>';
    caricaDash(function(){var r=DATA;if(!r)return;var c=r.perCategoria||{};
      $('kpis').innerHTML=[[r.totale,'Richieste totali'],[nAttesa,'Da approvare'],[c.PROVA_GRATUITA||0,'Prove 8 giorni'],[c.CORSO_ACADEMY||0,'Corsi'],[c.CONFERENZA_GRATUITA||0,'Conferenze'],[(c.NEWSLETTER||0)+(c.FEEDBACK||0),'Newsletter e feedback']].map(function(x,i){return '<div class="kpi"><b'+(i===1?' id="kA"':'')+'>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>'}).join('');
@@ -642,6 +642,46 @@ P.radio={t:'Radio',ic:'📻',d:'13 brani, uno per sezione',parent:'home',menu:1,
       var a=e.target.closest('[data-ra]');if(a)salva('radio_brani',{id:+a.dataset.ra,attivo:a.dataset.v==='1'},load)}})};load();
 }};
 
+/* ================= BLOCCO 4 · Posta e Privato CEO ================= */
+P.posta={t:'Posta',ic:'📬',d:'Email con parole d\'allarme',parent:'home',menu:1,r:function(el){
+  el.onclick=null;var filtro=el.dataset.f||'nuovo';
+  el.innerHTML='<h2 class="pt">Posta</h2><p class="ps">Ogni ora il sistema legge le email arrivate e segnala quelle con una parola d\'allarme (rimborso, contratto, recesso, avvocato, garante…). Non risponde e non cancella niente: decidi tu.</p>'+
+   '<div class="tabs2">'+[['nuovo','Da vedere'],['visto','Viste'],['gestito','Gestite']].map(function(x){return '<button type="button" data-f="'+x[0]+'"'+(x[0]===filtro?' class="on"':'')+'>'+x[1]+'</button>'}).join('')+'<button type="button" id="pck">🔄 Controlla adesso</button></div><div class="msg" id="pm2"></div><div id="pl2"><p class="empty">Caricamento…</p></div>'+
+   nota('Le parole d\'allarme si cambiano in Impostazioni → rapporti_alison → parole_allarme.');
+  el.querySelector('.tabs2').onclick=function(e){var b=e.target.closest('[data-f]');if(!b)return;el.dataset.f=b.dataset.f;P.posta.r(el)};
+  $('pck').onclick=function(){$('pm2').textContent='Controllo la posta degli ultimi 3 giorni…';$('pm2').className='msg';api({action:'posta_controlla',sessionToken:ses},function(r){$('pm2').textContent=r.status==='success'?'Controllate '+r.controllate+' email, nuove segnalazioni: '+r.trovate+'.':(nonV34(r)?'Serve il codice Google V37.':r.message);$('pm2').className='msg '+(r.status==='success'?'ok':'err');if(r.status==='success')P.posta.r(el)})};
+  dati('posta_allarmi',{stato:filtro},function(r){var box=$('pl2');if(r.status!=='success'){err(box,r);return}
+    box.innerHTML=(r.righe||[]).map(function(m){return '<div class="ap"><div><b>'+esc(m.oggetto||'(senza oggetto)')+'</b> <span class="tag" style="background:rgba(255,90,79,.18)">'+esc(m.parole)+'</span><small>'+esc(m.mittente||'')+' · '+esc(quando(m.ricevuta_il))+'</small><small>'+esc(m.estratto||'')+'</small></div><div class="act"><a class="nb" href="'+esc(m.link||'https://mail.google.com/')+'" target="_blank" rel="noopener">Apri in Gmail</a>'+(m.stato!=='visto'?'<button class="nb" data-ms="'+m.id+'" data-st="visto">Vista</button>':'')+(m.stato!=='gestito'?'<button class="nb ok2" data-ms="'+m.id+'" data-st="gestito">✓ Gestita</button>':'')+'</div></div>'}).join('')||'<p class="empty">Niente qui. Bene così.</p>';
+    box.onclick=function(e){var b=e.target.closest('[data-ms]');if(b)salva('posta_allarmi',{id:+b.dataset.ms,stato:b.dataset.st},function(){P.posta.r(el)})}});
+}};
+
+var PRIV=[['agenda','📅 Agenda'],['nota','🗒️ Note'],['decisione','⚖️ Decisioni'],['documento','📁 Documenti']];
+P.privato={t:'Privato CEO',ic:'🔒',d:'Agenda, note, decisioni, documenti, backup',parent:'home',menu:1,r:function(el){
+  el.onclick=null;el.onchange=null;var tab=el.dataset.tab||'agenda';
+  el.innerHTML='<h2 class="pt">Privato CEO</h2><p class="ps">Solo per te. Fino a 300 elementi attivi; quello che archivi resta salvato ma esce dalla vista.</p><div class="tabs2">'+PRIV.concat([['archivio','🗄️ Archivio'],['backup','💾 Backup e CSV']]).map(function(x){return '<button type="button" data-tab="'+x[0]+'"'+(x[0]===tab?' class="on"':'')+'>'+x[1]+'</button>'}).join('')+'</div><div id="pvx"><p class="empty">Caricamento…</p></div>';
+  el.querySelector('.tabs2').onclick=function(e){var b=e.target.closest('button');if(!b)return;el.dataset.tab=b.dataset.tab;P.privato.r(el)};
+  var box=$('pvx');
+  if(tab==='backup'){box.innerHTML=card('Backup completo','<p>Scarica in un unico file tutti i dati di Supabase (corsisti, finanza, social, materiali, agenti, impostazioni, posta, privato). Conservalo su Drive o su un disco tuo.</p><button class="nb gold" id="bk1">💾 Scarica il backup (JSON)</button><div class="msg" id="bkm"></div>')+
+      card('Esporta il Privato in CSV','<p>Agenda, note, decisioni e documenti in un file che si apre con Excel o Fogli Google.</p><button class="nb gold" id="bk2">⬇️ Scarica CSV</button>')+nota('Consiglio: un backup a settimana, il lunedì mattina.');
+    var scarica=function(nome,contenuto,tipo){var u=URL.createObjectURL(new Blob([contenuto],{type:tipo}));var l=document.createElement('a');l.href=u;l.download=nome;document.body.appendChild(l);l.click();l.remove()};
+    $('bk1').onclick=function(){$('bkm').textContent='Preparo il backup…';$('bkm').className='msg';api({action:'backup_completo',sessionToken:ses},function(r){if(r.status!=='success'){$('bkm').textContent=nonV34(r)?'Serve il codice Google V37.':r.message;$('bkm').className='msg err';return}
+      scarica('suprema-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(r.backup,null,1),'application/json');var n=0;Object.keys(r.backup.tabelle).forEach(function(k){n+=(r.backup.tabelle[k].length||0)});$('bkm').textContent='Backup scaricato: '+n+' righe.';$('bkm').className='msg ok'})};
+    $('bk2').onclick=function(){dati('ceo_privato',{},function(r){if(r.status!=='success'){err(box,r);return}var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'};
+      scarica('suprema-privato-'+new Date().toISOString().slice(0,10)+'.csv','﻿Tipo;Titolo;Testo;Quando;Stato;Etichette;Link\n'+(r.righe||[]).map(function(x){return [x.tipo,x.titolo,x.testo,x.quando,x.stato,x.etichette,x.link].map(q).join(';')}).join('\n'),'text/csv')})};return}
+  var arch=tab==='archivio';
+  var load=function(){dati('ceo_privato',arch?{stato:'archiviato'}:{tipo:tab},function(r){if(r.status!=='success'){err(box,r);return}var L=(r.righe||[]).filter(function(x){return arch||x.stato!=='archiviato'});
+    var form=arch?'':card('Nuovo','<div style="'+FORM+'">'+campo('vt','Titolo','')+campo('vq',tab==='agenda'?'Data e ora':'Data (facoltativa)','','datetime-local')+campo('ve','Etichette','','text','placeholder="es. legale, Academy"')+(tab==='documento'?campo('vl','Link Drive (https://)',''):'')+'</div><label>Testo<textarea class="big" id="vx" style="min-height:'+(tab==='decisione'?150:100)+'px" placeholder="'+(tab==='decisione'?'Cosa ho deciso, perché, alternative scartate':'')+'"></textarea></label><button class="nb gold" id="vsv" style="margin-top:10px">Salva</button><div class="msg" id="vm2"></div>');
+    box.innerHTML=form+card((arch?'Archivio':'Elenco')+' ('+L.length+')','<input id="vfq" placeholder="Cerca…" style="margin-bottom:10px"><div id="vls">'+L.map(function(x){var scad=x.quando&&new Date(x.quando)<new Date()&&x.stato==='aperto';
+      return '<div class="ap" data-q="'+esc((x.titolo+' '+(x.testo||'')+' '+(x.etichette||'')).toLowerCase())+'"><div><b>'+(x.fissato?'📌 ':'')+esc(x.titolo)+'</b>'+(x.etichette?' <span class="tag">'+esc(x.etichette)+'</span>':'')+'<small>'+(arch?esc(x.tipo)+' · ':'')+(x.quando?'<span style="color:'+(scad?'var(--no)':'inherit')+'">'+esc(quando(x.quando))+'</span> · ':'')+esc(x.stato)+'</small><small style="white-space:pre-wrap">'+esc(x.testo||'')+'</small>'+(x.link?'<small><a href="'+esc(x.link)+'" target="_blank" rel="noopener" style="color:var(--aq)">Apri documento</a></small>':'')+'</div><div class="act">'+
+        (arch?'<button class="nb" data-vs="'+x.id+'" data-st="aperto">↺ Ripristina</button><button class="nb no2" data-vd="'+x.id+'">✕</button>':'<button class="nb" data-vf="'+x.id+'" data-v="'+(x.fissato?0:1)+'">'+(x.fissato?'Stacca':'📌 Fissa')+'</button>'+(x.stato!=='fatto'?'<button class="nb ok2" data-vs="'+x.id+'" data-st="fatto">✓ Fatto</button>':'')+'<button class="nb" data-vs="'+x.id+'" data-st="archiviato">Archivia</button>')+'</div></div>'}).join('')+'</div>'+(L.length?'':'<p class="empty">Ancora niente.</p>'));
+    $('vfq').oninput=function(){var q=$('vfq').value.toLowerCase();[].forEach.call($('vls').children,function(x){x.style.display=!q||x.dataset.q.indexOf(q)>=0?'':'none'})};
+    if(!arch)$('vsv').onclick=function(){if(!$('vt').value.trim()){$('vm2').textContent='Scrivi un titolo.';$('vm2').className='msg err';return}var l=$('vl')?$('vl').value.trim():'';if(l&&!/^https:\/\//.test(l)){$('vm2').textContent='Il link deve iniziare con https://';$('vm2').className='msg err';return}
+      salva('ceo_privato',{tipo:tab,titolo:$('vt').value.trim(),testo:$('vx').value,quando:$('vq').value?new Date($('vq').value).toISOString():null,etichette:$('ve').value.trim(),link:l||null},function(x){if(x.status==='success')load();else{$('vm2').textContent=x.message;$('vm2').className='msg err'}})};
+    box.onclick=function(e){var s=e.target.closest('[data-vs]');if(s){salva('ceo_privato',{id:+s.dataset.vs,stato:s.dataset.st},load);return}
+      var f=e.target.closest('[data-vf]');if(f){salva('ceo_privato',{id:+f.dataset.vf,fissato:f.dataset.v==='1'},load);return}
+      var d=e.target.closest('[data-vd]');if(d){if(d.dataset.ok)elimina('ceo_privato',+d.dataset.vd,load);else{d.dataset.ok=1;d.textContent='Sicuro?'}}}})};load();
+}};
+
 function tile(id){var p=P[id];return '<button class="tile" type="button" data-go="'+id+'"><span class="ti">'+p.ic+'</span><b>'+esc(p.t)+'</b><small>'+esc(p.d||'')+'</small>'+(id==='approvazioni'?'<span class="bd" id="bdA" hidden></span>':'')+'</button>'}
 function alertBox(el,t){el.insertAdjacentHTML('afterbegin',nota(t))}
 function trovaAg(id){return (AGENTI||[]).filter(function(g){return g.id===id})[0]}
@@ -680,7 +720,7 @@ function home(){var st=$('stage');st.innerHTML='';STACK=[];FWD=[];vai('home')}
 function salta(id,pa){var i=STACK.length-1;while(i>=0&&!(STACK[i].id===id&&(STACK[i].pa||'')===(pa||'')))i--;
   if(i<0){vai(id,pa);return}while(STACK.length-1>i)indietro()}
 function menu(on){$('mnu').classList.toggle('on',on)}
-function costruisciMenu(){var G=[['Direzione',['home','approvazioni','agenti','anthropic','impostazioni']],['Academy e finanza',['corsisti','programmi','finanza']],['Contenuti',['social','materiali','radio']],['Operativo',['crm','corsi','comunic','appc','controlli']]];
+function costruisciMenu(){var G=[['Direzione',['home','approvazioni','agenti','anthropic','impostazioni']],['Academy e finanza',['corsisti','programmi','finanza']],['Contenuti',['social','materiali','radio']],['Posta e Privato',['posta','privato']],['Operativo',['crm','corsi','comunic','appc','controlli']]];
   $('mnav').innerHTML='<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><img src="favicon.png" alt="" style="width:40px;height:40px;border-radius:50%;border:1.5px solid #D4AF37"><b style="font:700 20px Cinzel,serif;color:#00E5FF">X-BOX</b></div>'+
    G.map(function(g){return '<details open><summary>'+esc(g[0])+'</summary>'+g[1].map(function(id){return '<button class="mi" type="button" data-go="'+id+'">'+P[id].ic+' '+esc(P[id].t)+'</button>'}).join('')+'</details>'}).join('')+
    MENU.map(function(g){return '<details><summary>'+esc(g[0])+'</summary>'+g[1].map(function(k){var x=L[k];return '<a class="mi" href="'+esc(x.u)+'" target="_blank" rel="noopener">'+x.i+' '+esc(x.t)+'</a>'}).join('')+'</details>'}).join('')}
