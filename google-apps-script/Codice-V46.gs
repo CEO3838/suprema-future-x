@@ -403,6 +403,8 @@ function routeAction_(body) {
     case 'incontri_leader_presenze': requireSession_(body.sessionToken); return presenzeIncontro_(body);
     case 'promo_carica': requireSession_(body.sessionToken); return caricaPromo_(body);
     case 'get_promozioni_pubbliche': return promozioniPubbliche_();
+    case 'get_dati_ufficiali': return datiUfficiali_();
+    case 'spese_stato': requireSession_(body.sessionToken); return { status: 'success', voci: controllaSpese_(false), conf: leggiImpostazione_('tetti_spesa') || {} };
     case 'get_testimonianze_pubbliche': return getTestimonianzePubbliche_();
 
     // V38 · Rete Leader (lettura pubblica solo della pagina attiva)
@@ -1521,6 +1523,7 @@ function salvaImpostazione_(body) {
   writeAuditLog_('IMPOSTAZIONE', chiave);
   if (chiave === 'notifiche') { try { CacheService.getScriptCache().remove('CONF_NOTIFICHE'); } catch (e) {} }
   if (chiave === 'area_corsisti') { try { CacheService.getScriptCache().remove('CONF_AREA'); } catch (e) {} }
+  if (chiave === 'prezzi') { try { CacheService.getScriptCache().remove('DATI_UFF'); } catch (e) {} }
   if (chiave === 'rapporti_alison') {
     try { return { status: 'success', orariRapporti: ATTIVA_RAPPORTI_ALISON() }; }
     catch (e) { return { status: 'success', avviso: 'Salvato, ma gli orari dei rapporti non sono stati riprogrammati: ' + e.message }; }
@@ -3199,7 +3202,7 @@ function creaPianoRate_(body) {
   const aperte = supa_('get', 'rate?select=id&corsista_id=eq.' + c.id + '&stato=eq.da_pagare') || [];
   if (aperte.length) return { status: 'error', message: 'Questo corsista ha già ' + aperte.length + ' rate da pagare: chiudi o annulla quelle prima.' };
   const n = Math.min(Math.max(parseInt(body.numero, 10) || 3, 1), 24);
-  const importo = Math.round((Number(String(body.importo || '').replace(',', '.')) || RATE_PREDEFINITE_[c.percorso] || 0) * 100) / 100;
+  const importo = Math.round((Number(String(body.importo || '').replace(',', '.')) || rataPredefinita_(c.percorso)) * 100) / 100;
   if (!(importo > 0)) return { status: 'error', message: 'Scrivi l\'importo di ogni rata.' };
   const inizio = /^\d{4}-\d{2}-\d{2}$/.test(body.prima || '') ? body.prima : oggiRoma_();
   const righe = [];
@@ -3417,7 +3420,7 @@ function creaDemo_() {
   const C = supa_('post', 'corsisti', corsisti, 'return=representation') || [];
   const rate = [], comp = [];
   C.forEach(function (c, i) {
-    for (let k = 1; k <= 3; k++) rate.push({ corsista_id: c.id, numero: k, di: 3, importo: RATE_PREDEFINITE_[c.percorso] || 83.33, scadenza: Utilities.formatDate(new Date(oggi.getTime() + (k - 2) * 30 * 86400000), TZ_, 'yyyy-MM-dd'), stato: k === 1 ? 'pagata' : 'da_pagare', note: 'DATI DI PROVA' });
+    for (let k = 1; k <= 3; k++) rate.push({ corsista_id: c.id, numero: k, di: 3, importo: rataPredefinita_(c.percorso), scadenza: Utilities.formatDate(new Date(oggi.getTime() + (k - 2) * 30 * 86400000), TZ_, 'yyyy-MM-dd'), stato: k === 1 ? 'pagata' : 'da_pagare', note: 'DATI DI PROVA' });
     comp.push({ corsista_id: c.id, modulo: 'Modulo 1', titolo: 'Compito di prova', stato: i % 2 ? 'fatto' : 'da_fare' });
   });
   supa_('post', 'rate', rate, 'return=minimal');
@@ -3518,6 +3521,7 @@ function controllaOgniOra_() {
   safe('SITO', controllaSito_);
   safe('PRENOTAZIONI', sincronizzaPrenotazioni_);
   safe('INCONTRI_LEADER', function () { pianificaIncontriLeader_(); avvisiIncontriLeader_(); });
+  safe('SPESE', function () { controllaSpese_(true); });
   if (p.getProperty('SUMUP_API_KEY')) safe('SUMUP', function () { sincronizzaSumUp_(false); });
   const ora = +Utilities.formatDate(new Date(), TZ_, 'H'), oggi = oggiRoma_();
   if (ora >= 9 && p.getProperty('GIORNALIERO_FATTO') !== oggi) {
@@ -3841,4 +3845,66 @@ function caricaPromo_(body) {
   const id = file.getId();
   writeAuditLog_('PROMO_FILE', nome);
   return { status: 'success', drive_id: id, url: /^image\//.test(mime) ? 'https://lh3.googleusercontent.com/d/' + id : 'https://drive.google.com/file/d/' + id + '/preview' };
+}
+
+
+/* ============================================================================
+ * 22. V46 · UN SOLO POSTO PER PREZZI, DATE E LINK · TETTI DI SPESA MENSILI
+ * - impostazioni.prezzi contiene prezzi, rate, incontri, date{} e link{}:
+ *   la leggono agenti, Alison, rate e la richiesta pubblica get_dati_ufficiali
+ * - impostazioni.tetti_spesa: {avviso_percento, tetto_totale_eur, voci:[{nome,tetto,speso,mese,valuta}]}
+ *   + la spesa Claude calcolata da agenti_log; ogni ora avviso Telegram all'80% e al 100%
+ * ========================================================================== */
+function numeroEuro_(v) {
+  if (typeof v === 'number') return v;
+  let t = String(v == null ? '' : v).replace(/[^\d,.-]/g, '');
+  if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.');
+  const n = Number(t);
+  return isFinite(n) ? n : 0;
+}
+function rataPredefinita_(percorso) {
+  const p = leggiImpostazione_('prezzi') || {};
+  const n = numeroEuro_((p.rate || {})[percorso]);
+  return n > 0 ? n : (RATE_PREDEFINITE_[percorso] || 83.33);
+}
+function datiUfficiali_() {
+  const cache = CacheService.getScriptCache();
+  const c = cache.get('DATI_UFF');
+  if (c) return JSON.parse(c);
+  const p = leggiImpostazione_('prezzi') || {};
+  const prezzi = {};
+  Object.keys(p).forEach(function (k) { if (k !== 'date' && k !== 'link' && k !== 'note_interne') prezzi[k] = p[k]; });
+  const out = { status: 'success', prezzi: prezzi, date: p.date || {}, link: p.link || {} };
+  try { cache.put('DATI_UFF', JSON.stringify(out), 600); } catch (e) {}
+  return out;
+}
+function controllaSpese_(avvisa) {
+  const t = leggiImpostazione_('tetti_spesa') || {};
+  const perc = Number(t.avviso_percento) || 80;
+  const mese = Utilities.formatDate(new Date(), TZ_, 'yyyy-MM');
+  const a = leggiImpostazione_('anthropic') || {};
+  const voci = [{ nome: 'Claude (agenti e Alison)', speso: Math.round(spesaMeseAnthropic_() * 100) / 100, tetto: Number(a.tetto_mensile_usd) || 20, valuta: '$', automatica: true }];
+  let totEur = 0;
+  (Array.isArray(t.voci) ? t.voci : []).forEach(function (v) {
+    const speso = v.mese === mese ? numeroEuro_(v.speso) : 0;
+    const valuta = v.valuta || '€';
+    if (valuta === '€') totEur += speso;
+    voci.push({ nome: String(v.nome || 'Voce'), speso: speso, tetto: numeroEuro_(v.tetto), valuta: valuta });
+  });
+  if (numeroEuro_(t.tetto_totale_eur) > 0) voci.push({ nome: 'Totale spese in euro', speso: Math.round(totEur * 100) / 100, tetto: numeroEuro_(t.tetto_totale_eur), valuta: '€', totale: true });
+  voci.forEach(function (v) { v.percento = v.tetto > 0 ? Math.round(v.speso / v.tetto * 100) : 0; });
+  if (avvisa) {
+    const p = PropertiesService.getScriptProperties();
+    Object.keys(p.getProperties()).forEach(function (k) { if (k.indexOf('SPESA_') === 0 && k.indexOf('SPESA_' + mese) !== 0) p.deleteProperty(k); });
+    voci.forEach(function (v) {
+      if (!(v.tetto > 0) || v.percento < perc) return;
+      const liv = v.percento >= 100 ? 100 : perc;
+      const k = 'SPESA_' + mese + '_' + Utilities.base64EncodeWebSafe(v.nome).slice(0, 24) + '_' + liv;
+      if (p.getProperty(k)) return;
+      p.setProperty(k, '1');
+      sendTelegramMessage_((liv >= 100 ? '🛑' : '⚠️') + ' <b>Spesa del mese</b>: ' + v.nome + ' a ' + v.speso + ' ' + v.valuta + ' su ' + v.tetto + ' ' + v.valuta + ' (' + v.percento + '%).' + (liv >= 100 ? ' Tetto raggiunto.' : ''));
+      writeAuditLog_('SPESA_AVVISO', v.nome + ' ' + v.percento + '%');
+    });
+  }
+  return voci;
 }
