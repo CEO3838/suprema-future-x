@@ -47,3 +47,7 @@ Prompt per una chat nuova:
 - Da fare dal CEO: incollare il V44, Nuova versione, ATTIVA_AUTOMATISMI, PROVA_RAPPORTO_ALISON; guardare l'anteprima e dire se approva.
 
 - Landing V44 approvata dal CEO e pubblicata (Diventa leader, Dicono di noi, Gold Card punti e premi, Materiali). Copia della landing precedente non nel repo: si recupera da git (commit c9c344a).
+
+## 2 dicembre, 18:14 · V44 installato (deployment 42)
+
+- Prove dall'editor riuscite (rapporti di Alison, Gold Card). Landing completa pubblicata con QR del biglietto digitale. Dettagli in PASSAGGIO-CONSEGNE.md (ultima sezione).

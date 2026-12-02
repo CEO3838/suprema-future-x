@@ -81,7 +81,7 @@ Sito + X-BOX  ──fetch POST text/plain──►  stesso Apps Script          
 - URL dell'app web (non cambia mai):
   `https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec`
 - Deployment attuale: **versione 41** (2 dic 13:52), con **codice V39**. Aprendo l'URL `/exec` nel browser compare `"version":"V39-2026-12-02"`.
-- Prossimo: installare il **codice V44** con Nuova versione. Dopo l'installazione `/exec` deve dire `"version":"V44-2026-12-02"`.
+- **INSTALLATO: deployment versione 42 (2 dic 18:14) con codice V44.** Prove dall'editor riuscite: PROVA_RAPPORTO_ALISON (email e Telegram ok, 3 rapporti in `rapporti_alison`), PROVA_GOLD_CARD. Rapporto automatico delle 17:00 partito da solo. Dalla prossima versione il numero del codice e quello del deployment possono non coincidere: conta la stringa `version` di `/exec`.
 
 **Come si aggiorna (IMPORTANTE):**
 1. Incollare il codice in `codice.gs` e premere Cmd+S.
@@ -259,3 +259,11 @@ Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX
 - modulo Tally `jearR1` "SCHEDA DI ACCREDITO", non collegato: decide il CEO;
 - lista doppia `MSXeGiYJi3KxVsapyAsqAG`: chiedere se eliminarla;
 - giorno fisso dell'incontro settimanale dei leader: deve deciderlo il CEO.
+
+## Aggiornamento 2 dicembre, sera (fine sessione)
+
+- Landing pubblicata con: Diventa leader (SEC-LEAD), Dicono di noi (SEC-TEST), punti e premi nella scheda Gold Card, Materiali sempre visibile, QR del biglietto digitale del CEO (sezione 00, Presidenza, footer) e voce "Biglietto digitale Founder / CEO" nella barra di stato (QR, link e foto fronte/retro `media/biglietto-ceo-*.webp`).
+- Link del biglietto digitale: https://app.touchandcontact.com/public-profile/9dffee8b-bdfa-4615-b793-579cec74294b (QR rigenerato in `media/qr-biglietto-ceo.png`).
+- Filtro testimonianze: il CEO vuole bloccate anche le frasi religiose gentili (deciso).
+- Da fare dal CEO: alias notifiche@supremafuturex.com (Admin → utente → alias, poi filtro Gmail con etichetta "SFX Notifiche", poi X-BOX → Impostazioni → notifiche); far leggere "Diventa leader" all'avvocato.
+- Prossimi lavori: Area Corsista con accesso (da progettare e far approvare), Kit Enterprise, Blocco 7; Media Vault e Negozi digitali da definire; aggiornare le 3 anteprime della landing su claude.ai.
