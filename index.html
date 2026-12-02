@@ -616,6 +616,36 @@ footer.sec{background:#000 !important;background-image:none !important}footer.se
 .s5-card .cv{font-size:12.5px;color:#7FD9D3;font-weight:600}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="ddffd2c5-1eed-4620-a046-a66564f4b56e" data-domains="supremafuturex.com,www.supremafuturex.com"></script>
+<style>
+#txList{display:grid;grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));overflow:visible;max-width:1100px;margin:0 auto}
+.tx-card{scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;border:1px solid rgba(212,175,55,.55);border-radius:16px;background:#fff;padding:16px;color:var(--ink);box-shadow:0 6px 18px rgba(11,25,44,.08);min-height:170px}
+.tx-card .st{color:#D4AF37;font-size:18px;letter-spacing:2px}
+.tx-card p{margin:0;line-height:1.55;font-size:14px}
+.tx-card small{color:var(--muted);font-size:12px;margin-top:auto}
+.tx-sum{text-align:center;margin:0 0 14px;color:var(--muted)}
+.tx-sum b{color:#B8860B;font-size:20px}
+.tx-form{max-width:640px;margin:18px auto 0}
+.tx-form label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px;color:var(--ink);text-align:left}
+.tx-form input[type=text],.tx-form select,.tx-form textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(212,175,55,.7);background:#fff;font:15px Inter,sans-serif;color:var(--ink);box-sizing:border-box}
+.tx-form textarea{min-height:110px;resize:vertical}
+.tx-stars{display:flex;gap:4px;justify-content:flex-start}
+.tx-stars button{background:none;border:0;font-size:30px;line-height:1;color:#D8D2C2;cursor:pointer;padding:2px}
+.tx-stars button.on{color:#D4AF37}
+.tx-ok{display:flex;gap:8px;align-items:flex-start;font-weight:400!important;font-size:13px!important}
+.tx-ok input{margin-top:3px;width:18px;height:18px;flex:none}
+.tx-msg{min-height:22px;margin-top:10px;font-size:14px;font-weight:600}
+.tx-msg.err{color:#C0392B}.tx-msg.ok{color:#1F8A63}
+.tx-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.ld-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;max-width:980px;margin:0 auto}
+.ld-it{border:1px solid rgba(212,175,55,.55);border-radius:16px;background:#fff;padding:14px 16px;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+.ld-it b{font-size:16px}
+.ld-on{color:#1F8A63;font-weight:700;font-size:13px}.ld-off{color:#9A9A9A;font-weight:700;font-size:13px}
+.gc-tab{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+.gc-tab td{padding:6px 4px;border-bottom:1px solid rgba(212,175,55,.3)}
+.gc-tab td:last-child{text-align:right;font-weight:700;color:#B8860B;white-space:nowrap}
+</style><style>
+#SEC-MAT .mt-vuoto{text-align:center;color:var(--muted);margin:6px auto 0;max-width:620px}
+</style>
 </head>
 <body>
 
@@ -766,6 +796,21 @@ footer.sec{background:#000 !important;background-image:none !important}footer.se
   </div>
 </section>
 
+<!-- SEC-LEAD · DIVENTA LEADER (compare solo se il CEO la rende visibile dalla X-BOX) -->
+<section class="sec" id="SEC-LEAD" hidden>
+  <div class="sec-id">SEC-LEAD · DIVENTA LEADER</div>
+  <h2 class="s1-claim">Dall'Academy alla Rete Leader</h2>
+  <p style="text-align:center;max-width:760px;margin:0 auto 18px;line-height:1.6">Chi completa il suo percorso può scegliere, liberamente, di diventare leader Suprema e avere la sua pagina personale. È una scelta, non un obbligo.</p>
+  <div class="ld-grid" id="ldGrid"></div>
+  <ul class="s1-name" style="max-width:980px;margin:18px auto 0">
+    <li><b>LIBERA SCELTA</b><span>Nessuno è obbligato: decidi tu se e quando.</span></li>
+    <li><b>GUADAGNI NON GARANTITI</b><span>Gli eventuali guadagni derivano solo dalla vendita di prodotti e servizi, non sono garantiti e dipendono dal tuo lavoro.</span></li>
+    <li><b>NESSUN COMPENSO PER ISCRIZIONI</b><span>Nessun compenso, premio o sconto per l'iscrizione di altre persone. I corsi li tiene solo il CEO.</span></li>
+  </ul>
+  <p id="ldNota" style="text-align:center;margin:14px auto 0;color:var(--muted)" hidden></p>
+  <div class="s6-cta" style="justify-content:center;margin-top:18px"><a class="btn solid" href="https://tally.so/r/xVM4AJ" target="_blank" rel="noopener" data-umami-event="Diventa leader conferenza">Parlane con il CEO alla conferenza gratuita</a></div>
+</section>
+
 <!-- SEC-06 · SUPREMA GOLD CARD -->
 <section class="sec" id="SEC-06">
   <div class="sec-id">SEC-06 · SUPREMA GOLD CARD</div>
@@ -803,14 +848,16 @@ footer.sec{background:#000 !important;background-image:none !important}footer.se
   </div>
 </section>
 
-<!-- SEC-MAT · MATERIALI (compare solo quando ci sono materiali pubblici) -->
-<section class="sec" id="SEC-MAT" hidden>
+<!-- SEC-MAT · MATERIALI SUPREMA (V44: sempre visibile; foto, video, slide, PDF, testi scelti dalla Presidenza) -->
+<section class="sec" id="SEC-MAT">
   <div class="sec-id">SEC-MAT · MATERIALI SUPREMA</div>
-  <h2 class="s1-claim">Materiali</h2>
-  <p style="text-align:center;max-width:720px;margin:0 auto 14px">Foto, video, testi, slide e PDF di Suprema Future X, scelti dalla Presidenza.</p>
+  <h2 class="s1-claim">Materiali Suprema</h2>
+  <p style="text-align:center;max-width:720px;margin:0 auto 14px">Foto, video, slide, PDF e testi di Suprema Future X, scelti dalla Presidenza.</p>
   <div class="mt-tabs" id="mtTabs" role="tablist"></div>
   <div class="mt-cats" id="mtCats"></div>
   <div class="mt-list" id="mtList" aria-live="polite"></div>
+  <p class="mt-vuoto" id="mtVuoto" hidden></p>
+  <div class="s6-cta" style="justify-content:center;margin-top:14px"><a class="btn" href="https://www.youtube.com/@supremafuturex-m4x" target="_blank" rel="noopener" data-umami-event="Materiali canale YouTube">▶ Tutti i video sul canale Suprema Future X</a></div>
 </section>
 
 <!-- SEC-08 · SUPREMA SOCIAL -->
@@ -820,6 +867,30 @@ footer.sec{background:#000 !important;background-image:none !important}footer.se
   <div class="s8 reveal">
     <img class="s8-img" src="media/social-banner.webp" alt="Connettiti con Suprema Social" loading="lazy">
     <div class="s8-tiles"><a class="s8-tile" data-social="Facebook" style="--c:#1877F2" href="https://www.facebook.com/profile.php?id=61596867820336" target="_blank" rel="noopener" data-umami-event="Social Facebook"><i>f</i><b>Facebook</b><small>Suprema Future X</small></a><a class="s8-tile" data-social="Instagram" style="--c:#E1306C" href="https://www.instagram.com/ceosupremafuturex/" target="_blank" rel="noopener" data-umami-event="Social Instagram"><i>◎</i><b>Instagram</b><small>@ceosupremafuturex</small></a><a class="s8-tile" data-social="TikTok" style="--c:#111111" href="https://www.tiktok.com/@supremafuturex" target="_blank" rel="noopener" data-umami-event="Social TikTok"><i>♪</i><b>TikTok</b><small>@supremafuturex</small></a><span class="s8-tile" hidden data-social="LinkedIn" style="--c:#0A66C2"><i>in</i><b>LinkedIn</b><small>link in arrivo</small></span><a class="s8-tile" data-social="YouTube" style="--c:#FF0000" href="https://www.youtube.com/@supremafuturex-m4x" target="_blank" rel="noopener" data-umami-event="Social YouTube"><i>▶</i><b>YouTube</b><small>Suprema Future X</small></a></div>
+  </div>
+</section>
+
+<!-- SEC-TEST · DICONO DI NOI -->
+<section class="sec" id="SEC-TEST">
+  <div class="sec-id">SEC-TEST · DICONO DI NOI</div>
+  <h2 class="s1-claim">Dicono di noi</h2>
+  <p class="tx-sum" id="txSum">Le testimonianze vere di chi ha partecipato. Sii tra i primi a lasciare la tua.</p>
+  <div class="mt-list" id="txList" aria-live="polite"></div>
+  <div class="glow tx-form">
+    <h2 style="font-size:22px;text-align:center;margin:0 0 6px">Lascia la tua testimonianza</h2>
+    <p style="color:var(--muted);line-height:1.6;margin:0 0 6px;text-align:center">Positiva o critica, purché rispettosa: niente offese, volgarità, bestemmie, violenza, razzismo, frasi contro le donne, politica o religione.</p>
+    <form id="txForm" novalidate>
+      <label for="txNome">Nome o iniziali (verrà pubblicato)</label><input type="text" id="txNome" maxlength="40" autocomplete="given-name" required>
+      <label for="txCitta">Città (facoltativa)</label><input type="text" id="txCitta" maxlength="40" autocomplete="address-level2">
+      <label for="txPerc">Cosa hai provato</label>
+      <select id="txPerc"><option>Conferenza con il CEO</option><option>Prova gratuita 8 giorni</option><option>Suprema Base</option><option>Corso Gold</option><option>Corso Premium</option><option>Corso Enterprise</option><option>Gold Card</option><option>Promo SFX 365</option><option>Altro</option></select>
+      <label>Il tuo voto</label><div class="tx-stars" id="txStars" role="radiogroup" aria-label="Voto da 1 a 5 stelle"></div>
+      <label for="txTesto">La tua esperienza</label><textarea id="txTesto" maxlength="600" required></textarea>
+      <input type="text" id="txSito" class="tx-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="tx-ok"><input type="checkbox" id="txOk"><span>Acconsento alla pubblicazione sul sito di nome, città, voto e testo, come da <a href="documenti.html#privacy" target="_blank" rel="noopener">informativa privacy</a>. Posso chiederne la rimozione in qualsiasi momento.</span></label>
+      <div style="text-align:center;margin-top:12px"><button class="btn solid" type="submit" id="txInvia">Invia la testimonianza</button></div>
+      <div class="tx-msg" id="txMsg" role="status"></div>
+    </form>
   </div>
 </section>
 
@@ -1289,26 +1360,68 @@ if(cf)cf.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagat
 </script>
 <script>document.addEventListener('click',e=>{const b=e.target.closest('.bk-copy');if(!b)return;e.preventDefault();const t=b.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='Copiato ✓';setTimeout(()=>b.textContent='Copia',2000)}).catch(()=>{b.textContent=t});try{window.umami&&umami.track('Copia IBAN')}catch(_){}});</script>
 <script>
-/* Materiali pubblici (V36): letti dal motore Google, solo quelli segnati "pubblico" dal CEO */
+/* Materiali pubblici (V36, V44: sezione sempre visibile con le 5 schede e i conteggi) */
 (function(){var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';
-var sec=document.getElementById('SEC-MAT');if(!sec||!window.fetch)return;
-var T=[['foto','Foto','🖼️'],['video','Video','🎬'],['testo','Testi','📝'],['slide','Slide','📊'],['pdf','PDF','📄']],M=[],tipo='',cat='';
+var sec=document.getElementById('SEC-MAT');if(!sec)return;
+var T=[['foto','Foto','🖼️'],['video','Video','🎬'],['slide','Slide','📊'],['pdf','PDF','📄'],['testo','Testi','📝']],M=[],tipo='foto',cat='';
+var VUOTO={foto:'Presto qui le foto di Suprema Future X.',video:'Presto qui i video. Intanto li trovi sul canale YouTube Suprema Future X.',slide:'Presto qui le slide delle presentazioni.',pdf:'Presto qui i documenti in PDF.',testo:'Presto qui i testi della Presidenza.'};
 function e(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function ok(u){return /^https:\/\//.test(u||'')}
-function draw(){var L=M.filter(function(m){return m.tipo===tipo});var cats=[];L.forEach(function(m){var c=m.categoria||'generale';if(cats.indexOf(c)<0)cats.push(c)});
+function tabs(){document.getElementById('mtTabs').innerHTML=T.map(function(t){var n=M.filter(function(m){return m.tipo===t[0]}).length;return '<button type="button" role="tab" aria-selected="'+(t[0]===tipo)+'" data-t="'+t[0]+'"'+(t[0]===tipo?' class="on"':'')+'>'+t[2]+' '+t[1]+(n?' ('+n+')':'')+'</button>'}).join('')}
+function draw(){tabs();var L=M.filter(function(m){return m.tipo===tipo});var cats=[];L.forEach(function(m){var c=m.categoria||'generale';if(cats.indexOf(c)<0)cats.push(c)});
  document.getElementById('mtCats').innerHTML=cats.length>1?['<button type="button" data-c=""'+(cat?'':' class="on"')+'>Tutte</button>'].concat(cats.map(function(c){return '<button type="button" data-c="'+e(c)+'"'+(c===cat?' class="on"':'')+'>'+e(c)+'</button>'})).join(''):'';
+ var v=document.getElementById('mtVuoto');v.hidden=!!L.length;v.textContent=VUOTO[tipo]||'';
  var ic=(T.filter(function(t){return t[0]===tipo})[0]||[])[2];
  document.getElementById('mtList').innerHTML=L.filter(function(m){return !cat||(m.categoria||'generale')===cat}).map(function(m){
   var bg=ok(m.anteprima_url)?' style="background-image:url(\''+e(m.anteprima_url)+'\')"':'';
   if(m.tipo==='video'&&/^[A-Za-z0-9_-]{11}$/.test(m.youtube_id||''))return '<div class="mt-it"><button type="button" class="mt-th" data-yt="'+e(m.youtube_id)+'"'+bg+' aria-label="Guarda '+e(m.titolo)+'"><span class="pl">▶</span></button><div class="mt-tx"><b>'+e(m.titolo)+'</b><small>'+e(m.descrizione||m.categoria||'')+'</small></div></div>';
   return '<a class="mt-it" href="'+(ok(m.url)?e(m.url):'#')+'" target="_blank" rel="noopener"><span class="mt-th"'+bg+'>'+(bg?'':ic)+'</span><span class="mt-tx"><b>'+e(m.titolo)+'</b><small>'+e(m.descrizione||m.categoria||'')+'</small></span></a>'}).join('');}
-sec.addEventListener('click',function(ev){var b=ev.target.closest('[data-t]');if(b){tipo=b.dataset.t;cat='';[].forEach.call(document.getElementById('mtTabs').children,function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b)});draw();return}
+sec.addEventListener('click',function(ev){var b=ev.target.closest('[data-t]');if(b){tipo=b.dataset.t;cat='';draw();return}
  var c=ev.target.closest('[data-c]');if(c){cat=c.dataset.c;draw();return}
  var y=ev.target.closest('[data-yt]');if(y&&!y.querySelector('iframe')){y.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+y.dataset.yt+'?autoplay=1&rel=0" title="Video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'}});
-fetch(API,{method:'POST',body:JSON.stringify({action:'get_materiali_pubblici'})}).then(function(r){return r.json()}).then(function(r){
- if(!r||r.status!=='success'||!(r.materiali||[]).length)return;M=r.materiali;var presenti=T.filter(function(t){return M.some(function(m){return m.tipo===t[0]})});tipo=presenti[0][0];
- document.getElementById('mtTabs').innerHTML=presenti.map(function(t,i){return '<button type="button" role="tab" aria-selected="'+(i===0)+'" data-t="'+t[0]+'"'+(i===0?' class="on"':'')+'>'+t[2]+' '+t[1]+'</button>'}).join('');
- sec.hidden=false;draw()}).catch(function(){});})();
+draw();
+if(window.fetch)fetch(API,{method:'POST',body:JSON.stringify({action:'get_materiali_pubblici'})}).then(function(r){return r.json()}).then(function(r){
+ if(!r||r.status!=='success')return;M=r.materiali||[];var primo=T.filter(function(t){return M.some(function(m){return m.tipo===t[0]})})[0];if(primo)tipo=primo[0];draw()}).catch(function(){});})();
 </script>
+<script>
+/* V44 · Regole pubbliche (punti, premi, Diventa leader) e testimonianze, lette dal motore Google */
+(function(){var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';
+if(!window.fetch)return;
+function e(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function post(b){return fetch(API,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json()})}
+/* 1) Regole in vigore */
+post({action:'get_regole_pubbliche'}).then(function(r){if(!r||r.status!=='success')return;
+ var L=r.leader||{};var sec=document.getElementById('SEC-LEAD');
+ if(sec&&L.visibile){document.getElementById('ldGrid').innerHTML=(L.percorsi||[]).map(function(p){return '<div class="ld-it"><b>'+e(p.nome)+'</b><span class="'+(p.operativo?'ld-on':'ld-off')+'">'+(p.operativo?'● Operativo':'○ Non operativo')+'</span><small style="color:var(--muted)">'+(p.operativo?'Al termine del percorso puoi chiedere di diventare leader.':'Per ora da questo percorso non si diventa leader.')+'</small></div>'}).join('');
+  if(L.nota){var n=document.getElementById('ldNota');n.textContent=L.nota;n.hidden=false}sec.hidden=false}
+ try{if(typeof SH!=='undefined'&&SH.goldcard&&(r.punti||[]).length&&SH.goldcard.body.indexOf('gc-tab')<0){
+  var t='<table class="gc-tab"><tbody>'+r.punti.map(function(x){return '<tr><td>'+e(x.etichetta)+'</td><td>+'+Number(x.punti).toLocaleString('it-IT')+' punti</td></tr>'}).join('')+'</tbody></table>';
+  var pr=(r.premi||[]).length?'<p><b>Premi della community</b> (interni, mai in denaro):</p><table class="gc-tab"><tbody>'+r.premi.map(function(x){return '<tr><td>'+e(x.premio)+(x.descrizione?'<br><small style="color:var(--muted)">'+e(x.descrizione)+'</small>':'')+'</td><td>da '+Number(x.soglia).toLocaleString('it-IT')+' punti</td></tr>'}).join('')+'</tbody></table>':'';
+  SH.goldcard.body=SH.goldcard.body.replace('<p class="sheet-note">','<p><b>Come si guadagnano i punti</b></p>'+t+(r.sogliaMetallo?'<p>Da '+Number(r.sogliaMetallo).toLocaleString('it-IT')+' punti la card diventa in metallo.</p>':'')+pr+'<p class="sheet-note">')}}catch(_){}
+}).catch(function(){});
+/* 2) Testimonianze */
+var stelle=0,box=document.getElementById('txStars');
+function disegnaStelle(){box.innerHTML=[1,2,3,4,5].map(function(i){return '<button type="button" role="radio" aria-checked="'+(i===stelle)+'" aria-label="'+i+' stell'+(i>1?'e':'a')+'" data-s="'+i+'" class="'+(i<=stelle?'on':'')+'">★</button>'}).join('')}
+disegnaStelle();box.addEventListener('click',function(ev){var b=ev.target.closest('[data-s]');if(b){stelle=+b.dataset.s;disegnaStelle()}});
+function carica(){post({action:'get_testimonianze_pubbliche'}).then(function(r){if(!r||r.status!=='success'||!(r.testimonianze||[]).length)return;
+ document.getElementById('txSum').innerHTML='Voto medio <b>'+String(r.media).replace('.',',')+' / 5</b> · '+r.totale+' testimonianz'+(r.totale===1?'a':'e')+' vere';
+ document.getElementById('txList').innerHTML=r.testimonianze.map(function(t){return '<div class="tx-card"><span class="st" aria-label="'+t.stelle+' stelle su 5">'+'★'.repeat(t.stelle)+'<span style="color:#D8D2C2">'+'★'.repeat(5-t.stelle)+'</span></span><p>'+e(t.testo)+'</p><small><b>'+e(t.nome)+'</b>'+(t.citta?' · '+e(t.citta):'')+' · '+e(t.percorso||'')+'</small></div>'}).join('')}).catch(function(){})}
+carica();
+var vis;try{vis=localStorage.getItem('sfx_vis')}catch(_){}if(!vis){vis=Math.random().toString(36).slice(2,14);try{localStorage.setItem('sfx_vis',vis)}catch(_){}}
+document.getElementById('txForm').addEventListener('submit',function(ev){ev.preventDefault();var m=document.getElementById('txMsg'),b=document.getElementById('txInvia');
+ var d={action:'invia_testimonianza',nome:document.getElementById('txNome').value.trim(),citta:document.getElementById('txCitta').value.trim(),percorso:document.getElementById('txPerc').value,stelle:stelle,testo:document.getElementById('txTesto').value.trim(),consenso:document.getElementById('txOk').checked,sito:document.getElementById('txSito').value,visitatore:vis};
+ if(d.nome.length<2){m.textContent='Scrivi il tuo nome o le iniziali.';m.className='tx-msg err';return}
+ if(!stelle){m.textContent='Scegli da 1 a 5 stelle.';m.className='tx-msg err';return}
+ if(d.testo.length<15){m.textContent='Scrivi almeno una frase.';m.className='tx-msg err';return}
+ if(!d.consenso){m.textContent='Serve il consenso alla pubblicazione.';m.className='tx-msg err';return}
+ b.disabled=true;m.textContent='Invio in corso…';m.className='tx-msg';
+ post(d).then(function(r){b.disabled=false;m.textContent=(r&&r.message)||'Non è stato possibile inviare. Riprova.';m.className='tx-msg '+(r&&r.status==='success'&&r.stato!=='bloccata'?'ok':'err');
+  if(r&&r.status==='success'&&r.stato!=='bloccata'){document.getElementById('txForm').reset();stelle=0;disegnaStelle();if(r.stato==='pubblicata')carica()}
+  try{window.umami&&umami.track('Testimonianza '+(r&&r.stato||'errore'))}catch(_){}
+ }).catch(function(){b.disabled=false;m.textContent='Collegamento non riuscito. Riprova tra poco.';m.className='tx-msg err'})});
+})();
+</script>
+
+
 </body>
 </html>
