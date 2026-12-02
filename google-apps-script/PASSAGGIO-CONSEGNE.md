@@ -44,11 +44,11 @@ Aggiornato il 2 dicembre 2026, sera (rapporti di Alison, codice V42). **Leggere 
 | X-BOX (pannello del CEO) | https://supremafuturex.com/xbox/ → file `xbox/index.html` (copia di prova in `xbox/anteprima/index.html`, con percorsi `../`) |
 | Pagina pubblica dei leader | `leader/index.html` (legge `?n=nome`) + `404.html` (porta `/leader/nome` → `/leader/?n=nome`) |
 | Istruzioni installazione app studenti | `app.html` |
-| Codice Google (motore) | `google-apps-script/Codice-V42.gs` = versione da installare (deployment 42). `Codice-V39.gs` = quella del deployment 41. Le versioni V34…V38 sono lo storico. Dal V42 il numero del codice = numero del deployment |
+| Codice Google (motore) | `google-apps-script/Codice-V43.gs` = versione da installare (contiene V42 + Gold Card). `Codice-V42.gs` = solo rapporti. `Codice-V39.gs` = quella del deployment 41. Le versioni V34…V38 sono lo storico. Dal V42 il numero del codice = numero del deployment |
 | Schema database | `google-apps-script/supabase-schema.sql` (tutte le tabelle sono già create) |
 | Nota breve | `google-apps-script/RIPARTENZA.md` |
 | Lista Cose da fare (pagina) | https://claude.ai/artifact/7YThQsF3r667yB9fGWRE1A (pubblicarla sempre con `url` = questo) |
-| Pagina "copia il codice" | https://claude.ai/artifact/VE9TU9EG3tCoTyqDQH2gg3 (contiene V42, con istruzioni in alto; il blocco XBox.html è stato tolto perché non usato) |
+| Pagina "copia il codice" | https://claude.ai/artifact/VE9TU9EG3tCoTyqDQH2gg3 (contiene V43, con istruzioni in alto; il blocco XBox.html è stato tolto perché non usato) |
 | Anteprime della landing | https://claude.ai/artifact/X3Rhoi5tbqB44gq9LcNR2s, https://claude.ai/artifact/Bek958jTE4FcqUZsVsswAW, https://claude.ai/artifact/2WVUgERfTXRnD7mALzfy8H |
 
 **Anteprime della landing:** quando cambia `index.html` vanno aggiornate tutte e tre. Il file è identico, cambia solo il `<title>`:
@@ -80,7 +80,7 @@ Sito + X-BOX  ──fetch POST text/plain──►  stesso Apps Script          
 - URL dell'app web (non cambia mai):
   `https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec`
 - Deployment attuale: **versione 41** (2 dic 13:52), con **codice V39**. Aprendo l'URL `/exec` nel browser compare `"version":"V39-2026-12-02"`.
-- Prossimo: **deployment 42 con codice V42** (rapporti di Alison). Dopo l'installazione `/exec` deve dire `"version":"V42-2026-12-02"`.
+- Prossimo: installare il **codice V43** (rapporti di Alison + Gold Card automatica) con Nuova versione. Dopo l'installazione `/exec` deve dire `"version":"V43-2026-12-02"`.
 
 **Come si aggiorna (IMPORTANTE):**
 1. Incollare il codice in `codice.gs` e premere Cmd+S.
@@ -126,6 +126,7 @@ Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX
 | V38 | **pubblica** get_leader_pubblico |
 | V39 | **pubblica** chiedi_alison_pubblico (gestita in `doPost` PRIMA del lock) |
 | V42 | get_rapporti, stato_rapporti, rapporto_adesso (anche questa in `doPost` PRIMA del lock). Funzioni dall'editor: ATTIVA_RAPPORTI_ALISON, PROVA_RAPPORTO_ALISON |
+| V43 | goldcard_elenco, goldcard_emetti, goldcard_invia, goldcard_stato. Giro automatico: Tally Gold Card → `goldCardInAttesa_` (card IN_ATTESA) → `decidiApprovazione_` su GOLD_CARD_FEDELTA → `emettiGoldCard_` + `inviaGoldCard_` (email HTML con la card). Codici SFX condivisi corsisti/card (`prossimoCodiceSfx_`, `codiceSfxPerEmail_`). Editor: PROVA_GOLD_CARD |
 
 **Limiti di Alison sul sito:** 10 domande l'ora per visitatore, 300 al giorno, tetto mensile Anthropic di 20 $ (impostazione `anthropic`).
 
@@ -189,7 +190,8 @@ Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX
   - social, materiali, radio (Blocco 3);
   - posta, privato (Blocco 4);
   - rete (Blocco 5);
-  - rapporti (Blocco 6: stato degli orari, "Genera il rapporto", storico).
+  - rapporti (Blocco 6: stato degli orari, "Genera il rapporto", storico);
+  - goldcard (Blocco 6: elenco card, emissione ai corsisti, card disegnata su canvas 1012×638 fronte/retro, PNG e stampa; logo `media/logo-sfx-tondo.png`).
 - Funzioni di servizio: `api(body,cb)`, `dati(tab,filtri,cb)`, `salva(tab,riga,cb,evento)`, `elimina(tab,id,cb)`.
   - `err(box,r)` mostra il messaggio esatto del server.
   - Altre: `campo()`, `scelta()`, `card()`, `nota()`, `esc()`, `quando()`, `eur()`.
@@ -233,7 +235,9 @@ Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX
 ## 7. Prossimi lavori, in ordine
 
 1. ~~Rapporti automatici di Alison alle 9:00, 17:00 e 21:00.~~ **Scritti il 2 dicembre (codice V42 + pagina X-BOX → Rapporti di Alison + tabella `rapporti_alison`).** Il CEO deve: incollare il V42, Nuova versione del deployment (diventa la 42), eseguire `ATTIVA_AUTOMATISMI`, poi `PROVA_RAPPORTO_ALISON`. Da verificare con lui: che arrivino email e Telegram del rapporto di prova e che in X-BOX → Rapporti "Promemoria Google" sia 3.
-2. **Generatore Gold Card** dai codici SFX 00002 in poi (tabella `goldcard`/`corsisti.gold_card`).
+2. ~~Generatore Gold Card~~ **Fatto il 2 dicembre (V43): Gold Card automatica + pagina X-BOX → Gold Card.** Stati: IN_ATTESA, ATTIVA_DIGITALE, SBLOCCATA_METALLO (≥ 800 punti), SOSPESA, RIFIUTATA. Enterprise = card nera e platino.
+2b. **Sezione landing "Diventa leader"** (percorso Academy → leader, libera scelta, guadagni solo da vendite e non garantiti): bozza da far vedere all'avvocato PRIMA di pubblicarla.
+2c. **Prova sociale**: testimonianze vere (le fornisce il CEO), Media Vault, Negozi digitali.
 3. **Area Corsista con accesso:** tocca le credenziali degli studenti, va progettata con cura e chiesta al CEO prima di farla.
 4. **Kit Enterprise.**
 5. **Blocco 7:**

@@ -33,3 +33,9 @@ Prompt per una chat nuova:
 - Numerazione: da ora il codice ha lo stesso numero del deployment (V42 → deployment 42).
 - Da fare dal CEO: incollare il V42 (claude.ai/artifact/VE9TU9EG3tCoTyqDQH2gg3), Nuova versione del deployment, eseguire ATTIVA_AUTOMATISMI e poi PROVA_RAPPORTO_ALISON.
 - Prossimo nel Blocco 6: generatore Gold Card da SFX 00002, Area Corsista con accesso (da progettare e far approvare), Kit Enterprise.
+
+## Aggiornamento 2 dicembre, sera · Gold Card automatica (codice V43)
+
+- Fatto: `Codice-V43.gs` = V42 + Gold Card automatica (Tally → card in attesa → Approva → email al titolare con la card), pagina X-BOX → Gold Card (emissione ai corsisti, PNG fronte/retro, stampa, sospendi/riattiva). Pubblicato su main.
+- Da fare dal CEO: incollare il V43 (contiene anche i rapporti), Nuova versione, ATTIVA_AUTOMATISMI, PROVA_RAPPORTO_ALISON.
+- In coda: sezione "Diventa leader" (bozza per l'avvocato), Prova sociale (testimonianze vere, Media Vault, Negozi digitali), Area Corsista (da far approvare), Kit Enterprise.

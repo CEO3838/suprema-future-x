@@ -352,7 +352,7 @@ function quando(s){try{return new Date(s).toLocaleString('it-IT',{day:'2-digit',
 var P={
  home:{t:'X-BOX',ic:'⌂',menu:1,r:function(el){
    el.innerHTML='<h2 class="pt">Benvenuto, CEO</h2><p class="ps" id="hclock"></p><div class="kpis" id="kpis"></div>'+
-   '<div class="tiles">'+['approvazioni','rapporti','corsisti','finanza','programmi','social','materiali','radio','posta','privato','rete','agenti','anthropic','crm','corsi','comunic','appc','impostazioni','controlli'].map(tile).join('')+'</div>'+
+   '<div class="tiles">'+['approvazioni','rapporti','goldcard','corsisti','finanza','programmi','social','materiali','radio','posta','privato','rete','agenti','anthropic','crm','corsi','comunic','appc','impostazioni','controlli'].map(tile).join('')+'</div>'+
    '<div class="card" style="margin-top:16px"><h3>Ultime richieste <button class="nb" type="button" data-go="crm">Apri CRM →</button></h3><div id="last"><p class="empty">Caricamento…</p></div></div>';
    caricaDash(function(){var r=DATA;if(!r)return;var c=r.perCategoria||{};
      $('kpis').innerHTML=[[r.totale,'Richieste totali'],[nAttesa,'Da approvare'],[c.PROVA_GRATUITA||0,'Prove 8 giorni'],[c.CORSO_ACADEMY||0,'Corsi'],[c.CONFERENZA_GRATUITA||0,'Conferenze'],[(c.NEWSLETTER||0)+(c.FEEDBACK||0),'Newsletter e feedback']].map(function(x,i){return '<div class="kpi"><b'+(i===1?' id="kA"':'')+'>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>'}).join('');
@@ -752,6 +752,76 @@ P.rapporti={t:'Rapporti di Alison',ic:'👑',d:'Riassunto automatico alle 9, 17 
   lista();
 }};
 
+/* ================= BLOCCO 6 · Gold Card automatica ================= */
+var GCST={IN_ATTESA:['in attesa','warn'],ATTIVA_DIGITALE:['attiva',''],SBLOCCATA_METALLO:['metallo',''],SOSPESA:['sospesa','warn'],RIFIUTATA:['rifiutata','warn']};
+var LOGOGC=null;function logoGc(cb){if(LOGOGC){cb(LOGOGC);return}var i=new Image();i.onload=function(){LOGOGC=i;cb(i)};i.onerror=function(){cb(null)};i.src=(location.pathname.indexOf('/anteprima/')>-1?'../../':'../')+'media/logo-sfx-tondo.png'}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+/* Disegna la card 1012×638 (proporzioni di una carta vera). lato: 'fronte' | 'retro' */
+function disegnaGc(g,lato,logo){
+  var W=1012,H=638,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');var ent=g.livello==='enterprise';
+  var oro=ent?'#E5E8EC':'#F4DF8E',oro2=ent?'#9EA6B0':'#B8860B',bordo=ent?'#C9CED6':'#D4AF37';
+  var bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,ent?'#22252B':'#16485A');bg.addColorStop(.55,ent?'#0C0D10':'#0B2630');bg.addColorStop(1,ent?'#030304':'#061319');
+  rr(x,6,6,W-12,H-12,46);x.fillStyle=bg;x.fill();
+  x.save();rr(x,6,6,W-12,H-12,46);x.clip();
+  x.globalAlpha=.10;x.strokeStyle=oro;for(var i=0;i<14;i++){x.beginPath();x.arc(W*.62,H*.55,40+i*34,0,Math.PI*2);x.lineWidth=1.2;x.stroke()}x.globalAlpha=1;
+  var sh=x.createLinearGradient(0,0,W,0);sh.addColorStop(0,'rgba(255,255,255,0)');sh.addColorStop(.5,'rgba(255,255,255,.07)');sh.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=sh;x.beginPath();x.moveTo(W*.45,0);x.lineTo(W*.7,0);x.lineTo(W*.45,H);x.lineTo(W*.2,H);x.fill();
+  x.restore();
+  rr(x,6,6,W-12,H-12,46);x.lineWidth=10;var bd=x.createLinearGradient(0,0,W,H);bd.addColorStop(0,bordo);bd.addColorStop(.6,oro2);bd.addColorStop(1,ent?'#FFFFFF':'#00E5FF');x.strokeStyle=bd;x.stroke();
+  var tit=function(t,sz,y){var gr=x.createLinearGradient(0,y-sz,0,y);gr.addColorStop(0,'#FFFFFF');gr.addColorStop(.35,oro);gr.addColorStop(1,oro2);x.fillStyle=gr;x.font='700 '+sz+'px Cinzel, Georgia, serif';x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=6;x.shadowOffsetY=3;x.fillText(t,60,y);x.shadowColor='transparent'};
+  if(lato==='fronte'){
+    tit('SUPREMA GOLD CARD',ent?64:70,118);if(ent){x.font='700 24px Cinzel, Georgia, serif';x.fillStyle=oro;x.fillText('ENTERPRISE · BLACK & PLATINUM',64,156)}
+    x.fillStyle=oro;x.font='600 30px Inter, Arial, sans-serif';x.fillText('ID_CODE // '+g.card_id,64,ent?210:190);x.fillText('NOME // '+String(g.titolare||'').toUpperCase().slice(0,30),64,ent?252:232);
+    var cy=ent?290:275;rr(x,64,cy,118,88,16);var ch=x.createLinearGradient(64,cy,182,cy+88);ch.addColorStop(0,'#FFF3C4');ch.addColorStop(.5,'#D4AF37');ch.addColorStop(1,'#8C6A12');x.fillStyle=ch;x.fill();x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=2;[[64,cy+30,182,cy+30],[64,cy+58,182,cy+58],[104,cy,104,cy+88],[142,cy,142,cy+88]].forEach(function(l){x.beginPath();x.moveTo(l[0],l[1]);x.lineTo(l[2],l[3]);x.stroke()});
+    if(logo){x.save();x.beginPath();x.arc(820,300,130,0,Math.PI*2);x.closePath();x.clip();x.drawImage(logo,690,170,260,260);x.restore();x.beginPath();x.arc(820,300,132,0,Math.PI*2);x.lineWidth=6;x.strokeStyle=bordo;x.stroke()}
+    x.font='500 64px "JetBrains Mono", "Courier New", monospace';x.fillStyle='rgba(255,255,255,.92)';x.fillText(String(g.card_id).replace(' ','-'),64,540);
+    x.font='600 20px Inter, Arial, sans-serif';x.fillStyle=oro;x.fillText('CARD SUPREMA · PERSONALE · '+(g.emessa_il?'DAL '+new Date(g.emessa_il).toLocaleDateString('it-IT',{month:'2-digit',year:'2-digit'}):'IN ATTESA'),64,585);
+    x.textAlign='right';x.font='800 64px Inter, Arial, sans-serif';x.fillStyle='#00E5FF';x.shadowColor='rgba(0,229,255,.7)';x.shadowBlur=18;x.fillText((Number(g.punti)||0).toLocaleString('it-IT')+' PTS',W-60,540);x.shadowColor='transparent';
+    if(g.stato==='SBLOCCATA_METALLO'){x.font='700 20px Inter, Arial, sans-serif';x.fillStyle=oro;x.fillText('CARD IN METALLO SBLOCCATA',W-60,585)}x.textAlign='left';
+  }else{
+    x.save();rr(x,6,6,W-12,H-12,46);x.clip();x.fillStyle='#050505';x.fillRect(0,70,W,92);x.restore();
+    tit('SUPREMA GOLD CARD',40,228);
+    x.fillStyle=oro;x.font='500 24px Inter, Arial, sans-serif';
+    ['Card personale e non cedibile · codice '+g.card_id,'I punti maturano solo sui tuoi acquisti','e risultati personali, secondo il regolamento.','Nessun bonus per inviti. Punti non convertibili','in denaro. Oltre 800 punti: card in metallo.'].forEach(function(t,i){x.fillText(t,60,278+i*34)});
+    rr(x,60,460,520,64,10);x.fillStyle='rgba(255,255,255,.9)';x.fill();x.fillStyle='#333';x.font='italic 22px Georgia, serif';x.fillText('Firma del titolare',76,486);
+    x.fillStyle=oro;x.font='600 22px Inter, Arial, sans-serif';x.fillText('supremafuturex.com · segreteria@supremafuturex.com',60,575);
+    if(logo){x.save();x.beginPath();x.arc(860,400,105,0,Math.PI*2);x.clip();x.drawImage(logo,755,295,210,210);x.restore()}
+  }
+  return c;
+}
+function scaricaGc(c,nome){var a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=nome;document.body.appendChild(a);a.click();a.remove()}
+P.goldcard={t:'Gold Card',ic:'💳',d:'Automatica: richiesta, approvazione, email',parent:'home',menu:1,r:function(el){
+  el.onclick=null;var tab=el.dataset.tab||'card';
+  el.innerHTML='<h2 class="pt">Suprema Gold Card</h2><p class="ps">Tutto automatico: chi la richiede dal modulo trova la card “in attesa”, tu premi Approva in Approvazioni CEO e al titolare parte da sola l\'email con la sua card. Codici da SFX 00002 in poi, uguali al codice del corsista.</p><div class="kpis" id="gck"></div>'+
+   '<div class="tabs2">'+[['card','Card'],['emetti','Emetti a un corsista']].map(function(x){return '<button type="button" data-tab="'+x[0]+'"'+(x[0]===tab?' class="on"':'')+'>'+x[1]+'</button>'}).join('')+'</div><div class="msg" id="gcm"></div><div id="gcb"><p class="empty">Caricamento…</p></div><div id="gcv"></div>'+
+   nota('Regole come sulla landing: card personale, punti solo su acquisti e risultati personali, nessun bonus per inviti, punti non convertibili in denaro. I punti si cambiano nella scheda del corsista (Punti e Gold Card) e passano da soli sulla card.');
+  el.querySelector('.tabs2').onclick=function(e){var b=e.target.closest('[data-tab]');if(!b)return;el.dataset.tab=b.dataset.tab;P.goldcard.r(el)};
+  var msg=function(t,k){el.dataset.msg=t||'';el.dataset.msk=k||'';var m=$('gcm');if(m){m.textContent=t;m.className='msg '+(k||'')}};if(el.dataset.msg){$('gcm').textContent=el.dataset.msg;$('gcm').className='msg '+(el.dataset.msk||'');el.dataset.msg=''}
+  api({action:'goldcard_elenco',sessionToken:ses},function(r){var box=$('gcb');if(!box)return;if(r.status!=='success'){box.innerHTML=nota(nonV34(r)?'Serve il codice Google V43 (incollalo e aggiorna il deployment).':'Messaggio del server: «'+(r.message||'errore')+'»');return}
+    var C=r.card||[],K=r.corsisti||[];var n=function(s){return C.filter(function(g){return g.stato===s}).length};
+    $('gck').innerHTML=[[C.length,'Card in tutto'],[n('ATTIVA_DIGITALE')+n('SBLOCCATA_METALLO'),'Attive'],[n('IN_ATTESA'),'In attesa di approvazione'],[n('SBLOCCATA_METALLO'),'In metallo (800+ punti)']].map(function(x){return '<div class="kpi"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>'}).join('');
+    if(tab==='card'){
+      box.innerHTML=C.map(function(g){var s=GCST[g.stato]||[g.stato,''];var attiva=g.stato==='ATTIVA_DIGITALE'||g.stato==='SBLOCCATA_METALLO';
+        return '<div class="ap"><div><b>'+esc(g.card_id)+' · '+esc(g.titolare||'')+'</b> <span class="pill'+(s[1]?' '+s[1]:'')+'">'+esc(s[0])+'</span>'+(g.livello==='enterprise'?' <span class="tag">Enterprise</span>':'')+'<small>'+esc(g.email||'')+' · '+esc((Number(g.punti)||0).toLocaleString('it-IT'))+' punti'+(g.inviata_il?' · email inviata il '+esc(quando(g.inviata_il)):attiva?' · email non ancora inviata':'')+'</small></div><div class="act">'+
+        '<button class="nb gold" data-gv="'+esc(g.card_id)+'">👁 Vedi e scarica</button>'+(attiva?'<button class="nb" data-gi="'+esc(g.card_id)+'">✉️ '+(g.inviata_il?'Rimanda':'Invia')+' email</button><button class="nb no2" data-gs="'+esc(g.card_id)+'" data-st="SOSPESA">Sospendi</button>':'')+(g.stato==='SOSPESA'?'<button class="nb ok2" data-gs="'+esc(g.card_id)+'" data-st="ATTIVA">Riattiva</button>':'')+(g.stato==='IN_ATTESA'?'<button class="nb" data-go="approvazioni">Vai ad Approvazioni →</button>':'')+'</div></div>'}).join('')||'<p class="empty">Nessuna card ancora. Arrivano dal modulo Gold Card della landing, oppure emettile tu dalla scheda “Emetti a un corsista”.</p>';
+    }else{
+      var senza=K.filter(function(k){return !k.gold_card});
+      box.innerHTML=senza.map(function(k){return '<div class="ap"><div><b>'+esc(k.codice||'(codice al momento dell\'emissione)')+' · '+esc(k.nome)+'</b><small>'+esc(k.email||'senza email')+' · '+esc(k.percorso)+' · '+esc(k.stato)+' · '+esc(k.punti||0)+' punti</small></div><div class="act"><button class="nb gold" data-ge="'+k.id+'" data-inv="1"'+(k.email?'':' disabled')+'>💳 Emetti e invia email</button><button class="nb" data-ge="'+k.id+'" data-inv="0">Emetti senza email</button></div></div>'}).join('')||'<p class="empty">Tutti i corsisti hanno già la loro Gold Card.</p>';
+    }
+    box.onclick=function(e){var b;
+      if(b=e.target.closest('[data-gv]')){var g=C.filter(function(x){return x.card_id===b.dataset.gv})[0];if(!g)return;
+        document.fonts.ready.then(function(){logoGc(function(lg){var f=disegnaGc(g,'fronte',lg),rt=disegnaGc(g,'retro',lg);f.style.cssText=rt.style.cssText='width:100%;max-width:520px;height:auto;display:block;margin:0 auto 10px;border-radius:22px';
+          var v=$('gcv');v.innerHTML='';var cd=document.createElement('div');cd.className='card';cd.innerHTML='<h3>'+esc(g.card_id)+' · '+esc(g.titolare||'')+'</h3>';cd.appendChild(f);cd.appendChild(rt);
+          var bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center';bar.innerHTML='<button class="nb gold" type="button" data-dl="f">⬇ Fronte PNG</button><button class="nb gold" type="button" data-dl="r">⬇ Retro PNG</button><button class="nb" type="button" data-dl="p">🖨 Stampa</button>';cd.appendChild(bar);v.appendChild(cd);
+          bar.onclick=function(ev){var d=ev.target.closest('[data-dl]');if(!d)return;var base=String(g.card_id).replace(' ','-');if(d.dataset.dl==='f')scaricaGc(f,base+'-fronte.png');if(d.dataset.dl==='r')scaricaGc(rt,base+'-retro.png');
+            if(d.dataset.dl==='p'){var w=window.open('','_blank');if(!w)return;w.document.write('<!doctype html><meta charset="utf-8"><title>Gold Card '+esc(g.card_id)+'</title><body style="margin:0;padding:20px;text-align:center;font-family:Arial"><img src="'+f.toDataURL()+'" style="width:85.6mm;display:block;margin:0 auto 8mm"><img src="'+rt.toDataURL()+'" style="width:85.6mm;display:block;margin:0 auto"><script>setTimeout(function(){print()},400)<\/script></body>');w.document.close()}};
+          cd.scrollIntoView({behavior:'smooth',block:'start'})})});return}
+      if(b=e.target.closest('[data-gi]')){b.disabled=true;msg('Invio dell\'email in corso…');api({action:'goldcard_invia',card_id:b.dataset.gi,sessionToken:ses},function(x){msg(x.status==='success'?'Email inviata a '+x.email+'.':(x.message||'Errore'),x.status==='success'?'ok':'err');if(x.status==='success')P.goldcard.r(el);else b.disabled=false});return}
+      if(b=e.target.closest('[data-gs]')){api({action:'goldcard_stato',card_id:b.dataset.gs,stato:b.dataset.st,sessionToken:ses},function(x){if(x.status==='success')P.goldcard.r(el);else msg(x.message,'err')});return}
+      if(b=e.target.closest('[data-ge]')){b.disabled=true;msg('Emissione in corso…');api({action:'goldcard_emetti',corsista_id:+b.dataset.ge,invia:b.dataset.inv==='1',sessionToken:ses},function(x){if(x.status!=='success'){b.disabled=false;msg(x.message||'Errore','err');return}
+        CORS=null;msg('Gold Card '+x.card.card_id+' emessa'+(x.invio?(x.invio.status==='success'?' e inviata a '+x.invio.email:' · email non partita: '+x.invio.message):'')+'.','ok');el.dataset.tab='card';P.goldcard.r(el)})}};
+  });
+}};
+
 function tile(id){var p=P[id];return '<button class="tile" type="button" data-go="'+id+'"><span class="ti">'+p.ic+'</span><b>'+esc(p.t)+'</b><small>'+esc(p.d||'')+'</small>'+(id==='approvazioni'?'<span class="bd" id="bdA" hidden></span>':'')+'</button>'}
 function alertBox(el,t){el.insertAdjacentHTML('afterbegin',nota(t))}
 function trovaAg(id){return (AGENTI||[]).filter(function(g){return g.id===id})[0]}
@@ -790,7 +860,7 @@ function home(){var st=$('stage');st.innerHTML='';STACK=[];FWD=[];vai('home')}
 function salta(id,pa){var i=STACK.length-1;while(i>=0&&!(STACK[i].id===id&&(STACK[i].pa||'')===(pa||'')))i--;
   if(i<0){vai(id,pa);return}while(STACK.length-1>i)indietro()}
 function menu(on){$('mnu').classList.toggle('on',on)}
-function costruisciMenu(){var G=[['Direzione',['home','approvazioni','rapporti','agenti','anthropic','impostazioni']],['Academy e finanza',['corsisti','programmi','finanza']],['Contenuti',['social','materiali','radio']],['Posta e Privato',['posta','privato']],['Rete Leader',['rete']],['Operativo',['crm','corsi','comunic','appc','controlli']]];
+function costruisciMenu(){var G=[['Direzione',['home','approvazioni','rapporti','agenti','anthropic','impostazioni']],['Academy e finanza',['corsisti','goldcard','programmi','finanza']],['Contenuti',['social','materiali','radio']],['Posta e Privato',['posta','privato']],['Rete Leader',['rete']],['Operativo',['crm','corsi','comunic','appc','controlli']]];
   $('mnav').innerHTML='<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><img src="../favicon.png" alt="" style="width:40px;height:40px;border-radius:50%;border:1.5px solid #D4AF37"><b style="font:700 20px Cinzel,serif;color:#00E5FF">X-BOX</b></div>'+
    G.map(function(g){return '<details open><summary>'+esc(g[0])+'</summary>'+g[1].map(function(id){return '<button class="mi" type="button" data-go="'+id+'">'+P[id].ic+' '+esc(P[id].t)+'</button>'}).join('')+'</details>'}).join('')+
    MENU.map(function(g){return '<details><summary>'+esc(g[0])+'</summary>'+g[1].map(function(k){var x=L[k];return '<a class="mi" href="'+esc(x.u)+'" target="_blank" rel="noopener">'+x.i+' '+esc(x.t)+'</a>'}).join('')+'</details>'}).join('')}

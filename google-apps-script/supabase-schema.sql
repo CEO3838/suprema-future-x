@@ -124,3 +124,13 @@ create table if not exists public.rapporti_alison (id bigint generated always as
 create index if not exists rapporti_creato_idx on public.rapporti_alison (creato_il desc);
 alter table public.rapporti_alison enable row level security;
 -- impostazioni.rapporti_alison: aggiunti i campi attivi, email, telegram, commento_ai (tutti true)
+
+-- ===================== BLOCCO 6 · Gold Card automatica (già applicato il 2 dicembre) =====================
+-- Le card del generatore hanno card_id = codice SFX ("SFX 00002"…); le vecchie righe con card_id = protocollo restano come registro punti.
+alter table public.goldcard add column if not exists livello text default 'gold';
+alter table public.goldcard add column if not exists corsista_id bigint references public.corsisti(id) on delete set null;
+alter table public.goldcard add column if not exists protocollo text;
+alter table public.goldcard add column if not exists richiesta_il timestamptz default now();
+alter table public.goldcard add column if not exists emessa_il timestamptz;
+alter table public.goldcard add column if not exists inviata_il timestamptz;
+create index if not exists goldcard_email_idx on public.goldcard (email);
