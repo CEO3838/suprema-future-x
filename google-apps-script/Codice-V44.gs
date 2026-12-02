@@ -9,7 +9,8 @@
  * - Doppio registro: Google + Supabase, coda di riserva, controllo notturno, stand-by automatico di Google
  * - Accesso X-BOX: primo accesso con password (20 caratteri) e PIN (10 cifre), poi verifica
  * - Pagina di accesso X-BOX servita da questo script: URL_DEL_DEPLOY?page=xbox
- * - V44: Punti, premi e bonus decisi dal CEO (bozza → approva), Diventa leader (percorsi operativi), Testimonianze dalla landing con filtro anti-offese
+ * - V44: Punti, premi e bonus decisi dal CEO (bozza → approva), Diventa leader (percorsi operativi), Testimonianze dalla landing con filtro anti-offese,
+ *        email delle notifiche configurabile (Impostazioni → notifiche: alias notifiche@ e notifiche singole sì/no)
  * - V43: Gold Card automatica: richiesta Tally → card in attesa → approvazione CEO → email al titolare; codici da SFX 00002
  * - V42: Rapporti di Alison automatici (orari in Impostazioni → rapporti_alison) via email e Telegram, archivio nella X-BOX
  * - V39: Alison con AI vera sul sito (limiti per visitatore, tetto giornaliero e mensile)
@@ -862,10 +863,25 @@ function handleTriggerKillSwitch_(state) {
 /* ============================================================================
  * 7. NOTIFICHE (email CEO + Telegram + WhatsApp)
  * ========================================================================== */
-function sendEmailToCeoAndBackup_(subject, plainBody, htmlBody) {
+/** V44: indirizzo delle notifiche (Impostazioni → notifiche). Es. notifiche@supremafuturex.com, alias della casella del CEO */
+function confNotifiche_() {
+  const cache = CacheService.getScriptCache();
+  const c = cache.get('CONF_NOTIFICHE');
+  if (c) return JSON.parse(c);
+  let v = {};
+  try { v = leggiImpostazione_('notifiche') || {}; } catch (e) {}
+  const email = String(v.email || '').toLowerCase().trim();
+  const out = { email: /^[a-z0-9._%+-]+@(supremafuturex\.com|supremaofficial\.com)$/.test(email) ? email : SFX_V32_CONFIG.EMAIL_PRESIDENZA, singole: v.email_singole !== false };
+  try { cache.put('CONF_NOTIFICHE', JSON.stringify(out), 300); } catch (e) {}
+  return out;
+}
+/** evento = 'singola' per le notifiche di ogni richiesta: si possono spegnere (restano Telegram e i rapporti di Alison) */
+function sendEmailToCeoAndBackup_(subject, plainBody, htmlBody, evento) {
+  const conf = confNotifiche_();
+  if (evento === 'singola' && !conf.singole) return true;
   try {
     MailApp.sendEmail({
-      to: SFX_V32_CONFIG.EMAIL_PRESIDENZA,
+      to: conf.email,
       subject: subject,
       body: plainBody,
       htmlBody: htmlBody || plainBody.replace(/\n/g, '<br>'),
@@ -898,7 +914,7 @@ function handleNewsletterOrFeedback_(body, tipo) {
   const badge = tipo === 'FEEDBACK' ? '📩 MESSAGGIO ALLA PRESIDENZA' : '📰 NUOVO ISCRITTO NEWSLETTER';
   sendTelegramMessage_('<b>' + badge + '</b>\n👤 ' + escapeHtml_(nome) + ' (<code>' + escapeHtml_(email) + '</code>)\n📝 ' + escapeHtml_(testo));
   sendEmailToCeoAndBackup_('[' + badge + '] ' + nome,
-    badge + '\nData: ' + now + '\nNome: ' + nome + '\nEmail: ' + email + '\n\n' + testo + '\n');
+    badge + '\nData: ' + now + '\nNome: ' + nome + '\nEmail: ' + email + '\n\n' + testo + '\n', null, 'singola');
   if (tipo === 'FEEDBACK') sendWhatsAppMessage_(badge + ' | ' + nome + ' | ' + email);
   return { status: 'success', type: tipo };
 }
@@ -927,7 +943,7 @@ function dispatchNotifichePresidenza_(record, meetInfo) {
     'Modulo Tally: ' + record.origineScheda + ' (ID: ' + record.formId + ')\n' +
     'Protocollo: ' + record.protocollo + '\nNome: ' + record.nome + '\nEmail: ' + record.email + '\n' +
     'WhatsApp: ' + record.whatsapp + '\nCittà: ' + record.citta + '\nFascia / lunedì: ' + record.fasciaMeet + '\n' +
-    'Calendario: ' + meetInfo + '\nImporto: ' + record.importo + '\nPagamento: ' + record.pagamentoLink + '\n');
+    'Calendario: ' + meetInfo + '\nImporto: ' + record.importo + '\nPagamento: ' + record.pagamentoLink + '\n', null, 'singola');
 
   // Ricevuta al cliente
   try {
@@ -1422,6 +1438,7 @@ function salvaImpostazione_(body) {
   if (!/^[a-z0-9_]{2,40}$/.test(chiave)) return { status: 'error', message: 'Chiave non valida' };
   supa_('post', 'impostazioni?on_conflict=chiave', [{ chiave: chiave, valore: body.valore, aggiornato_il: new Date().toISOString() }], 'resolution=merge-duplicates,return=minimal');
   writeAuditLog_('IMPOSTAZIONE', chiave);
+  if (chiave === 'notifiche') { try { CacheService.getScriptCache().remove('CONF_NOTIFICHE'); } catch (e) {} }
   if (chiave === 'rapporti_alison') {
     try { return { status: 'success', orariRapporti: ATTIVA_RAPPORTI_ALISON() }; }
     catch (e) { return { status: 'success', avviso: 'Salvato, ma gli orari dei rapporti non sono stati riprogrammati: ' + e.message }; }

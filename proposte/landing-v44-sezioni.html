@@ -111,3 +111,43 @@ document.getElementById('txForm').addEventListener('submit',function(ev){ev.prev
  }).catch(function(){b.disabled=false;m.textContent='Collegamento non riuscito. Riprova tra poco.';m.className='tx-msg err'})});
 })();
 </script>
+
+<!-- ====== SOSTITUZIONE SEC-MAT (V44): sostituisce la sezione SEC-MAT e lo script "Materiali pubblici (V36)" di index.html ====== -->
+<style>
+#SEC-MAT .mt-vuoto{text-align:center;color:var(--muted);margin:6px auto 0;max-width:620px}
+</style>
+<!-- SEC-MAT · MATERIALI SUPREMA (V44: sempre visibile; foto, video, slide, PDF, testi scelti dalla Presidenza) -->
+<section class="sec" id="SEC-MAT">
+  <div class="sec-id">SEC-MAT · MATERIALI SUPREMA</div>
+  <h2 class="s1-claim">Materiali Suprema</h2>
+  <p style="text-align:center;max-width:720px;margin:0 auto 14px">Foto, video, slide, PDF e testi di Suprema Future X, scelti dalla Presidenza.</p>
+  <div class="mt-tabs" id="mtTabs" role="tablist"></div>
+  <div class="mt-cats" id="mtCats"></div>
+  <div class="mt-list" id="mtList" aria-live="polite"></div>
+  <p class="mt-vuoto" id="mtVuoto" hidden></p>
+  <div class="s6-cta" style="justify-content:center;margin-top:14px"><a class="btn" href="https://www.youtube.com/@supremafuturex-m4x" target="_blank" rel="noopener" data-umami-event="Materiali canale YouTube">▶ Tutti i video sul canale Suprema Future X</a></div>
+</section>
+<script>
+/* Materiali pubblici (V36, V44: sezione sempre visibile con le 5 schede e i conteggi) */
+(function(){var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';
+var sec=document.getElementById('SEC-MAT');if(!sec)return;
+var T=[['foto','Foto','🖼️'],['video','Video','🎬'],['slide','Slide','📊'],['pdf','PDF','📄'],['testo','Testi','📝']],M=[],tipo='foto',cat='';
+var VUOTO={foto:'Presto qui le foto di Suprema Future X.',video:'Presto qui i video. Intanto li trovi sul canale YouTube Suprema Future X.',slide:'Presto qui le slide delle presentazioni.',pdf:'Presto qui i documenti in PDF.',testo:'Presto qui i testi della Presidenza.'};
+function e(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ok(u){return /^https:\/\//.test(u||'')}
+function tabs(){document.getElementById('mtTabs').innerHTML=T.map(function(t){var n=M.filter(function(m){return m.tipo===t[0]}).length;return '<button type="button" role="tab" aria-selected="'+(t[0]===tipo)+'" data-t="'+t[0]+'"'+(t[0]===tipo?' class="on"':'')+'>'+t[2]+' '+t[1]+(n?' ('+n+')':'')+'</button>'}).join('')}
+function draw(){tabs();var L=M.filter(function(m){return m.tipo===tipo});var cats=[];L.forEach(function(m){var c=m.categoria||'generale';if(cats.indexOf(c)<0)cats.push(c)});
+ document.getElementById('mtCats').innerHTML=cats.length>1?['<button type="button" data-c=""'+(cat?'':' class="on"')+'>Tutte</button>'].concat(cats.map(function(c){return '<button type="button" data-c="'+e(c)+'"'+(c===cat?' class="on"':'')+'>'+e(c)+'</button>'})).join(''):'';
+ var v=document.getElementById('mtVuoto');v.hidden=!!L.length;v.textContent=VUOTO[tipo]||'';
+ var ic=(T.filter(function(t){return t[0]===tipo})[0]||[])[2];
+ document.getElementById('mtList').innerHTML=L.filter(function(m){return !cat||(m.categoria||'generale')===cat}).map(function(m){
+  var bg=ok(m.anteprima_url)?' style="background-image:url(\''+e(m.anteprima_url)+'\')"':'';
+  if(m.tipo==='video'&&/^[A-Za-z0-9_-]{11}$/.test(m.youtube_id||''))return '<div class="mt-it"><button type="button" class="mt-th" data-yt="'+e(m.youtube_id)+'"'+bg+' aria-label="Guarda '+e(m.titolo)+'"><span class="pl">▶</span></button><div class="mt-tx"><b>'+e(m.titolo)+'</b><small>'+e(m.descrizione||m.categoria||'')+'</small></div></div>';
+  return '<a class="mt-it" href="'+(ok(m.url)?e(m.url):'#')+'" target="_blank" rel="noopener"><span class="mt-th"'+bg+'>'+(bg?'':ic)+'</span><span class="mt-tx"><b>'+e(m.titolo)+'</b><small>'+e(m.descrizione||m.categoria||'')+'</small></span></a>'}).join('');}
+sec.addEventListener('click',function(ev){var b=ev.target.closest('[data-t]');if(b){tipo=b.dataset.t;cat='';draw();return}
+ var c=ev.target.closest('[data-c]');if(c){cat=c.dataset.c;draw();return}
+ var y=ev.target.closest('[data-yt]');if(y&&!y.querySelector('iframe')){y.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+y.dataset.yt+'?autoplay=1&rel=0" title="Video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'}});
+draw();
+if(window.fetch)fetch(API,{method:'POST',body:JSON.stringify({action:'get_materiali_pubblici'})}).then(function(r){return r.json()}).then(function(r){
+ if(!r||r.status!=='success')return;M=r.materiali||[];var primo=T.filter(function(t){return M.some(function(m){return m.tipo===t[0]})})[0];if(primo)tipo=primo[0];draw()}).catch(function(){});})();
+</script>

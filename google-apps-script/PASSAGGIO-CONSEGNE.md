@@ -165,6 +165,7 @@ Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX
 **Impostazioni** (tabella `impostazioni`):
 - prezzi
 - pagamenti
+- **notifiche** (V44): `email` dove arrivano le notifiche (da mettere `notifiche@supremafuturex.com` quando il CEO crea l'alias) e `email_singole` (false = niente email per ogni richiesta, restano Telegram e rapporti)
 - **rapporti_alison**: orari `["09:00","17:00","21:00"]` (cambiati il 2 dic su richiesta del CEO), parole_allarme `[rimborso, contratto, recesso, avvocato, garante]`, e dal V42 `attivi`, `email`, `telegram`, `commento_ai` (true). Il commento di Alison riceve solo numeri, mai nomi o contatti.
 - anthropic: haiku, 20 $, low
 - fisco: coefficiente 0.78, aliquota 0.05
@@ -241,7 +242,8 @@ Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX
 1. ~~Rapporti automatici di Alison alle 9:00, 17:00 e 21:00.~~ **Scritti il 2 dicembre (codice V42 + pagina X-BOX → Rapporti di Alison + tabella `rapporti_alison`).** Il CEO deve: incollare il V42, Nuova versione del deployment (diventa la 42), eseguire `ATTIVA_AUTOMATISMI`, poi `PROVA_RAPPORTO_ALISON`. Da verificare con lui: che arrivino email e Telegram del rapporto di prova e che in X-BOX → Rapporti "Promemoria Google" sia 3.
 2. ~~Generatore Gold Card~~ **Fatto il 2 dicembre (V43): Gold Card automatica + pagina X-BOX → Gold Card.** Stati: IN_ATTESA, ATTIVA_DIGITALE, SBLOCCATA_METALLO (≥ 800 punti), SOSPESA, RIFIUTATA. Enterprise = card nera e platino.
 2b. **Landing: SEC-LEAD "Diventa leader" + SEC-TEST "Dicono di noi" + tabella punti nella scheda Gold Card**: pronte in `proposte/landing-v44-sezioni.html` e in anteprima privata https://claude.ai/artifact/DcXhgZR7h1jJfDekczhUkT. **REGOLA DEL CEO: la landing non si cambia (forma, colori, funzionamento) senza il suo "approvo".** Dopo l'approvazione: inserire CSS prima di `</head>`, SEC-LEAD prima di `<!-- SEC-06`, SEC-TEST prima di `<!-- SEC-11`, script prima di `</body>`. Diventa leader va letta anche dall'avvocato.
-2c. **Media Vault, Negozi digitali**: da definire con il CEO.
+2c. **SEC-MAT Materiali** sempre visibile con 5 schede e conteggi + bottone canale YouTube: anch'essa in `proposte/landing-v44-sezioni.html` (blocco SOSTITUZIONE SEC-MAT) e nell'anteprima; da approvare. Il filtro delle testimonianze blocca anche le frasi religiose gentili (deciso dal CEO). Media Vault e Negozi digitali: da definire.
+   Per inserire tutto dopo l'approvazione: `python3 costruisci.py` (vedi `proposte/LEGGIMI.md`).
 3. **Area Corsista con accesso:** tocca le credenziali degli studenti, va progettata con cura e chiesta al CEO prima di farla.
 4. **Kit Enterprise.**
 5. **Blocco 7:**
