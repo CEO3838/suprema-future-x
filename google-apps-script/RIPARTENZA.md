@@ -45,3 +45,5 @@ Prompt per una chat nuova:
 - Fatto: `Codice-V44.gs` (contiene tutto), X-BOX → Punti e premi, Diventa leader, Testimonianze. Pubblicato.
 - Landing NON toccata: le nuove sezioni sono in `proposte/landing-v44-sezioni.html` e nell'anteprima privata claude.ai/artifact/DcXhgZR7h1jJfDekczhUkT, in attesa del "approvo" del CEO.
 - Da fare dal CEO: incollare il V44, Nuova versione, ATTIVA_AUTOMATISMI, PROVA_RAPPORTO_ALISON; guardare l'anteprima e dire se approva.
+
+- Landing V44 approvata dal CEO e pubblicata (Diventa leader, Dicono di noi, Gold Card punti e premi, Materiali). Copia della landing precedente non nel repo: si recupera da git (commit c9c344a).
