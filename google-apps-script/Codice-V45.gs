@@ -1393,6 +1393,14 @@ function decidiApprovazione_(body) {
   const riga = supa_('patch', 'approvazioni?id=eq.' + enc_(Number(body.id)), { stato: stato, nota_ceo: String(body.nota || ''), deciso_il: stato === 'in_attesa' ? null : new Date().toISOString() }, 'return=representation');
   writeAuditLog_('APPROVAZIONE', '#' + body.id + ' -> ' + stato);
   if (stato === 'approvato' && riga && riga[0]) { try { corsistaDaApprovazione_(riga[0]); } catch (e) { writeAuditLog_('WARN_CORSISTA', e.toString()); } }
+  if (stato === 'approvato' && riga && riga[0] && riga[0].tipo === 'SUPREMA_POINT') {
+    const att = salvaLeader_({ riga: { id: riga[0].riferimento, stato: 'attiva' } });
+    if (att.status !== 'success') { supa_('patch', 'approvazioni?id=eq.' + enc_(Number(body.id)), { stato: 'in_attesa', nota_ceo: 'Non attivato: ' + att.message, deciso_il: null }, 'return=minimal'); return att; }
+    try {
+      const l = (supa_('get', 'leader?select=corsista_id&id=eq.' + enc_(riga[0].riferimento)) || [])[0];
+      if (l && l.corsista_id) supa_('post', 'messaggi', [{ corsista_id: l.corsista_id, da: 'sistema', testo: 'Il tuo ' + confArea_().nome_pagine + ' è online: https://supremafuturex.com/point/' + riga[0].riferimento }], 'return=minimal');
+    } catch (e) {}
+  }
   let goldcard = null;
   if (riga && riga[0] && riga[0].tipo === 'GOLD_CARD_FEDELTA') {
     try { goldcard = goldCardDaApprovazione_(riga[0], stato); } catch (e) { writeAuditLog_('WARN_GOLDCARD', e.toString()); goldcard = { status: 'error', message: e.message }; }

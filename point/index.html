@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suprema Point · Suprema Future X</title>
+<meta name="description" content="Suprema Point: una sede di Suprema Future X, Suprema Academy e community.">
+<meta name="theme-color" content="#0B192C">
+<link rel="icon" href="/media/app-icon-192.png">
+<link rel="canonical" href="https://supremafuturex.com/">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/media/casa-madre.css">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:26px;align-items:center}
+.ph{width:100%;max-width:230px;aspect-ratio:1;border-radius:50%;object-fit:cover;border:4px solid var(--gold);box-shadow:0 0 0 3px rgba(0,229,201,.35);background:#0B192C}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.txt{white-space:pre-wrap}
+.prz{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.prz a{display:block;padding:14px;border-radius:18px;background:#0B192C;color:#F4DF8E;text-decoration:none;border:1.5px solid var(--gold)}
+.prz b{display:block;font-size:18px;color:#fff}
+.qr{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.qr>div:last-child{flex:1 1 200px;min-width:0}
+.qr a{overflow-wrap:anywhere;word-break:break-all}
+.qr #qrc{flex:none;width:128px;height:128px;overflow:hidden}
+body{overflow-x:hidden}
+.qr #qrc{background:#fff;padding:8px;border-radius:12px;border:1px solid rgba(212,175,55,.6)}
+.qr #qrc img,.qr #qrc canvas{width:110px!important;height:110px!important}
+.legal{font-size:12px;color:var(--muted);text-align:center;margin-top:20px}
+.tx{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+@media(max-width:640px){.hero{grid-template-columns:1fr;text-align:center}.ph{margin:0 auto;max-width:170px}.btns{justify-content:center}}
+</style>
+</head>
+<body>
+<header class="cm-top">
+  <a class="cm-brand" href="/"><img src="/media/logo-sfx-tondo.png" alt=""><span><b>SUPREMA FUTURE X</b><small>Suprema Point</small></span></a>
+  <a class="cm-btn" href="/">Sito ufficiale</a>
+</header>
+<main class="cm-wrap" id="app"><p class="cm-sub" style="text-align:center;margin-top:12vh">Caricamento…</p></main>
+<script src="/media/qrcode.min.js"></script>
+<script>
+(function(){
+var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';
+var q=new URLSearchParams(location.search).get('n')||'';
+if(!q){var m=location.pathname.match(/\/(?:point|leader)\/([a-z0-9-]{3,40})\/?$/i);if(m)q=m[1]}
+var app=document.getElementById('app');
+function e(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ok(u){return /^https:\/\//.test(u||'')}
+function post(b){return fetch(API,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json()})}
+var PERC={prova:'Prova gratuita',base:'Suprema Base',gold:'Corso Gold',premium:'Corso Premium',enterprise:'Corso Enterprise'};
+function nonTrovata(){app.innerHTML='<div class="cm-card cm-glow" style="text-align:center;margin-top:8vh"><h1 class="cm-h1">Suprema Point non disponibile</h1><p class="cm-sub">Questa pagina non è attiva. Visita il sito ufficiale di Suprema Future X.</p><a class="cm-btn solid" href="/">Vai a Suprema Future X</a></div>'}
+if(!q){nonTrovata();return}
+post({action:'get_leader_pubblico',id:q}).then(function(r){
+ if(!r||r.status!=='success'){nonTrovata();return}
+ var l=r.leader,nomeP=r.nomePagine||'Suprema Point';
+ var utm='?utm_source=point&utm_campaign='+encodeURIComponent(l.id);
+ var url='https://supremafuturex.com/point/'+l.id;
+ document.title=nomeP+' di '+l.nome+' · Suprema Future X';
+ document.querySelector('meta[name=description]').content=(nomeP+' di '+l.nome+(l.citta?' a '+l.citta:'')+': una sede di Suprema Future X. '+(l.bio||'')).slice(0,155);
+ document.querySelector('link[rel=canonical]').href=url;
+ var wa=String(l.whatsapp||'').replace(/[^0-9]/g,'');
+ var p=r.prezzi||{};
+ var corsi=[['base','Suprema Base',p.base],['gold','Corso Gold',p.gold],['premium','Corso Premium',p.premium],['enterprise','Corso Enterprise',p.enterprise]].filter(function(x){return x[2]});
+ app.innerHTML=
+ '<section class="cm-card cm-glow"><div class="hero"><img class="ph" src="'+(ok(l.foto_url)?e(l.foto_url):'/media/logo-sfx-tondo.png')+'" alt="'+e(l.nome)+'"><div><div class="cm-eye">'+e(nomeP)+(l.citta?' · '+e(l.citta):'')+'</div><h1 class="cm-h1">'+e(l.nome)+'</h1><p class="cm-sub" style="margin:0">'+e(l.titolo||('Leader Suprema'+(l.percorso?' · '+(PERC[l.percorso]||l.percorso)+' completato':'')))+'</p>'+
+ '<div class="btns"><a class="cm-btn solid" href="https://tally.so/r/xVM4AJ'+utm+'" target="_blank" rel="noopener">🎙️ Conferenza gratuita con il CEO</a><a class="cm-btn" href="https://tally.so/r/rDPXQR'+utm+'" target="_blank" rel="noopener">Prova gratuita 8 giorni</a>'+(wa.length>=8?'<a class="cm-btn" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">WhatsApp</a>':'')+(l.email_pubblica?'<a class="cm-btn" href="mailto:'+e(l.email_pubblica)+'">Email</a>':'')+'</div></div></div></section>'+
+ (l.bio?'<section class="cm-card"><h2 class="cm-h2">Chi sono</h2><div class="txt">'+e(l.bio)+'</div></section>':'')+
+ (l.storia?'<section class="cm-card"><h2 class="cm-h2">La mia storia</h2><div class="txt">'+e(l.storia)+'</div></section>':'')+
+ (l.eventi?'<section class="cm-card"><h2 class="cm-h2">Incontri ed eventi'+(l.citta?' a '+e(l.citta):'')+'</h2><div class="txt">'+e(l.eventi)+'</div><p class="cm-sub" style="margin-top:8px">Per partecipare prenota la conferenza gratuita con il CEO.</p></section>':'')+
+ ((r.bacheca||[]).length?'<section class="cm-card"><h2 class="cm-h2">Dalla Presidenza</h2>'+r.bacheca.map(function(b){return '<div class="cm-row"><b>'+e(b.titolo)+'</b>'+(b.testo?'<div class="txt">'+e(b.testo)+'</div>':'')+(ok(b.link)?'<a href="'+e(b.link)+'" target="_blank" rel="noopener">Apri</a>':'')+'</div>'}).join('')+'</section>':'')+
+ '<section class="cm-card"><h2 class="cm-h2">Suprema Academy</h2><p>I percorsi sono tenuti dal CEO Giuliano Caratelli, dal vivo e one to one, e si scelgono solo sul sito ufficiale.</p>'+(corsi.length?'<div class="prz">'+corsi.map(function(c){return '<a href="/'+'#SEC-05"><span class="cm-eye" style="color:#F4DF8E">Suprema Academy</span><b>'+e(c[1])+'</b>'+e(c[2])+'</a>'}).join('')+'</div>':'')+'<div class="btns"><a class="cm-btn solid" href="/#SEC-05">Scopri i percorsi sul sito ufficiale</a></div></section>'+
+ '<section class="cm-card" id="tx" hidden><h2 class="cm-h2">Dicono di Suprema Future X</h2><div class="tx" id="txl"></div></section>'+
+ '<section class="cm-card"><div class="qr"><div id="qrc"></div><div><b>Inquadra il QR</b><p class="cm-sub" style="margin:4px 0">Il link di questo '+e(nomeP)+':</p><a href="'+e(url)+'">'+e(url)+'</a></div></div></section>'+
+ '<p class="legal">'+e(nomeP)+' di '+e(l.nome)+', sede personale di un corsista che ha completato un percorso della Suprema Academy. Nessuna promessa di guadagno o di risultato. Nessun compenso legato all\'iscrizione di altre persone. I percorsi si acquistano solo sul sito ufficiale. Suprema Future X di Giuliano Caratelli · P.IVA 17548131006 · <a href="/documenti.html#privacy">Privacy</a> · <a href="/documenti.html#codice-etico">Codice etico</a></p>';
+ try{new QRCode(document.getElementById('qrc'),{text:url,width:220,height:220,colorDark:'#0B192C',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}catch(_){document.getElementById('qrc').hidden=true}
+ post({action:'get_testimonianze_pubbliche'}).then(function(t){if(!t||t.status!=='success'||!(t.testimonianze||[]).length)return;document.getElementById('txl').innerHTML=t.testimonianze.slice(0,6).map(function(x){return '<div class="cm-kpi"><span style="color:#D4AF37;font-size:16px">'+'★'.repeat(x.stelle)+'</span><p style="margin:6px 0">'+e(x.testo)+'</p><span>'+e(x.nome)+(x.citta?' · '+e(x.citta):'')+'</span></div>'}).join('');document.getElementById('tx').hidden=false}).catch(function(){});
+}).catch(nonTrovata);
+})();
+</script>
+</body>
+</html>

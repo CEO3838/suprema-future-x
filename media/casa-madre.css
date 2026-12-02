@@ -1,0 +1,38 @@
+/* Stile della casa madre Suprema Future X: lo usano l'Area Corsisti e i Suprema Point (stessi colori, caratteri e schede della landing) */
+:root{--gold:#D4AF37;--gold-light:#F4DF8E;--gold-deep:#B8860B;--aqua:#00E5C9;--cyan:#00F0FF;--emerald:#00E676;--ink:#0B192C;--muted:#5A6270;--pearl:#F6F2EB;--ok:#1F8A63;--no:#C0392B}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.6 Inter,system-ui,sans-serif;color:var(--ink);min-height:100vh;overflow-x:hidden;background:radial-gradient(circle at 15% 85%,rgba(0,229,201,.14),transparent 42%),radial-gradient(circle at 85% 75%,rgba(212,175,55,.14),transparent 42%),radial-gradient(ellipse at 50% 0%,#FFFFFF 0%,var(--pearl) 46%,#E9E3D3 100%);background-attachment:fixed}
+a{color:#0B6E8A}
+@keyframes titleshift{to{background-position:300% center}}
+.cm-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(4vw,16px);background:rgba(255,255,255,.82);backdrop-filter:blur(10px);border-bottom:1.5px solid rgba(212,175,55,.55)}
+.cm-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.cm-brand img{width:42px;height:42px;border-radius:50%;border:2px solid var(--gold);object-fit:cover}
+.cm-brand b{font-weight:800;letter-spacing:.04em;font-size:clamp(15px,2.2vw,20px);background:linear-gradient(90deg,var(--gold-deep),#7FD9D3,var(--gold),#4FC3C0,var(--gold-deep));background-size:300% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:titleshift 8s linear infinite}
+.cm-brand small{display:block;font-size:11px;letter-spacing:.14em;color:var(--gold-deep);font-weight:700;text-transform:uppercase}
+.cm-wrap{max-width:1180px;margin:0 auto;padding:22px max(4vw,16px) 70px}
+.cm-h1{margin:0 0 6px;font-weight:800;font-size:clamp(26px,4vw,44px);line-height:1.1;background:linear-gradient(90deg,var(--gold-deep),#7FD9D3,var(--gold),#4FC3C0,var(--gold-deep));background-size:300% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:titleshift 8s linear infinite}
+.cm-h2{margin:0 0 12px;font-weight:800;font-size:clamp(20px,2.6vw,28px);background:linear-gradient(90deg,#B89B4A,#6FB7B5,#5FAA86,#B89B4A);background-size:300% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:titleshift 7s linear infinite}
+.cm-eye{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.14em;color:var(--gold-deep);text-transform:uppercase}
+.cm-sub{color:var(--muted);margin:0 0 14px}
+.cm-card{position:relative;background:rgba(255,255,255,.88);border:1.5px solid rgba(212,175,55,.55);border-radius:26px;padding:20px;box-shadow:0 10px 30px rgba(212,175,55,.14);margin:0 0 16px}
+.cm-glow{background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(220,250,245,.85) 45%,rgba(250,240,210,.85));border-radius:40px 40px 22px 22px}
+.cm-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;min-height:44px;border-radius:26px;border:1.5px solid var(--gold);background:#fff;color:var(--ink);font:700 14px Inter,sans-serif;text-decoration:none;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(0,229,201,.3),0 2px 10px rgba(212,175,55,.22)}
+.cm-btn.solid{background:#D4AF37;border-color:#D4AF37;color:#0A0A0A}
+.cm-btn.no{border-color:rgba(192,57,43,.6);color:var(--no)}
+.cm-btn:disabled{opacity:.5;cursor:default}
+.cm-pill{display:inline-block;padding:3px 10px;border-radius:14px;font-size:12px;font-weight:700;border:1px solid rgba(212,175,55,.6);background:#fff}
+.cm-pill.ok{color:var(--ok);border-color:rgba(31,138,99,.5)}.cm-pill.no{color:var(--no);border-color:rgba(192,57,43,.5)}
+.cm-in,.cm-sel,.cm-ta{width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(212,175,55,.75);background:#fff;font:16px Inter,sans-serif;color:var(--ink)}
+.cm-ta{min-height:96px;resize:vertical}
+.cm-lab{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
+.cm-msg{min-height:22px;margin-top:8px;font-weight:600;font-size:14px}.cm-msg.ok{color:var(--ok)}.cm-msg.err{color:var(--no)}
+.cm-bar{height:12px;border-radius:8px;background:#EEE6D2;overflow:hidden}.cm-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#4FC3C0)}
+.cm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.cm-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 16px}
+.cm-kpi{background:#fff;border:1px solid rgba(212,175,55,.5);border-radius:18px;padding:12px 14px}
+.cm-kpi b{display:block;font-size:26px;color:var(--gold-deep);font-variant-numeric:tabular-nums}
+.cm-kpi span{font-size:13px;color:var(--muted)}
+.cm-row{padding:10px 0;border-bottom:1px dashed rgba(212,175,55,.45)}.cm-row:last-child{border:0}
+.cm-row small{display:block;color:var(--muted)}
+.cm-foot{font-size:12px;color:var(--muted);text-align:center;margin-top:24px}
