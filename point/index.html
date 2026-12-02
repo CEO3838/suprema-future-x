@@ -52,7 +52,8 @@ if(!q){nonTrovata();return}
 post({action:'get_leader_pubblico',id:q}).then(function(r){
  if(!r||r.status!=='success'){nonTrovata();return}
  var l=r.leader,nomeP=r.nomePagine||'Suprema Point';
- var utm='?utm_source=point&utm_campaign='+encodeURIComponent(l.id);
+ var pp=(new URLSearchParams(location.search).get('p')||'').replace(/\D/g,'').slice(0,10);
+ var utm='?utm_source=point&utm_campaign='+encodeURIComponent(l.id+(pp?'__p'+pp:''));
  var url='https://supremafuturex.com/point/'+l.id;
  document.title=nomeP+' di '+l.nome+' · Suprema Future X';
  document.querySelector('meta[name=description]').content=(nomeP+' di '+l.nome+(l.citta?' a '+l.citta:'')+': una sede di Suprema Future X. '+(l.bio||'')).slice(0,155);

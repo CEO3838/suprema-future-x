@@ -301,3 +301,11 @@ Tutto dentro `Codice-V45.gs` (sezione 20 in fondo + `CONDIVIDI_KIT`). Il CEO ins
 - **Registro privacy art. 30:** Google Doc `1yNl5anVmMpB5XI1tCBcs9mw2a9FoFDPXMf566yATGOQ` (privato, nel Vault), bozza da far firmare al legale.
 - **Esclusi per decisione del CEO:** Borsa di Studio, Suprema Black Studios.
 - **Chiavi facoltative (solo Proprietà dello script):** SUMUP_API_KEY, UMAMI_API_KEY + UMAMI_SITE_ID, META_PAGE_TOKEN + META_VERIFY_TOKEN.
+
+
+## Aggiornamento 2 dicembre, notte tarda · Codice V46
+- Sezione 21 di `Codice-V46.gs`. Nuove azioni (tutte con sessione X-BOX): `contenuti_pacchetto` (prima del lock), `contenuti_statistiche`, `incontri_leader_stato`, `incontri_leader_conf`, `incontri_leader_pianifica`, `incontri_leader_presenze`, `promo_carica`. Pubblica: `get_promozioni_pubbliche` (cache `PROMO_PUB` 5 min, svuotata a ogni salvataggio).
+- Tracciamento per post: link leader `point/<id>?p=<postId>` → `utm_campaign=<pagina>__p<id>` → webhook `separaCampagnaPost_` → riga in `contenuti_contatti`.
+- Incontri: `impostazioni.incontro_leader` {giorni, ora, durata, settimane, attivo, link_meet, ordine_giorno}; `pianificaIncontriLeader_` crea le prossime N settimane (indice unico su `quando`, cancella gli automatici non più validi), `avvisiIncontriLeader_` invia invito ed email 3 ore prima + Telegram; dentro `controllaOgniOra_`.
+- Promozioni: file in cartella Drive `SUPREMA_PROMOZIONI`, condivisi "chiunque con il link"; foto come `lh3.googleusercontent.com/d/<id>`, video come `drive.google.com/file/d/<id>/preview`. Landing: prima promozione attiva dentro le date; foto `[{url,alt}]`.
+- Schema in `supabase-schema.sql` (blocco V46).

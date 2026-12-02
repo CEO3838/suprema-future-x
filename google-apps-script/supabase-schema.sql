@@ -175,3 +175,50 @@ alter table public.corsisti add column if not exists inattivo_avvisato timestamp
 alter table public.corsisti add column if not exists benvenuto_il timestamptz;
 alter table public.attestati enable row level security; alter table public.rate enable row level security; alter table public.sos enable row level security; alter table public.posta_fatte enable row level security; alter table public.contenuti enable row level security; alter table public.vault enable row level security; alter table public.pagamenti_sumup enable row level security;
 -- Impostazioni (righe in public.impostazioni): regole_lavoro (90 regole), prenotazioni {link,sincronizza}, lead_generation, modalita_prova {attiva}, kit_enterprise {voci:[{titolo,descrizione,drive_id,link}]}
+
+-- =====================================================================
+-- V46 (2 dic 2026): Sala Contenuti mese di prova, incontro settimanale
+-- leader, Promozioni. Migrazione: sala_contenuti_incontri_promozioni
+-- =====================================================================
+alter table contenuti add column if not exists tipo text;
+alter table contenuti add column if not exists varianti jsonb default '[]'::jsonb;
+alter table contenuti add column if not exists gancio text;
+alter table contenuti add column if not exists hashtag text;
+alter table contenuti add column if not exists stato_whatsapp text;
+alter table contenuti add column if not exists settimana date;
+alter table contenuti add column if not exists origine text default 'ceo';
+alter table contenuti add column if not exists approvato_il timestamptz;
+
+create table if not exists contenuti_contatti (
+  id bigserial primary key,
+  contenuto_id bigint references contenuti(id) on delete cascade,
+  pagina text,
+  settimana date,
+  creato_il timestamptz default now()
+);
+alter table contenuti_contatti enable row level security;
+
+alter table incontri_leader add column if not exists invito_il timestamptz;
+alter table incontri_leader add column if not exists promemoria_il timestamptz;
+alter table incontri_leader add column if not exists automatico boolean default false;
+create unique index if not exists incontri_leader_quando_uq on incontri_leader(quando);
+
+create table if not exists promozioni (
+  id bigserial primary key,
+  titolo text not null,
+  sottotitolo text,
+  descrizione text,
+  condizioni text,
+  foto jsonb default '[]'::jsonb,
+  video_url text,
+  poster_url text,
+  link_cta text,
+  testo_cta text,
+  attiva boolean default false,
+  inizio date,
+  fine date,
+  ordine int default 0,
+  creato_il timestamptz default now(),
+  aggiornato_il timestamptz default now()
+);
+alter table promozioni enable row level security;
