@@ -72,3 +72,20 @@ alter table public.agenti enable row level security;
 alter table public.agenti_log enable row level security;
 alter table public.agenti_addestramento_storico enable row level security;
 alter table public.impostazioni enable row level security;
+
+-- ===================== BLOCCO 2 · Corsisti, Programmi, Finanza (già applicato) =====================
+create table if not exists public.corsisti (id bigint generated always as identity primary key, creato_il timestamptz default now(), aggiornato_il timestamptz default now(), codice text unique, nome text not null, email text unique, whatsapp text, citta text, percorso text default 'prova', stato text default 'attivo' check (stato in ('attivo','in_prova','sospeso','completato','ritirato','borsa')), data_inizio date, scadenza date, livello int default 1, punti int default 0, incontri_fatti int default 0, gold_card text, protocollo text, note text);
+create table if not exists public.corsisti_eventi (id bigint generated always as identity primary key, creato_il timestamptz default now(), corsista_id bigint references public.corsisti(id) on delete cascade, testo text not null);
+create table if not exists public.compiti (id bigint generated always as identity primary key, creato_il timestamptz default now(), corsista_id bigint references public.corsisti(id) on delete cascade, modulo text, titolo text not null, stato text default 'da_fare' check (stato in ('da_fare','fatto','letto')), voto numeric(4,1), consegnato_il timestamptz, note text);
+create table if not exists public.programmi (id text primary key, nome text not null, giorni int, descrizione text, cosa_impari jsonb default '[]'::jsonb, moduli jsonb default '[]'::jsonb, checklist jsonb default '[]'::jsonb, pubblicato boolean default false, ordine int default 0, aggiornato_il timestamptz default now());
+create table if not exists public.finanza_movimenti (id bigint generated always as identity primary key, creato_il timestamptz default now(), data date not null default current_date, descrizione text not null, tipo text not null check (tipo in ('entrata','uscita')), importo numeric(12,2) not null default 0, categoria text, metodo text, riferimento text);
+create table if not exists public.scadenze_fiscali (id bigint generated always as identity primary key, titolo text not null, data date, stato text default 'da_fare' check (stato in ('da_fare','fatto','non_dovuto')), note text);
+create index if not exists compiti_corsista_idx on public.compiti (corsista_id);
+create index if not exists eventi_corsista_idx on public.corsisti_eventi (corsista_id, creato_il desc);
+create index if not exists movimenti_data_idx on public.finanza_movimenti (data desc);
+alter table public.corsisti enable row level security;
+alter table public.corsisti_eventi enable row level security;
+alter table public.compiti enable row level security;
+alter table public.programmi enable row level security;
+alter table public.finanza_movimenti enable row level security;
+alter table public.scadenze_fiscali enable row level security;
