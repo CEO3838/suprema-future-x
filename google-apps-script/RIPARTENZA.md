@@ -17,3 +17,10 @@ Prompt per una chat nuova:
 
 - Blocco 6 (resto): Gold Card da SFX 00002, Area Corsista con accesso, Kit Enterprise.
 - Blocco 7: Vault e sicurezza (90 regole), idee corsisti / X-BOX / landing, 12 suggerimenti, lead generation legale, Meta Business Suite. Black Studios per ultimo.
+
+## Aggiornamento 2 dicembre, mattina
+
+- Deployment Google aggiornato: versione di deployment 40 (contiene il codice V39). URL invariato (…vk5wQ/exec).
+- Fatti dal CEO: deployment, autorizzazioni, ATTIVA_AUTOMATISMI, Codice del Leader approvato per l'avvocato. Manca: chiave ANTHROPIC_API_KEY + PROVA_ANTHROPIC.
+- Da verificare subito: PIN video e Agenda (Privato CEO). Alle 11:46 nessuna richiesta era arrivata a Supabase: probabile sessione X-BOX scaduta (dura 8 ore). La X-BOX ora mostra il messaggio esatto del server: chiederlo al CEO.
+- Controllo rapido versione: aprire l'URL /exec nel browser, deve dire "V39-2026-12-02".
