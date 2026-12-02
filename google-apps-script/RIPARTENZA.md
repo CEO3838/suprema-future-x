@@ -26,3 +26,10 @@ Prompt per una chat nuova:
 - Fatti dal CEO: deployment, autorizzazioni, ATTIVA_AUTOMATISMI, Codice del Leader approvato per l'avvocato. Manca: chiave ANTHROPIC_API_KEY + PROVA_ANTHROPIC.
 - Da verificare subito: PIN video e Agenda (Privato CEO). Alle 11:46 nessuna richiesta era arrivata a Supabase: probabile sessione X-BOX scaduta (dura 8 ore). La X-BOX ora mostra il messaggio esatto del server: chiederlo al CEO.
 - Controllo rapido versione: aprire l'URL /exec nel browser, deve dire "V39-2026-12-02".
+
+## Aggiornamento 2 dicembre, sera · Rapporti di Alison (codice V42)
+
+- Fatto: `Codice-V42.gs` = V39 + rapporti automatici di Alison (orari da impostazioni.rapporti_alison, ora di Roma), email + Telegram, commento breve di Alison (solo numeri), archivio nella tabella `rapporti_alison`, pagina X-BOX → Rapporti di Alison (stato, "Genera il rapporto", storico). Pubblicato sul sito.
+- Numerazione: da ora il codice ha lo stesso numero del deployment (V42 → deployment 42).
+- Da fare dal CEO: incollare il V42 (claude.ai/artifact/VE9TU9EG3tCoTyqDQH2gg3), Nuova versione del deployment, eseguire ATTIVA_AUTOMATISMI e poi PROVA_RAPPORTO_ALISON.
+- Prossimo nel Blocco 6: generatore Gold Card da SFX 00002, Area Corsista con accesso (da progettare e far approvare), Kit Enterprise.

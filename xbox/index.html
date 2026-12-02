@@ -353,7 +353,7 @@ function quando(s){try{return new Date(s).toLocaleString('it-IT',{day:'2-digit',
 var P={
  home:{t:'X-BOX',ic:'⌂',menu:1,r:function(el){
    el.innerHTML='<h2 class="pt">Benvenuto, CEO</h2><p class="ps" id="hclock"></p><div class="kpis" id="kpis"></div>'+
-   '<div class="tiles">'+['approvazioni','corsisti','finanza','programmi','social','materiali','radio','posta','privato','rete','agenti','anthropic','crm','corsi','comunic','appc','impostazioni','controlli'].map(tile).join('')+'</div>'+
+   '<div class="tiles">'+['approvazioni','rapporti','corsisti','finanza','programmi','social','materiali','radio','posta','privato','rete','agenti','anthropic','crm','corsi','comunic','appc','impostazioni','controlli'].map(tile).join('')+'</div>'+
    '<div class="card" style="margin-top:16px"><h3>Ultime richieste <button class="nb" type="button" data-go="crm">Apri CRM →</button></h3><div id="last"><p class="empty">Caricamento…</p></div></div>';
    caricaDash(function(){var r=DATA;if(!r)return;var c=r.perCategoria||{};
      $('kpis').innerHTML=[[r.totale,'Richieste totali'],[nAttesa,'Da approvare'],[c.PROVA_GRATUITA||0,'Prove 8 giorni'],[c.CORSO_ACADEMY||0,'Corsi'],[c.CONFERENZA_GRATUITA||0,'Conferenze'],[(c.NEWSLETTER||0)+(c.FEEDBACK||0),'Newsletter e feedback']].map(function(x,i){return '<div class="kpi"><b'+(i===1?' id="kA"':'')+'>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>'}).join('');
@@ -728,6 +728,31 @@ P.rete={t:'Rete Leader',ic:'🌐',d:'Pagine leader, bacheca, premi, incontri',pa
       card('Suprema Black Studios · ultima cosa da fare','<p>20 lezioni da 90 minuti, solo premio per chi ha completato Enterprise. Verrà costruita per ultima.</p>');
 }};
 
+/* ================= BLOCCO 6 · Rapporti di Alison ================= */
+P.rapporti={t:'Rapporti di Alison',ic:'👑',d:'Riassunto automatico alle 9, 17 e 21',parent:'home',menu:1,r:function(el){
+  el.onclick=null;
+  el.innerHTML='<h2 class="pt">Rapporti di Alison</h2><p class="ps">Agli orari scelti Alison riassume contatti, approvazioni, posta, spesa, finanza, corsisti e agenda, e te lo manda per email e su Telegram. Qui trovi lo storico.</p>'+
+   '<div id="rst"><p class="empty">Caricamento…</p></div>'+
+   card('Chiedi un rapporto adesso','<p class="empty" style="margin-top:0">Riassume le ultime 24 ore. Ci vogliono pochi secondi.</p><label style="display:flex;gap:10px;align-items:center;justify-content:flex-start;text-align:left;width:auto;margin:8px 0;cursor:pointer"><input type="checkbox" id="rinv" checked style="width:20px;height:20px;min-width:20px;flex:none;margin:0;padding:0"><span>Invia anche per email e su Telegram</span></label><button class="nb gold" id="rgo">👑 Genera il rapporto</button><div class="msg" id="rmsg"></div><div id="rout"></div>')+
+   '<div class="card"><h3>Storico</h3><div id="rls"><p class="empty">Caricamento…</p></div></div>'+
+   nota('Orari, canali e commento di Alison si cambiano in Impostazioni → rapporti_alison (orari, email, telegram, commento_ai, attivi). Dopo il salvataggio gli orari si riprogrammano da soli.');
+  var vedi=function(x){var d=new Date(x.creato_il);var tit=x.tipo==='automatico'?'Rapporto delle '+x.fascia:x.tipo==='prova'?'Rapporto di prova':'Rapporto chiesto';
+    return '<details class="ap" style="display:block"><summary style="cursor:pointer"><b>'+esc(tit)+'</b> · '+esc(quando(x.creato_il))+' <span class="tag">'+(x.email_ok?'✉️ email ok':'✉️ no')+'</span> <span class="tag">'+(x.telegram_ok?'✈️ Telegram ok':'✈️ no')+'</span></summary>'+
+    (x.commento?'<p style="margin:10px 0 0">💬 '+esc(x.commento)+'</p>':'')+'<pre style="white-space:pre-wrap;font:13px/1.5 JetBrains Mono,monospace;margin:10px 0 0">'+esc(x.testo||'')+'</pre></details>'};
+  var lista=function(){api({action:'get_rapporti',limit:30,sessionToken:ses},function(r){var b=$('rls');if(!b)return;if(r.status!=='success'){err(b,r);return}
+    b.innerHTML=(r.rapporti||[]).map(vedi).join('')||'<p class="empty">Ancora nessun rapporto: il primo arriva al prossimo orario, oppure generane uno adesso.</p>'})};
+  api({action:'stato_rapporti',sessionToken:ses},function(r){var b=$('rst');if(!b)return;if(r.status!=='success'){err(b,r);return}
+    var ok=r.attivi&&r.promemoriaGoogle>=r.orari.length;
+    b.innerHTML='<div class="kpis">'+[[r.orari.join(' · ')||'—','Orari (ora di Roma)'],[r.attivi?'Attivi':'In pausa','Stato'],[(r.email?'Email':'')+(r.email&&r.telegram?' + ':'')+(r.telegram?'Telegram':'')||'Nessuno','Canali'],[r.promemoriaGoogle,'Promemoria Google']].map(function(x){return '<div class="kpi"><b style="font-size:18px">'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>'}).join('')+'</div>'+
+     (ok?'':nota('I promemoria di Google non sono ancora tutti programmati: esegui una volta ATTIVA_AUTOMATISMI dall\'editor dello script (oppure aspetta: il controllo di ogni ora li sistema da solo).'))});
+  $('rgo').onclick=function(){var bt=$('rgo');bt.disabled=true;$('rmsg').textContent='Alison sta preparando il rapporto…';$('rmsg').className='msg';
+    api({action:'rapporto_adesso',invia:$('rinv').checked,sessionToken:ses},function(r){bt.disabled=false;
+      if(r.status!=='success'){$('rmsg').textContent=nonV34(r)?'Serve il codice Google V42 (incollalo e aggiorna il deployment).':(r.message||'Errore');$('rmsg').className='msg err';return}
+      $('rmsg').textContent='Fatto.'+($('rinv').checked?' Email: '+(r.emailOk?'inviata':'non inviata')+' · Telegram: '+(r.telegramOk?'inviato':'non inviato')+'.':'');$('rmsg').className='msg ok';
+      $('rout').innerHTML=(r.commento?'<p>💬 '+esc(r.commento)+'</p>':'')+'<pre style="white-space:pre-wrap;font:13px/1.5 JetBrains Mono,monospace">'+esc(r.testo||'')+'</pre>';lista()})};
+  lista();
+}};
+
 function tile(id){var p=P[id];return '<button class="tile" type="button" data-go="'+id+'"><span class="ti">'+p.ic+'</span><b>'+esc(p.t)+'</b><small>'+esc(p.d||'')+'</small>'+(id==='approvazioni'?'<span class="bd" id="bdA" hidden></span>':'')+'</button>'}
 function alertBox(el,t){el.insertAdjacentHTML('afterbegin',nota(t))}
 function trovaAg(id){return (AGENTI||[]).filter(function(g){return g.id===id})[0]}
@@ -766,7 +791,7 @@ function home(){var st=$('stage');st.innerHTML='';STACK=[];FWD=[];vai('home')}
 function salta(id,pa){var i=STACK.length-1;while(i>=0&&!(STACK[i].id===id&&(STACK[i].pa||'')===(pa||'')))i--;
   if(i<0){vai(id,pa);return}while(STACK.length-1>i)indietro()}
 function menu(on){$('mnu').classList.toggle('on',on)}
-function costruisciMenu(){var G=[['Direzione',['home','approvazioni','agenti','anthropic','impostazioni']],['Academy e finanza',['corsisti','programmi','finanza']],['Contenuti',['social','materiali','radio']],['Posta e Privato',['posta','privato']],['Rete Leader',['rete']],['Operativo',['crm','corsi','comunic','appc','controlli']]];
+function costruisciMenu(){var G=[['Direzione',['home','approvazioni','rapporti','agenti','anthropic','impostazioni']],['Academy e finanza',['corsisti','programmi','finanza']],['Contenuti',['social','materiali','radio']],['Posta e Privato',['posta','privato']],['Rete Leader',['rete']],['Operativo',['crm','corsi','comunic','appc','controlli']]];
   $('mnav').innerHTML='<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><img src="favicon.png" alt="" style="width:40px;height:40px;border-radius:50%;border:1.5px solid #D4AF37"><b style="font:700 20px Cinzel,serif;color:#00E5FF">X-BOX</b></div>'+
    G.map(function(g){return '<details open><summary>'+esc(g[0])+'</summary>'+g[1].map(function(id){return '<button class="mi" type="button" data-go="'+id+'">'+P[id].ic+' '+esc(P[id].t)+'</button>'}).join('')+'</details>'}).join('')+
    MENU.map(function(g){return '<details><summary>'+esc(g[0])+'</summary>'+g[1].map(function(k){var x=L[k];return '<a class="mi" href="'+esc(x.u)+'" target="_blank" rel="noopener">'+x.i+' '+esc(x.t)+'</a>'}).join('')+'</details>'}).join('')}

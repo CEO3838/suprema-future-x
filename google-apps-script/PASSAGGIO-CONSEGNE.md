@@ -1,6 +1,6 @@
 # Passaggio di consegne · Suprema Future X
 
-Aggiornato il 2 dicembre 2026, pomeriggio. **Leggere tutto prima di toccare qualsiasi cosa.**
+Aggiornato il 2 dicembre 2026, sera (rapporti di Alison, codice V42). **Leggere tutto prima di toccare qualsiasi cosa.**
 
 ## 1. Chi è il cliente e come lavorare con lui
 
@@ -44,11 +44,11 @@ Aggiornato il 2 dicembre 2026, pomeriggio. **Leggere tutto prima di toccare qual
 | X-BOX (pannello del CEO) | https://supremafuturex.com/xbox/ → file `xbox/index.html` (copia di prova in `xbox/anteprima/index.html`, con percorsi `../`) |
 | Pagina pubblica dei leader | `leader/index.html` (legge `?n=nome`) + `404.html` (porta `/leader/nome` → `/leader/?n=nome`) |
 | Istruzioni installazione app studenti | `app.html` |
-| Codice Google (motore) | `google-apps-script/Codice-V39.gs` = versione attuale installata. Le versioni V34…V38 sono lo storico |
+| Codice Google (motore) | `google-apps-script/Codice-V42.gs` = versione da installare (deployment 42). `Codice-V39.gs` = quella del deployment 41. Le versioni V34…V38 sono lo storico. Dal V42 il numero del codice = numero del deployment |
 | Schema database | `google-apps-script/supabase-schema.sql` (tutte le tabelle sono già create) |
 | Nota breve | `google-apps-script/RIPARTENZA.md` |
 | Lista Cose da fare (pagina) | https://claude.ai/artifact/7YThQsF3r667yB9fGWRE1A (pubblicarla sempre con `url` = questo) |
-| Pagina "copia il codice" | https://claude.ai/artifact/VE9TU9EG3tCoTyqDQH2gg3 (contiene V39, con istruzioni in alto) |
+| Pagina "copia il codice" | https://claude.ai/artifact/VE9TU9EG3tCoTyqDQH2gg3 (contiene V42, con istruzioni in alto; il blocco XBox.html è stato tolto perché non usato) |
 | Anteprime della landing | https://claude.ai/artifact/X3Rhoi5tbqB44gq9LcNR2s, https://claude.ai/artifact/Bek958jTE4FcqUZsVsswAW, https://claude.ai/artifact/2WVUgERfTXRnD7mALzfy8H |
 
 **Anteprime della landing:** quando cambia `index.html` vanno aggiornate tutte e tre. Il file è identico, cambia solo il `<title>`:
@@ -80,6 +80,7 @@ Sito + X-BOX  ──fetch POST text/plain──►  stesso Apps Script          
 - URL dell'app web (non cambia mai):
   `https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec`
 - Deployment attuale: **versione 41** (2 dic 13:52), con **codice V39**. Aprendo l'URL `/exec` nel browser compare `"version":"V39-2026-12-02"`.
+- Prossimo: **deployment 42 con codice V42** (rapporti di Alison). Dopo l'installazione `/exec` deve dire `"version":"V42-2026-12-02"`.
 
 **Come si aggiorna (IMPORTANTE):**
 1. Incollare il codice in `codice.gs` e premere Cmd+S.
@@ -110,6 +111,7 @@ Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX
 - CONTROLLA_POSTA: ogni ora
 - CONTROLLO_NOTTURNO: alle 3:00
 - SUPABASE_SVEGLIA: alle 4:00
+- RAPPORTO_ALISON (dal V42): uno al giorno per ogni orario di `impostazioni.rapporti_alison.orari`, ora di Roma. Si riprogrammano da soli quando si salva l'impostazione dalla X-BOX e, come rete di sicurezza, il CONTROLLA_POSTA di ogni ora riallinea gli orari e recupera un rapporto saltato (entro 3 ore). Registro degli invii: proprietà RAPPORTI_INVIATI e RAPPORTI_ORARI_ATTIVI.
 
 **Azioni dell'API** (`routeAction_` in Codice.gs). Tutte richiedono `sessionToken` tranne quelle pubbliche indicate.
 
@@ -123,6 +125,7 @@ Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX
 | V37 | posta_controlla, backup_completo |
 | V38 | **pubblica** get_leader_pubblico |
 | V39 | **pubblica** chiedi_alison_pubblico (gestita in `doPost` PRIMA del lock) |
+| V42 | get_rapporti, stato_rapporti, rapporto_adesso (anche questa in `doPost` PRIMA del lock). Funzioni dall'editor: ATTIVA_RAPPORTI_ALISON, PROVA_RAPPORTO_ALISON |
 
 **Limiti di Alison sul sito:** 10 domande l'ora per visitatore, 300 al giorno, tetto mensile Anthropic di 20 $ (impostazione `anthropic`).
 
@@ -145,6 +148,7 @@ Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX
 - social_post, materiali, radio_brani (13 righe)
 - posta_allarmi, ceo_privato
 - leader, bacheca, premi, incontri_leader
+- rapporti_alison (storico dei rapporti: testo, commento di Alison, numeri in `dati`, esito email/Telegram)
 
 **Agenti** (tabella `agenti`):
 - alison (supervisora dei rapporti interni)
@@ -158,7 +162,7 @@ Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX
 **Impostazioni** (tabella `impostazioni`):
 - prezzi
 - pagamenti
-- **rapporti_alison**: orari `["09:00","17:00","21:00"]` (cambiati il 2 dic su richiesta del CEO) e parole_allarme `[rimborso, contratto, recesso, avvocato, garante]`
+- **rapporti_alison**: orari `["09:00","17:00","21:00"]` (cambiati il 2 dic su richiesta del CEO), parole_allarme `[rimborso, contratto, recesso, avvocato, garante]`, e dal V42 `attivi`, `email`, `telegram`, `commento_ai` (true). Il commento di Alison riceve solo numeri, mai nomi o contatti.
 - anthropic: haiku, 20 $, low
 - fisco: coefficiente 0.78, aliquota 0.05
 - ripartizione: 60/30/10
@@ -184,7 +188,8 @@ Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX
   - corsisti, corsista, programmi, programma, finanza (Blocco 2);
   - social, materiali, radio (Blocco 3);
   - posta, privato (Blocco 4);
-  - rete (Blocco 5).
+  - rete (Blocco 5);
+  - rapporti (Blocco 6: stato degli orari, "Genera il rapporto", storico).
 - Funzioni di servizio: `api(body,cb)`, `dati(tab,filtri,cb)`, `salva(tab,riga,cb,evento)`, `elimina(tab,id,cb)`.
   - `err(box,r)` mostra il messaggio esatto del server.
   - Altre: `campo()`, `scelta()`, `card()`, `nota()`, `esc()`, `quando()`, `eur()`.
@@ -227,17 +232,7 @@ Da eliminare quando capita: PIN_CEO, INTERNAL_API_SECRET, SFX_PASSWORD_HASH, SFX
 
 ## 7. Prossimi lavori, in ordine
 
-1. **Rapporti automatici di Alison alle 9:00, 17:00 e 21:00.**
-   - Una funzione `RAPPORTO_ALISON` riassume dalle ultime ore:
-     - nuove richieste/lead;
-     - approvazioni in attesa;
-     - posta segnalata;
-     - spesa Anthropic;
-     - corsisti in scadenza.
-   - Usa Haiku per un testo breve (con riserva senza AI).
-   - Invia email a ceo@supremafuturex.com e Telegram.
-   - Gli attivatori leggono gli orari da `impostazioni.rapporti_alison.orari` (Apps Script: `everyDays(1).atHour(h)`). Vanno aggiunti a `ATTIVA_AUTOMATISMI`.
-   - Il CEO poi deve: incollare il codice, fare una Nuova versione, eseguire `ATTIVA_AUTOMATISMI`.
+1. ~~Rapporti automatici di Alison alle 9:00, 17:00 e 21:00.~~ **Scritti il 2 dicembre (codice V42 + pagina X-BOX → Rapporti di Alison + tabella `rapporti_alison`).** Il CEO deve: incollare il V42, Nuova versione del deployment (diventa la 42), eseguire `ATTIVA_AUTOMATISMI`, poi `PROVA_RAPPORTO_ALISON`. Da verificare con lui: che arrivino email e Telegram del rapporto di prova e che in X-BOX → Rapporti "Promemoria Google" sia 3.
 2. **Generatore Gold Card** dai codici SFX 00002 in poi (tabella `goldcard`/`corsisti.gold_card`).
 3. **Area Corsista con accesso:** tocca le credenziali degli studenti, va progettata con cura e chiesta al CEO prima di farla.
 4. **Kit Enterprise.**

@@ -118,3 +118,9 @@ alter table public.leader enable row level security;
 alter table public.bacheca enable row level security;
 alter table public.premi enable row level security;
 alter table public.incontri_leader enable row level security;
+
+-- ===================== BLOCCO 6 · Rapporti di Alison (già applicato il 2 dicembre) =====================
+create table if not exists public.rapporti_alison (id bigint generated always as identity primary key, creato_il timestamptz default now(), fascia text, tipo text default 'automatico' check (tipo in ('automatico','manuale','prova')), periodo_da timestamptz, periodo_a timestamptz, testo text, commento text, dati jsonb default '{}'::jsonb, email_ok boolean default false, telegram_ok boolean default false);
+create index if not exists rapporti_creato_idx on public.rapporti_alison (creato_il desc);
+alter table public.rapporti_alison enable row level security;
+-- impostazioni.rapporti_alison: aggiunti i campi attivi, email, telegram, commento_ai (tutti true)
