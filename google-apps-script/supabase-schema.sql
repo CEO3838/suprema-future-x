@@ -57,3 +57,18 @@ create table if not exists public.goldcard (
 alter table public.leads     enable row level security;
 alter table public.richieste enable row level security;
 alter table public.goldcard  enable row level security;
+
+-- ============================================================================
+-- V34 · Blocco 1 (gia applicato sul progetto il 2 dicembre 2026)
+-- approvazioni, agenti, agenti_log, agenti_addestramento_storico, impostazioni
+-- ============================================================================
+create table if not exists public.approvazioni (id bigint generated always as identity primary key, creato_il timestamptz default now(), tipo text not null, titolo text not null, dettagli text, origine text, riferimento text, stato text not null default 'in_attesa' check (stato in ('in_attesa','approvato','rifiutato','annullato')), deciso_il timestamptz, nota_ceo text, chiave text unique);
+create table if not exists public.agenti (id text primary key, nome text not null, ruolo text, scopo text, passi jsonb default '[]'::jsonb, limiti text, input jsonb default '[]'::jsonb, compiti jsonb default '[]'::jsonb, addestramento text, modello text default 'claude-haiku-5-5', attivo boolean default true, ordine int default 0, aggiornato_il timestamptz default now());
+create table if not exists public.agenti_log (id bigint generated always as identity primary key, creato_il timestamptz default now(), agente_id text references public.agenti(id) on delete set null, tipo text default 'prova', domanda text, risposta text, modello text, token_in int default 0, token_out int default 0, costo_usd numeric(10,5) default 0, esito text);
+create table if not exists public.agenti_addestramento_storico (id bigint generated always as identity primary key, creato_il timestamptz default now(), agente_id text references public.agenti(id) on delete cascade, testo text);
+create table if not exists public.impostazioni (chiave text primary key, valore jsonb not null, descrizione text, aggiornato_il timestamptz default now());
+alter table public.approvazioni enable row level security;
+alter table public.agenti enable row level security;
+alter table public.agenti_log enable row level security;
+alter table public.agenti_addestramento_storico enable row level security;
+alter table public.impostazioni enable row level security;
