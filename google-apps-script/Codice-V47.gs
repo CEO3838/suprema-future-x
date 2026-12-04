@@ -1931,7 +1931,9 @@ function salvaLeader_(body) {
   if (id.length < 3) return { status: 'error', message: 'Nome pagina troppo corto (almeno 3 lettere).' };
   const riga = {};
   TABELLE_.leader.campi.forEach(function (k) { if (r[k] !== undefined) riga[k] = r[k] === '' ? null : r[k]; });
-  ['foto_url'].forEach(function (k) { if (riga[k] && !/^https:\/\//.test(riga[k])) riga[k] = null; });
+  ['foto_url', 'assistente_url'].forEach(function (k) { if (riga[k] && !/^https:\/\//.test(riga[k])) riga[k] = null; });
+  if (riga.galleria !== undefined) riga.galleria = (Array.isArray(riga.galleria) ? riga.galleria : []).filter(function (x) { return x && /^(https:\/\/|\/media\/)/.test(String(x.url || '')); }).slice(0, 12).map(function (x) { return { tipo: x.tipo === 'video' ? 'video' : 'foto', url: String(x.url).slice(0, 400), didascalia: String(x.didascalia || '').slice(0, 80) }; });
+  if (riga.social !== undefined) { const so = {}; ['instagram', 'facebook', 'tiktok', 'youtube', 'linkedin'].forEach(function (k) { const v = String((riga.social || {})[k] || ''); if (/^https:\/\//.test(v)) so[k] = v.slice(0, 300); }); riga.social = so; }
   riga.aggiornato_il = new Date().toISOString();
   const prima = (supa_('get', 'leader?select=*&id=eq.' + enc_(id)) || [])[0];
   const unito = Object.assign({}, prima || {}, riga);
@@ -2950,6 +2952,10 @@ function areaRegistro_(c, b) {
 }
 function areaPagina_(c, b) {
   const conf = confArea_();
+  // Le pagine si preparano e si modificano SOLO dalla X-BOX (Presidenza). Il corsista può solo accettare il Codice del Leader.
+  const p0 = (supa_('get', 'leader?select=id,codice_accettato_il&corsista_id=eq.' + c.id) || [])[0];
+  if (b.accettaCodice === true && p0 && !p0.codice_accettato_il) { supa_('patch', 'leader?id=eq.' + enc_(p0.id), { codice_accettato_il: new Date().toISOString() }, 'return=minimal'); return { status: 'success' }; }
+  return { status: 'error', message: 'La pagina la prepara e la modifica solo la Presidenza. Per chiedere una modifica scrivi nei Messaggi.' };
   if (!(conf.pagine_percorsi || {})[c.percorso]) return { status: 'error', message: 'La ' + conf.nome_pagine + ' è disponibile per i percorsi abilitati dalla Presidenza.' };
   const d = b.dati || {};
   const t = function (v, n) { return String(v == null ? '' : v).replace(/\s+$/, '').slice(0, n); };
