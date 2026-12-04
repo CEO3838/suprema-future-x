@@ -232,3 +232,7 @@ alter table corsisti add column if not exists drive_cartella_id text,
 insert into impostazioni(chiave,valore) values ('cartelle_corsisti',
   '{"radice":"SUPREMA_CORSISTI","modelli":{"base":"","gold":"","premium":"","enterprise":"","tutti":""},"sottocartelle":["01 Compiti","02 Appunti","03 Materiali","04 Progetti"]}'::jsonb)
   on conflict (chiave) do nothing;
+
+-- V47 · pagine leader anche "senza abbonamento" (persona senza corso), decise dal CEO
+alter table leader drop constraint if exists leader_percorso_check;
+alter table leader add constraint leader_percorso_check check (percorso is null or percorso in ('prova','base','gold','premium','enterprise','senza'));

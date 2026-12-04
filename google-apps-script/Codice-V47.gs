@@ -1936,12 +1936,17 @@ function salvaLeader_(body) {
   const prima = (supa_('get', 'leader?select=*&id=eq.' + enc_(id)) || [])[0];
   const unito = Object.assign({}, prima || {}, riga);
   if (unito.stato === 'attiva') {
-    if (!unito.corsista_id) return { status: 'error', message: 'Collega prima la scheda corsista.' };
-    const c = (supa_('get', 'corsisti?select=percorso,stato&id=eq.' + enc_(Number(unito.corsista_id))) || [])[0];
     const ammessi = confArea_().pagine_percorsi || {};
+    if (!unito.corsista_id) {
+      if (!ammessi.senza) return { status: 'error', message: 'Per attivare una pagina senza abbonamento spunta "Senza abbonamento" in X-BOX → Area Corsisti → chi può averlo.' };
+      if (!unito.codice_accettato_il) return { status: 'error', message: 'Il leader deve prima accettare il Codice del Leader.' };
+      riga.percorso = 'senza';
+    } else {
+    const c = (supa_('get', 'corsisti?select=percorso,stato&id=eq.' + enc_(Number(unito.corsista_id))) || [])[0];
     if (!c || !ammessi[c.percorso] || c.stato !== 'completato') return { status: 'error', message: 'Il Suprema Point si attiva solo per chi ha COMPLETATO un percorso abilitato (oggi: ' + Object.keys(ammessi).filter(function (k) { return ammessi[k]; }).join(', ') + '). Si cambia in X-BOX → Area Corsisti.' };
     if (!unito.codice_accettato_il) return { status: 'error', message: 'Il leader deve prima accettare il Codice del Leader.' };
     riga.percorso = c.percorso;
+    }
   }
   let out;
   if (prima) out = supa_('patch', 'leader?id=eq.' + enc_(id), riga, 'return=representation');
