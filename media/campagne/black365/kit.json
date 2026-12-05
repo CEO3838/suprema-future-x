@@ -1,0 +1,50 @@
+{
+ "titolo": "Kit di lancio Black 365",
+ 
+ "testi": [
+  "calendario-e-testi-lancio.txt",
+  "testi-post-black365.txt"
+ ],
+ "grafiche": [
+  {
+   "file": "01-teaser-storia-meno3.png",
+   "nome": "Giorno -3 · Storia teaser"
+  },
+  {
+   "file": "02-countdown-storia-meno1.png",
+   "nome": "Giorno -1 · Storia conto alla rovescia"
+  },
+  {
+   "file": "black365-post-1080x1350.png",
+   "nome": "Giorno 0 · Post di lancio"
+  },
+  {
+   "file": "black365-storia-1080x1920.png",
+   "nome": "Giorno 0 · Storia di lancio"
+  },
+  {
+   "file": "03-carosello-1.png",
+   "nome": "Giorno +1 · Carosello 1/3"
+  },
+  {
+   "file": "04-carosello-2.png",
+   "nome": "Giorno +1 · Carosello 2/3"
+  },
+  {
+   "file": "05-carosello-3.png",
+   "nome": "Giorno +1 · Carosello 3/3"
+  },
+  {
+   "file": "06-luxury-model-storia.png",
+   "nome": "Giorno +4 · Storia Luxury Model"
+  },
+  {
+   "file": "07-domande-storia.png",
+   "nome": "Giorno +7 · Storia Domande"
+  },
+  {
+   "file": "08-richiamo-finale-post.png",
+   "nome": "Giorno +14 · Post richiamo finale"
+  }
+ ]
+}
