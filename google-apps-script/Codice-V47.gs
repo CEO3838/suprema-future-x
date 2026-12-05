@@ -1612,7 +1612,7 @@ const TABELLE_ = {
   radio_brani: { ordine: 'id.asc', campi: ['titolo','artista','url','sezione','attivo'] },
   posta_allarmi: { ordine: 'ricevuta_il.desc', campi: ['stato'] },
   ceo_privato: { ordine: 'fissato.desc,quando.asc.nullslast', campi: ['tipo','titolo','testo','quando','stato','etichette','link','fissato'] },
-  leader: { ordine: 'aggiornato_il.desc', campi: ['corsista_id','nome','titolo','bio','foto_url','citta','whatsapp','email_pubblica','percorso','stato','codice_accettato_il','storia','eventi','galleria','social','assistente_url','video_url'], chiaveTesto: true },
+  leader: { ordine: 'aggiornato_il.desc', campi: ['corsista_id','nome','titolo','bio','foto_url','citta','whatsapp','email_pubblica','percorso','stato','codice_accettato_il','storia','eventi','galleria','social','assistente_url','video_url','frase','orari','accento','testo_conferenza','nome_point'], chiaveTesto: true },
   bacheca: { ordine: 'creato_il.desc', campi: ['titolo','testo','link','pubblicato','scade_il'] },
   premi: { ordine: 'creato_il.desc', campi: ['corsista_id','beneficiario','tipo','motivo','stato','carta_destinatario','note'] },
   incontri_leader: { ordine: 'quando.desc', campi: ['quando','titolo','link_meet','ordine_giorno','note','presenze','automatico'] },
@@ -1964,7 +1964,7 @@ function getLeaderPubblico_(id) {
   const cache = CacheService.getScriptCache();
   const c = cache.get('LEADER_' + id);
   if (c) return JSON.parse(c);
-  const l = (supa_('get', 'leader?select=id,nome,titolo,bio,foto_url,citta,whatsapp,email_pubblica,percorso,storia,eventi,galleria,social,assistente_url,video_url&stato=eq.attiva&id=eq.' + enc_(id)) || [])[0];
+  const l = (supa_('get', 'leader?select=id,nome,titolo,bio,foto_url,citta,whatsapp,email_pubblica,percorso,storia,eventi,galleria,social,assistente_url,video_url,frase,orari,accento,testo_conferenza,nome_point&stato=eq.attiva&id=eq.' + enc_(id)) || [])[0];
   if (!l) return { status: 'error', message: 'Pagina non attiva' };
   const oggi = new Date().toISOString().slice(0, 10);
   const bacheca = (supa_('get', 'bacheca?select=titolo,testo,link,creato_il,scade_il&pubblicato=eq.true&order=creato_il.desc&limit=5') || []).filter(function (b) { return !b.scade_il || b.scade_il >= oggi; });
