@@ -1,6 +1,5 @@
 {
  "titolo": "Kit di lancio Black 365",
- 
  "testi": [
   "calendario-e-testi-lancio.txt",
   "testi-post-black365.txt"
@@ -45,6 +44,38 @@
   {
    "file": "08-richiamo-finale-post.png",
    "nome": "Giorno +14 · Post richiamo finale"
+  },
+  {
+   "file": "09-domanda-01.png",
+   "nome": "Domande e risposte 1/8 · Quanto costa aderire?"
+  },
+  {
+   "file": "09-domanda-02.png",
+   "nome": "Domande e risposte 2/8 · C'è un minimo d'acquisto?"
+  },
+  {
+   "file": "09-domanda-03.png",
+   "nome": "Domande e risposte 3/8 · Quanto dura lo sconto?"
+  },
+  {
+   "file": "09-domanda-04.png",
+   "nome": "Domande e risposte 4/8 · Su quali prodotti vale?"
+  },
+  {
+   "file": "09-domanda-05.png",
+   "nome": "Domande e risposte 5/8 · Fino a quando posso aderire?"
+  },
+  {
+   "file": "09-domanda-06.png",
+   "nome": "Domande e risposte 6/8 · Devo vendere o portare altre persone?"
+  },
+  {
+   "file": "09-domanda-07.png",
+   "nome": "Domande e risposte 7/8 · Come si attiva?"
+  },
+  {
+   "file": "09-domanda-08.png",
+   "nome": "Domande e risposte 8/8 · Spedizioni, resi e fatture?"
   }
  ]
 }

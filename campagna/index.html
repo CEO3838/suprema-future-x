@@ -19,6 +19,16 @@ body{overflow-x:hidden}
 .pt{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
 .pt div{padding:12px 14px;border-radius:16px;border:1px solid rgba(212,175,55,.45);background:rgba(255,255,255,.55)}
 .pt b{display:block;letter-spacing:.06em;font-size:13px;color:#8A6D1F}
+.cd{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0 4px}
+.cd div{min-width:64px;padding:8px 10px;border-radius:14px;border:1px solid rgba(212,175,55,.6);background:#0B192C;color:#F4DF8E;text-align:center}
+.cd b{display:block;font:800 26px Inter,sans-serif;color:#fff}.cd small{font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.cdt{text-align:center;font-weight:700;color:#8A6D1F;margin-top:6px}
+.calc{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.calc input{flex:1;min-width:160px;height:48px;border-radius:14px;border:1px solid rgba(212,175,55,.6);padding:0 14px;font:600 18px Inter,sans-serif}
+.ris{margin-top:12px;font-size:20px;font-weight:800;color:#0B192C}.ris span{color:#8A6D1F;font-size:30px}
+details.fq{border:1px solid rgba(212,175,55,.45);border-radius:16px;padding:12px 14px;margin-top:8px;background:rgba(255,255,255,.55)}
+details.fq summary{font-weight:700;cursor:pointer;list-style:none}details.fq summary::before{content:'❓ '}details.fq[open] summary{color:#8A6D1F}
+details.fq p{margin:8px 0 0}
 .legal{font-size:12px;color:var(--muted);text-align:center;margin-top:20px}
 </style>
 </head>
@@ -33,13 +43,18 @@ body{overflow-x:hidden}
 var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';
 var Q=new URLSearchParams(location.search),app=document.getElementById('app');
 var da=(Q.get('da')||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,40);
+var ch=(Q.get('ch')||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,20);
 function e(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function ok(u){return /^(https:\/\/|\/)/.test(u||'')&&!/^\/\//.test(u||'')}
 var inAP=Q.get('anteprima')==='1'&&window.parent!==window;
 function nessuna(){app.innerHTML='<div class="cm-card cm-glow" style="text-align:center;margin-top:8vh"><h1 class="cm-h1">Nessuna campagna in corso</h1><p class="cm-sub">Scopri Suprema Future X sul sito ufficiale.</p><a class="cm-btn solid" href="/">Vai a Suprema Future X</a></div>'}
 (inAP?new Promise(function(res){window.addEventListener('message',function(ev){if(ev.origin===location.origin&&ev.source===window.parent&&ev.data&&ev.data.tipo==='anteprima_campagna')res({status:'success',campagna:ev.data.campagna})});window.parent.postMessage({tipo:'pronta_anteprima_campagna'},location.origin)}):fetch(API,{method:'POST',body:JSON.stringify({action:'get_campagna'})}).then(function(r){return r.json()})).then(function(r){
  var c=r&&r.status==='success'&&r.campagna;if(!c){nessuna();return}
- var utm='?utm_source='+(da?'point':'campagna')+'&utm_medium=campagna&utm_campaign='+encodeURIComponent(c.slug+(da?'__'+da:''));
+ var utm='?utm_source='+(da?'point':'campagna')+'&utm_medium=campagna&utm_campaign='+encodeURIComponent(c.slug+(da?'__'+da:''))+(ch?'&utm_term='+ch:'');
+ var link='https://supremafuturex.com/campagna/?c='+encodeURIComponent(c.slug)+(da?'&da='+encodeURIComponent(da):'');
+ var condTxt=(c.titolo||'')+(c.sottotitolo?' · '+c.sottotitolo:'');
+ var cond=function(k){return encodeURIComponent(link+'&ch='+k)};
+ var fineMs=c.fine?new Date(c.fine+'T23:59:59+01:00').getTime():0;
  document.title=c.titolo+' · Suprema Future X';
  var media=ok(c.video)?'<video class="media" src="'+e(c.video)+'"'+(ok(c.poster)?' poster="'+e(c.poster)+'"':'')+' controls playsinline preload="metadata"></video>':(ok(c.foto)?'<img class="media" src="'+e(c.foto)+'" alt="'+e(c.titolo)+'">':'');
  app.innerHTML=(inAP?'<div class="cm-card" style="border:2px solid #D4AF37;text-align:center;font-weight:700">👁 ANTEPRIMA della bozza: il pubblico vede la versione approvata.</div>':'')+
@@ -47,9 +62,33 @@ function nessuna(){app.innerHTML='<div class="cm-card cm-glow" style="text-align
  '<div class="grid" style="margin-top:12px">'+media+'<div>'+(c.testo?'<div class="txt">'+e(c.testo)+'</div>':'')+
  '<div class="btns">'+(ok(c.cta_link)&&c.cta_testo?'<a class="cm-btn solid" href="'+e(c.cta_link)+((/^\//.test(c.cta_link)||/^https:\/\/tally\.so\//.test(c.cta_link))&&c.cta_link.indexOf('?')<0?utm:'')+'"'+(/^https/.test(c.cta_link)?' target="_blank" rel="noopener"':'')+'>'+e(c.cta_testo)+'</a>':'')+'<a class="cm-btn" id="cfB" href="https://tally.so/r/xVM4AJ'+utm+'&utm_content='+encodeURIComponent(c.slug)+'" target="_blank" rel="noopener">🎙️ Conferenza gratuita con il CEO</a></div></div></div>'+
  ((c.punti||[]).length?'<div class="pt">'+c.punti.map(function(p){return '<div><b>'+e(p.t)+'</b>'+e(p.d)+'</div>'}).join('')+'</div>':'')+'</section>'+
+ (fineMs?'<section class="cm-card" style="text-align:center"><div class="cm-eye">Fine campagna: '+e(c.fine.split('-').reverse().join('/'))+'</div><div class="cd" id="cd"></div><div class="cdt" id="cdt"></div></section>':'')+
+ '<section class="cm-card cm-glow"><h2 class="cm-h2">🧮 Quanto risparmi in un anno?</h2><p class="cm-sub">Scrivi quanto spendi in media al mese sul catalogo: calcoliamo il 25% per 12 mesi.</p><div class="calc"><input id="kIn" type="number" inputmode="decimal" min="0" step="1" placeholder="Es. 80 € al mese"><button class="cm-btn solid" id="kGo" type="button">Calcola</button></div><div class="ris" id="kRis"></div><div class="btns" id="kSh" style="display:none"><button class="cm-btn" id="kImg" type="button">🖼️ Scarica l\'immagine del mio risparmio</button><a class="cm-btn" id="kWa" target="_blank" rel="noopener">💬 Mandalo su WhatsApp</a></div><p class="legal" style="text-align:left;margin-top:8px">Stima indicativa: 25% su quanto spendi, per 12 mesi. Non è un guadagno né una promessa di risultato.</p></section>'+
+ ((c.domande||[]).length?'<section class="cm-card"><h2 class="cm-h2">Domande e risposte</h2>'+c.domande.map(function(q,i){return '<details class="fq"'+(i===0?' open':'')+'><summary>'+e(q.d)+'</summary><p>'+e(q.r)+'</p></details>'}).join('')+'<p class="cm-sub" style="margin-top:10px">Hai un\'altra domanda? Chiedi ad Alison, l\'assistente del sito, o prenota la conferenza gratuita con il CEO.</p></section>':'')+
+ '<section class="cm-card" style="text-align:center"><h2 class="cm-h2">Condividi la campagna</h2><p class="cm-sub">Mandala a chi può interessare: il link porta sempre a questa pagina.</p><div class="btns" style="justify-content:center"><a class="cm-btn solid" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(condTxt+' ')+cond('whatsapp')+'">💬 WhatsApp</a><a class="cm-btn" target="_blank" rel="noopener" href="https://t.me/share/url?url='+cond('telegram')+'&text='+encodeURIComponent(condTxt)+'">✈️ Telegram</a><a class="cm-btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u='+cond('facebook')+'">📘 Facebook</a><button class="cm-btn" type="button" id="shCp">🔗 Copia link</button>'+(navigator.share?'<button class="cm-btn" type="button" id="shNat">📤 Altre app</button>':'')+'</div><div class="cdt" id="shM"></div></section>'+
  '<section class="cm-card"><h2 class="cm-h2">Gli strumenti di Suprema Future X</h2><div class="btns"><a class="cm-btn" href="/'+utm+'#SEC-05">🎓 Suprema Academy</a><a class="cm-btn" href="/'+utm+'#SEC-PROMO">🎁 Promozioni</a><a class="cm-btn" href="/'+utm+'#SEC-MAT">📂 Materiali</a><a class="cm-btn" href="https://tally.so/r/rDPXQR'+utm+'" target="_blank" rel="noopener">Prova gratuita 8 giorni</a>'+(da?'<a class="cm-btn" href="/point/?n='+encodeURIComponent(da)+'">↩ Torna al Suprema Point</a>':'')+'<a class="cm-btn solid" href="/'+utm+'">🌐 Sito ufficiale</a></div></section>'+
- '<p class="legal">Nessuna promessa di guadagno o di risultato. I percorsi si acquistano solo sul sito ufficiale. Suprema Future X di Giuliano Caratelli · <a href="/documenti.html">Privacy e documenti</a></p>';
+ '<p class="legal">Grafiche e testi realizzati anche con l\'IA. Nessuna promessa di guadagno o di risultato. I percorsi si acquistano solo sul sito ufficiale. Suprema Future X di Giuliano Caratelli · <a href="/documenti.html">Privacy e documenti</a></p>';
  if(da&&!inAP)fetch(API,{method:'POST',body:JSON.stringify({action:'get_leader_pubblico',id:da})}).then(function(x){return x.json()}).then(function(x){var l=x&&x.status==='success'&&x.leader,b=document.getElementById('cfB');if(l&&b){b.textContent='🎙️ '+(l.testo_conferenza||('Parla con '+String(l.nome||'').split(' ')[0]+' e il CEO'));b.className='cm-btn solid'}}).catch(function(){});
+ // conto alla rovescia
+ if(fineMs){var tick=function(){var d=fineMs-Date.now(),el=document.getElementById('cd'),t=document.getElementById('cdt');if(!el)return;if(d<=0){el.innerHTML='';t.textContent='La campagna è terminata.';return}
+  var g=Math.floor(d/864e5),h=Math.floor(d/36e5)%24,m=Math.floor(d/6e4)%60,s=Math.floor(d/1e3)%60;
+  el.innerHTML=[[g,'giorni'],[h,'ore'],[m,'minuti'],[s,'secondi']].map(function(x){return '<div><b>'+x[0]+'</b><small>'+x[1]+'</small></div>'}).join('');
+  t.textContent=g<1?'⏰ Ultimo giorno: attiva ora il tuo 25%!':(g<2?'⏳ Ultime 48 ore!':(g<7?'🔥 Ultima settimana per aderire':'Hai tempo fino al '+c.fine.split('-').reverse().join('/')))};tick();setInterval(tick,1000)}
+ // calcolatore
+ var eur=function(n){return n.toLocaleString('it-IT',{minimumFractionDigits:0,maximumFractionDigits:0})+' €'},ultimo=0;
+ document.getElementById('kGo').onclick=function(){var v=parseFloat(String(document.getElementById('kIn').value).replace(',','.'));if(!(v>0)){document.getElementById('kRis').textContent='Scrivi una cifra al mese, ad esempio 80.';return}
+  v=Math.min(v,100000);ultimo=v*12*0.25;document.getElementById('kRis').innerHTML='Con Black 365 risparmi circa <span>'+eur(ultimo)+'</span> in un anno';document.getElementById('kSh').style.display='flex';
+  document.getElementById('kWa').href='https://wa.me/?text='+encodeURIComponent('Con '+c.titolo+' risparmio circa '+eur(ultimo)+' in un anno. Calcola il tuo: ')+cond('calcolatore')};
+ document.getElementById('kImg').onclick=function(){var cv=document.createElement('canvas');cv.width=1080;cv.height=1350;var x=cv.getContext('2d');var gr=x.createLinearGradient(0,0,0,1350);gr.addColorStop(0,'#1b1606');gr.addColorStop(1,'#000');x.fillStyle=gr;x.fillRect(0,0,1080,1350);
+  x.strokeStyle='#D4AF37';x.lineWidth=3;x.strokeRect(30,30,1020,1290);x.textAlign='center';x.fillStyle='#D4AF37';x.font='700 40px Inter,sans-serif';x.fillText('B L A C K   3 6 5',540,330);
+  x.fillStyle='#fff';x.font='700 60px Inter,sans-serif';x.fillText('Il mio risparmio in un anno',540,470);x.fillStyle='#F4DF8E';x.font='800 190px Inter,sans-serif';x.fillText(eur(ultimo),540,700);
+  x.fillStyle='#fff';x.font='500 44px Inter,sans-serif';x.fillText('25% su tutto il catalogo per 12 mesi',540,830);x.fillText('Account gratuito · nessun minimo',540,895);
+  x.fillStyle='#D4AF37';x.font='600 40px Inter,sans-serif';x.fillText('SUPREMAFUTUREX.COM/CAMPAGNA',540,1180);x.fillStyle='#999';x.font='400 26px Inter,sans-serif';x.fillText('Stima indicativa · Grafica realizzata con l\'IA',540,1270);
+  var go=function(){var a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='il-mio-risparmio-black365.png';document.body.appendChild(a);a.click();a.remove()};
+  try{cv.toBlob(function(b){var f=b&&window.File?new File([b],'il-mio-risparmio-black365.png',{type:'image/png'}):null;if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:'Calcola il tuo: '+link+'&ch=immagine'}).catch(function(){})}else go()})}catch(_){go()}};
+ // condividi
+ document.getElementById('shCp').onclick=function(){var u=link+'&ch=link';var ok2=function(){document.getElementById('shM').textContent='Link copiato ✓'};if(navigator.clipboard)navigator.clipboard.writeText(u).then(ok2,function(){prompt('Copia il link',u)});else prompt('Copia il link',u)};
+ var nat=document.getElementById('shNat');if(nat)nat.onclick=function(){navigator.share({title:c.titolo,text:condTxt,url:link+'&ch=app'}).catch(function(){})};
  if(inAP){var m=document.createElement('meta');m.name='robots';m.content='noindex';document.head.appendChild(m)}
 }).catch(nessuna);
 })();
