@@ -183,6 +183,22 @@ details.g a:hover,details.g button:hover{background:rgba(0,229,255,.08)}
 .sheet .in{max-width:1280px;margin:0 auto}
 .sheet h2.pt{font:700 clamp(24px,3vw,34px)/1.15 Cinzel,serif;color:var(--gl);margin:0 0 4px}
 .sheet .ps{color:var(--mut);margin:0 0 18px}
+.aree{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.aw{position:relative}
+.ab{height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(212,175,55,.55);background:rgba(14,23,38,.85);color:var(--ink);font:700 14px Inter,sans-serif;cursor:pointer}
+.aw:hover .ab,.aw.on .ab{background:linear-gradient(180deg,#F4DF8E,#D4AF37);color:#0B192C}
+.adrop{display:none;position:absolute;top:100%;left:0;z-index:40;width:360px;max-width:88vw;margin-top:0;padding:10px;border-radius:16px;border:1px solid rgba(212,175,55,.7);background:#0B1424;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+.aw:hover .adrop,.aw.on .adrop{display:block}
+.adrop button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:8px;border-radius:10px;background:none;border:0;color:var(--ink);cursor:pointer;font:600 14px Inter,sans-serif}
+.adrop button:hover{background:rgba(212,175,55,.14)}
+.adrop small{display:block;font-weight:400;color:#9fb0c4;margin-top:2px}
+.adrop .ai{font-size:20px;line-height:1}
+.tiles.mini{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.tiles.mini .tile{min-height:96px;padding:14px}
+details.gd{margin:0 0 12px;padding:10px 14px;border:1px dashed rgba(0,229,255,.45);border-radius:14px;background:rgba(0,229,255,.05)}
+details.gd summary{cursor:pointer;font-weight:700;color:#7FE9F5}
+details.gd p{margin:8px 0 0}
+@media(max-width:760px){.adrop{position:fixed;left:12px;right:12px;top:auto;width:auto;max-width:none}}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .tile{position:relative;display:flex;flex-direction:column;gap:6px;min-height:128px;padding:18px;border-radius:18px;border:1px solid rgba(212,175,55,.45);background:radial-gradient(circle at 100% 0,rgba(0,229,255,.10),transparent 55%),rgba(14,23,38,.85);color:var(--ink);cursor:pointer;text-align:left;font:inherit;transition:transform .25s,border-color .25s,box-shadow .25s}
 .tile:hover{transform:translateY(-3px);border-color:var(--cy);box-shadow:0 12px 30px rgba(0,229,255,.12)}
@@ -354,7 +370,7 @@ var P={
  home:{t:'X-BOX',ic:'⌂',menu:1,r:function(el){
    el.innerHTML='<h2 class="pt">Benvenuto, CEO</h2><p class="ps" id="hclock"></p><div class="kpis" id="kpis"></div>'+
    '<div class="card" style="display:flex;gap:8px;align-items:center"><input id="hq" placeholder="🔎 Cerca ovunque: nome, email, telefono, codice SFX…" style="flex:1"><button class="nb gold" type="button" id="hqb">Cerca</button></div><div class="hoggi"></div>'+
-   '<div class="tiles">'+['oggi','approvazioni','rapporti','campagna','goldcard','puntipremi','corsisti','areacorsisti','classi','finanza','programmi','social','materiali','radio','posta','privato','rete','diventaleader','testimonianze','agenti','anthropic','crm','corsi','comunic','appc','ufficiali','spese','manuale','impostazioni','controlli','postaalias','crmcol','cerca','grafici','rate','attestati','sos','contenuti','vault','leadgen','servizi'].map(tile).join('')+'</div>'+
+   barraAree()+'<p class="empty" style="margin:0 0 12px">Passa il mouse (o tocca) su un argomento per vedere le sue sezioni · <button class="nb" type="button" data-go="guida">📖 Guida della X-BOX</button></p>'+areeRaggruppate()+
    '<div class="card" style="margin-top:16px"><h3>Ultime richieste <button class="nb" type="button" data-go="crm">Apri CRM →</button></h3><div id="last"><p class="empty">Caricamento…</p></div></div>';
    caricaDash(function(){var r=DATA;if(!r)return;var c=r.perCategoria||{};
      $('kpis').innerHTML=[[r.totale,'Richieste totali'],[nAttesa,'Da approvare'],[c.PROVA_GRATUITA||0,'Prove 8 giorni'],[c.CORSO_ACADEMY||0,'Corsi'],[c.CONFERENZA_GRATUITA||0,'Conferenze'],[(c.NEWSLETTER||0)+(c.FEEDBACK||0),'Newsletter e feedback']].map(function(x,i){return '<div class="kpi"><b'+(i===1?' id="kA"':'')+'>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>'}).join('');
@@ -1358,7 +1374,7 @@ function corsistaPag(el,c){var box=$('v45');
 
 /* ---------- 25 · Copia, Stampa (PDF) ed Email in ogni pagina ---------- */
 function barraAzioni(sec){var b=document.createElement('div');b.className='azp';b.innerHTML='<button type="button" data-az="copia" title="Copia il testo della pagina">📋 Copia</button><button type="button" data-az="stampa" title="Stampa o salva in PDF">🖨️ Stampa / PDF</button><button type="button" data-az="email" title="Manda la pagina per email">✉️ Email</button>';
-  b.onclick=function(e){var x=e.target.closest('[data-az]');if(!x)return;var inn=sec.firstChild;var tt=titolo(sec._e);var txt=tt+'\n\n'+inn.innerText.replace(/\n{3,}/g,'\n\n').trim();
+  b.onclick=function(e){var x=e.target.closest('[data-az]');if(!x)return;var inn=sec._inn;var tt=titolo(sec._e);var txt=tt+'\n\n'+inn.innerText.replace(/\n{3,}/g,'\n\n').trim();
     if(x.dataset.az==='copia'){(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(function(){x.textContent='✓ Copiato';setTimeout(function(){x.textContent='📋 Copia'},1500)},function(){x.textContent='Copia non riuscita'})}
     if(x.dataset.az==='email'){location.href='mailto:?subject='+encodeURIComponent(tt+' · X-BOX Suprema Future X')+'&body='+encodeURIComponent(txt.slice(0,1800)+(txt.length>1800?'\n…':''))}
     if(x.dataset.az==='stampa'){var w=window.open('','_blank');if(!w)return;var cl=inn.cloneNode(true);[].forEach.call(cl.querySelectorAll('button,input[type=checkbox],select,.tabs2,.chips'),function(n){if(n.tagName==='SELECT'){n.replaceWith(document.createTextNode(n.options[n.selectedIndex]?n.options[n.selectedIndex].text:''))}else if(!n.classList||!n.classList.contains('ap'))n.remove()});[].forEach.call(cl.querySelectorAll('input,textarea'),function(n){n.replaceWith(document.createTextNode(n.value||''))});
@@ -1385,6 +1401,68 @@ function lista(){var u=(DATA&&DATA.ultimi)||[];var f=filtro==='ALL'?u:u.filter(f
 function contaAttesa(){api({action:'get_approvazioni',stato:'in_attesa',sessionToken:ses},function(r){if(r.status!=='success')return;nAttesa=(r.approvazioni||[]).length;var k=$('kA');if(k)k.textContent=nAttesa;var b=$('bdA');if(b){b.textContent=nAttesa;b.hidden=!nAttesa}})}
 
 /* ---------- motore di navigazione ---------- */
+var AREE=[
+ ['giorno','☀️','Ogni giorno','Da qui inizi la giornata: cosa è successo, cosa aspetta il tuo sì, cosa fare per primo.',['oggi','approvazioni','rapporti','cerca']],
+ ['corsisti','🎓','Corsisti e Academy','Tutto sulle persone che studiano: schede, area personale, classi e inviti, corsi, programmi, attestati e richieste di aiuto.',['corsisti','areacorsisti','classi','corsi','programmi','attestati','sos','appc']],
+ ['leader','🌐','Leader','La rete dei leader: le loro pagine Suprema Point, la bacheca, gli incontri e quali percorsi danno accesso al ruolo.',['rete','diventaleader']],
+ ['marketing','📣','Marketing e contenuti','Tutto ciò che si pubblica: la campagna del momento, i post con Ginevra, la Sala Contenuti per i leader, foto e video, testimonianze e pubblicità.',['campagna','social','contenuti','materiali','testimonianze','leadgen','radio']],
+ ['contatti','👥','Contatti e CRM','Chi ti ha scritto e a che punto è: le colonne del CRM, l\'elenco completo delle richieste e i grafici del percorso.',['crmcol','crm','grafici']],
+ ['soldi','💶','Soldi e premi','Entrate, rate, Gold Card, punti e premi, tetti di spesa e i prezzi ufficiali letti da tutto il sistema.',['finanza','rate','goldcard','puntipremi','spese','ufficiali']],
+ ['agenti','🤖','Agenti AI','Alison e gli agenti: cosa fanno, cosa sanno (addestramento) e la chiave di Claude con la spesa.',['agenti','anthropic']],
+ ['posta','✉️','Posta e comunicazione','Le email per indirizzo, quelle con parole d\'allarme e gli strumenti per scrivere a tutti.',['postaalias','posta','comunic']],
+ ['sistema','🔒','Privato e sistema','Le tue cose private, i documenti, le impostazioni, la sicurezza e il manuale.',['privato','vault','impostazioni','controlli','servizi','manuale','guida']]
+];
+var GUIDA={
+ oggi:'Aprila per prima ogni mattina: ti dice gli avvisi, gli appuntamenti di oggi e la cosa più urgente da fare.',
+ approvazioni:'Qui arriva tutto ciò che aspetta il tuo sì: corsisti, Gold Card, premi, post. Il numero sul riquadro dice quante sono.',
+ rapporti:'I riassunti di Alison delle 9, 17 e 21: cosa è entrato, cosa è stato fatto, cosa resta.',
+ cerca:'Scrivi un nome, un\'email, un telefono o un codice SFX: la trovi ovunque sia (corsisti, CRM, Gold Card, posta, vault).',
+ corsisti:'La scheda di ogni corsista: percorso, stato, compiti, punti, scadenze, invito Classroom e pagina Suprema Point.',
+ areacorsisti:'Le regole dell\'area personale dei corsisti (/area/): accesso, Classroom e lezioni.',
+ classi:'Gli elenchi per classe (CEO, Leader, Gold, Premium, Enterprise, Non abbonati, Leader Special, Utenti Special, Conferenze). Inviti per email e WhatsApp e conferenze di gruppo con il link Meet.',
+ corsi:'Le richieste arrivate dai moduli dei corsi e delle prove gratuite.',
+ programmi:'Il contenuto dei corsi: moduli, quiz e checklist, con l\'editor.',
+ attestati:'Gli attestati con QR di verifica: partono da soli a fine percorso, qui li controlli o li rimandi.',
+ sos:'Le richieste di aiuto mandate dai corsisti dalla loro area: rispondi e segna risolto.',
+ appc:'Il link e il QR per mettere l\'icona Suprema sul telefono dei corsisti.',
+ rete:'Le pagine Suprema Point dei leader (si modificano solo da qui), la bacheca, i premi e l\'incontro settimanale.',
+ diventaleader:'Decidi quali percorsi danno accesso al ruolo di leader e cosa si vede sulla landing.',
+ campagna:'La campagna del momento (ora Black 365): la scrivi una volta, la approvi e cambia landing, tutti i Point e /campagna. Qui trovi anche i numeri e il kit di grafiche.',
+ social:'I post sui social di Suprema: Ginevra scrive, tu approvi e in «Pubblica in automatico» programmi giorno, ora e canali.',
+ contenuti:'I post per i leader: lunedì valore, mercoledì dietro le quinte, giovedì «La mia voce», venerdì invito. Ginevra prepara la settimana, tu approvi.',
+ materiali:'Foto, video, testi, slide e PDF ufficiali da usare e da dare ai leader.',
+ testimonianze:'Le recensioni lasciate sulla landing: approvi quelle vere, il filtro toglie le offese.',
+ leadgen:'Da dove arrivano i contatti: Meta Lead Ads, WhatsApp e altre fonti.',
+ radio:'La musica della landing: un brano per sezione.',
+ crmcol:'I contatti in colonne: Nuovo → Contattato → Appuntamento → Iscritto. Li sposti con un tocco.',
+ crm:'L\'elenco completo delle richieste e dei contatti, con le schede del Foglio.',
+ grafici:'Quante persone passano da visita a modulo, prova e pagamento, con la calcolatrice.',
+ finanza:'Il registro di entrate e uscite, la regola 60/30/10, le imposte e le scadenze.',
+ rate:'I piani di pagamento a rate: promemoria automatici e ricevute.',
+ goldcard:'Le Gold Card: richiesta, approvazione ed email partono in automatico, qui controlli.',
+ puntipremi:'Le regole dei punti, i premi e i bonus: li decidi tu, poi approvi (mai soldi come premio).',
+ spese:'Quanto si spende al mese (Claude, servizi): avviso su Telegram all\'80% e al 100%.',
+ ufficiali:'Prezzi, date e link ufficiali: li cambi qui e si aggiornano ovunque.',
+ agenti:'Alison e gli agenti (Ginevra, Calliope, Chiara, Nicole, Tally): cosa fanno e il loro addestramento, che puoi modificare.',
+ anthropic:'La chiave di Claude per gli agenti, il modello usato e la spesa.',
+ postaalias:'La posta divisa per indirizzo (ceo@, segreteria@, corsisti@…): Apri e Fatto.',
+ posta:'Le email che contengono parole d\'allarme, da guardare subito.',
+ comunic:'Scorciatoie per scrivere: posta, social, WhatsApp e calendario.',
+ privato:'Solo tuo: agenda, note, decisioni, documenti e copie di sicurezza.',
+ vault:'I documenti ufficiali e le 90 regole di lavoro.',
+ impostazioni:'Prezzi, pagamenti, orari e notifiche: una sola fonte per tutto il sistema.',
+ controlli:'Notifiche, interruttore di emergenza (Kill Switch) e stato del sistema.',
+ servizi:'Stato dei servizi, copie su Drive, modalità prova e lettura offline.',
+ manuale:'Il manuale breve: cosa fare e quando, per te e per i leader.',
+ guida:'Questa guida: tutte le sezioni divise per argomento, con a cosa servono.'
+};
+function areaDi(id){for(var i=0;i<AREE.length;i++)if(AREE[i][4].indexOf(id)>=0)return AREE[i];return null}
+function barraAree(){return '<div class="aree">'+AREE.map(function(a){return '<div class="aw"><button type="button" class="ab" data-area="'+a[0]+'">'+a[1]+' '+esc(a[2])+' ▾</button><div class="adrop"><p class="empty" style="margin:2px 6px 8px">'+esc(a[3])+'</p>'+a[4].map(function(id){var p=P[id];return p?'<button type="button" data-go="'+id+'"><span class="ai">'+p.ic+'</span><span><b>'+esc(p.t)+'</b><small>'+esc(p.d||'')+'</small></span></button>':''}).join('')+'</div></div>'}).join('')+'</div>'}
+function areeRaggruppate(){return AREE.map(function(a){return '<div class="card agr" id="area-'+a[0]+'"><h3>'+a[1]+' '+esc(a[2])+'</h3><p class="empty" style="margin-top:-4px">'+esc(a[3])+'</p><div class="tiles mini">'+a[4].filter(function(id){return P[id]}).map(tile).join('')+'</div></div>'}).join('')}
+P.guida={t:'Guida della X-BOX',ic:'📖',d:'Tutte le sezioni per argomento e a cosa servono',parent:'home',menu:1,r:function(el){
+  el.innerHTML='<h2 class="pt">Guida della X-BOX</h2><p class="ps">La X-BOX è divisa in '+AREE.length+' argomenti. In ogni sezione, in alto, trovi «ℹ️ A cosa serve» con la spiegazione breve. Dalla pagina iniziale passa con il mouse (o tocca) un argomento per vedere tutte le sue sezioni.</p>'+
+   AREE.map(function(a){return card(a[1]+' '+esc(a[2]),'<p>'+esc(a[3])+'</p>'+a[4].filter(function(id){return P[id]&&id!=='guida'}).map(function(id){var p=P[id];return '<div class="ap"><div><b>'+p.ic+' '+esc(p.t)+'</b><small>'+esc(GUIDA[id]||p.d||'')+'</small></div><div class="act"><button class="nb" data-go="'+id+'">Apri</button></div></div>'}).join(''))}).join('')}};
+
 var STACK=[],FWD=[],LASTMENU={id:'home'};
 function titolo(e){var p=P[e.id];return p.title?p.title(e.pa):p.t}
 function percorso(e){var out=[],cur=e;while(cur){out.unshift(cur);var p=P[cur.id];cur=p.parent?{id:p.parent}:null}return out}
@@ -1393,8 +1471,8 @@ function disegnaBarra(){var top=STACK[STACK.length-1];
   $('crumbs').innerHTML=percorso(top).map(function(e,i,arr){return (i?'<span>›</span>':'')+'<button type="button" data-crumb="'+e.id+'"'+(e.pa?' data-pa="'+esc(e.pa)+'"':'')+'>'+esc(titolo(e))+'</button>'}).join('');
   $('stage').style.setProperty('--x',1);document.documentElement.style.setProperty('--nbh',$('nbar').offsetHeight+'px');
 }
-function crea(e){var d=document.createElement('section');d.className='sheet';d.setAttribute('aria-label',titolo(e));var inn=document.createElement('div');inn.className='in';d.appendChild(inn);d._e=e;d.appendChild(barraAzioni(d));return d}
-function disegna(d){P[d._e.id].r(d.firstChild,d._e.pa)}
+function crea(e){var d=document.createElement('section');d.className='sheet';d.setAttribute('aria-label',titolo(e));var g=GUIDA[e.id],ar=areaDi(e.id);if(g&&e.id!=='home'&&e.id!=='guida'){var gd=document.createElement('details');gd.className='gd';gd.innerHTML='<summary>ℹ️ A cosa serve questa sezione</summary><p>'+esc(g)+'</p>'+(ar?'<p class="empty">Argomento: '+ar[1]+' '+esc(ar[2])+' · <a href="#" data-go="guida">guida completa</a></p>':'');d.appendChild(gd)}var inn=document.createElement('div');inn.className='in';d.appendChild(inn);d._e=e;d._inn=inn;d.appendChild(barraAzioni(d));return d}
+function disegna(d){P[d._e.id].r(d._inn,d._e.pa)}
 function vai(id,pa,opz){opz=opz||{};var e={id:id,pa:pa};var st=$('stage');
   if(!opz.keepFwd)FWD=[];
   var prev=st.lastElementChild;var d=crea(e);d.classList.add('enter');st.appendChild(d);disegna(d);
@@ -1412,9 +1490,9 @@ function home(){var st=$('stage');st.innerHTML='';STACK=[];FWD=[];vai('home')}
 function salta(id,pa){var i=STACK.length-1;while(i>=0&&!(STACK[i].id===id&&(STACK[i].pa||'')===(pa||'')))i--;
   if(i<0){vai(id,pa);return}while(STACK.length-1>i)indietro()}
 function menu(on){$('mnu').classList.toggle('on',on)}
-function costruisciMenu(){var G=[['Direzione',['home','oggi','cerca','approvazioni','rapporti','agenti','anthropic','ufficiali','spese','manuale','impostazioni']],['Academy e finanza',['corsisti','areacorsisti','classi','sos','rate','attestati','goldcard','puntipremi','programmi','finanza','grafici']],['Contenuti',['campagna','social','contenuti','materiali','testimonianze','radio']],['Posta e Privato',['postaalias','posta','privato','vault']],['Rete Leader',['rete','diventaleader']],['Contatti',['crmcol','crm','leadgen']],['Operativo',['corsi','comunic','appc','servizi','controlli']]];
+function costruisciMenu(){var G=[['Inizio',['home']]].concat(AREE.map(function(x){return [x[1]+' '+x[2],x[4]]}));
   $('mnav').innerHTML='<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><img src="../favicon.png" alt="" style="width:40px;height:40px;border-radius:50%;border:1.5px solid #D4AF37"><b style="font:700 20px Cinzel,serif;color:#00E5FF">X-BOX</b></div>'+
-   G.map(function(g){return '<details open><summary>'+esc(g[0])+'</summary>'+g[1].map(function(id){return '<button class="mi" type="button" data-go="'+id+'">'+P[id].ic+' '+esc(P[id].t)+'</button>'}).join('')+'</details>'}).join('')+
+   G.map(function(g,i){return '<details'+(i<2?' open':'')+'><summary>'+esc(g[0])+'</summary>'+g[1].filter(function(id){return P[id]}).map(function(id){return '<button class="mi" type="button" data-go="'+id+'" title="'+esc(P[id].d||'')+'">'+P[id].ic+' '+esc(P[id].t)+'</button>'}).join('')+'</details>'}).join('')+
    MENU.map(function(g){return '<details><summary>'+esc(g[0])+'</summary>'+g[1].map(function(k){var x=L[k];return '<a class="mi" href="'+esc(x.u)+'" target="_blank" rel="noopener">'+x.i+' '+esc(x.t)+'</a>'}).join('')+'</details>'}).join('')}
 var MENU=[['Collegamenti CRM',['crm','unico','backend','supaT']],['Collegamenti corsi',['corsi','prova','confer','tBase','tGold','tPrem','tEnt']],['Moduli Tally',['tally','tProva','tConf']],['Sistema',['script','supa','capac','logs','sumup','drive']],['Claude e progetto',['claude','todo']]];
 
@@ -1429,7 +1507,7 @@ $('nBack').onclick=indietro;$('nFwd').onclick=avanti;$('nHome').onclick=home;
 $('nMenu').onclick=function(){menu(!$('mnu').classList.contains('on'))};$('mshade').onclick=function(){menu(false)};
 $('nLast').onclick=function(){salta(LASTMENU.id,LASTMENU.pa)};
 $('nExit').onclick=function(){try{offPulisci()}catch(_){}api({action:'logout',sessionToken:ses},function(){});ses=null;try{sessionStorage.removeItem('xbox_ses')}catch(x){}location.reload()};
-document.addEventListener('click',function(e){var g=e.target.closest('[data-go]');if(g){e.preventDefault();vai(g.dataset.go,g.dataset.pa);return}
+document.addEventListener('click',function(e){var ab=e.target.closest('.ab');[].forEach.call(document.querySelectorAll('.aw.on'),function(w){if(!ab||w!==ab.parentNode)w.classList.remove('on')});if(ab){ab.parentNode.classList.toggle('on');return}var g=e.target.closest('[data-go]');if(g){e.preventDefault();vai(g.dataset.go,g.dataset.pa);return}
   var c=e.target.closest('[data-crumb]');if(c){salta(c.dataset.crumb,c.dataset.pa)}});
 document.addEventListener('keydown',function(e){if($('app').hidden)return;var t=e.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;
   if(e.key==='Escape'){if($('mnu').classList.contains('on'))menu(false);else indietro()}
