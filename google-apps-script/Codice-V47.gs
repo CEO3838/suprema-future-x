@@ -363,6 +363,7 @@ function routeAction_(body) {
     case 'regole_bozza': requireSession_(body.sessionToken); return salvaBozzaRegole_(body);
     case 'regole_approva': requireSession_(body.sessionToken); return approvaRegole_(body);
     case 'regole_scarta': requireSession_(body.sessionToken); return scartaBozzaRegole_(body);
+    case 'campagna_ripristina': requireSession_(body.sessionToken); return ripristinaCampagna_(body);
     case 'assegna_bonus': requireSession_(body.sessionToken); return assegnaBonus_(body);
     case 'punti_movimenti': requireSession_(body.sessionToken); return { status: 'success', movimenti: supa_('get', 'punti_movimenti?select=*&order=creato_il.desc&limit=' + Math.min(Number(body.limit) || 60, 300)) };
     case 'get_regole_pubbliche': return getRegolePubbliche_();
@@ -403,6 +404,7 @@ function routeAction_(body) {
     case 'incontri_leader_presenze': requireSession_(body.sessionToken); return presenzeIncontro_(body);
     case 'promo_carica': requireSession_(body.sessionToken); return caricaPromo_(body);
     case 'get_promozioni_pubbliche': return promozioniPubbliche_();
+    case 'get_campagna': return campagnaPubblica_();
     case 'get_dati_ufficiali': return datiUfficiali_();
     case 'corsista_cartella': requireSession_(body.sessionToken); return cartellaCorsistaCeo_(body);
     case 'cartelle_scadute': requireSession_(body.sessionToken); return { status: 'success', fatte: cartelleSolaLettura_() };
@@ -2419,7 +2421,7 @@ function PROVA_GOLD_CARD() {
  * - Testimonianze dalla landing: filtro parole + controllo IA; le critiche educate passano,
  *   offese, volgarità, bestemmie, violenza, razzismo, sessismo, politica e religione no.
  * ========================================================================== */
-const REGOLE_CEO_ = ['punti_regole', 'premi_catalogo', 'diventa_leader'];
+const REGOLE_CEO_ = ['punti_regole', 'premi_catalogo', 'diventa_leader', 'campagna'];
 const CHIAVI_PUNTI_ = ['CONFERENZA_CEO', 'PROVA_8_GIORNI', 'CORSO_SUPREMA_BASE', 'CORSO_SUPREMA_GOLD', 'CORSO_SUPREMA_PREMIUM', 'CORSO_SUPREMA_ENTERPRISE', 'ATTIVAZIONE_GOLD_CARD', 'PROMO_SFX_365'];
 const PERCORSI_LEADER_ = ['base', 'gold', 'premium', 'enterprise'];
 const RE_RECLUTAMENTO_ = /iscri|reclut|invit|portat|amic|present[ao]t|sponsor|downline|affiliat/i;
@@ -2487,7 +2489,36 @@ function validaRegole_(chiave, b) {
     const percorsi = PERCORSI_LEADER_.map(function (k) { const r = L.filter(function (x) { return x && x.chiave === k; })[0] || {}; return { chiave: k, nome: nomi[k], operativo: r.operativo === true }; });
     return { ok: true, valore: { visibile: b && b.visibile === true, percorsi: percorsi, nota: testo(b && b.nota, 400) } };
   }
+  if (chiave === 'campagna') {
+    const lnk = function (v) { v = String(v || '').trim(); return /^(https:\/\/|\/)/.test(v) ? v.slice(0, 400) : ''; };
+    const data = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : ''; };
+    const punti = (Array.isArray(b && b.punti) ? b.punti : []).slice(0, 6).map(function (x) { return { t: testo(x && x.t, 40), d: testo(x && x.d, 200) }; }).filter(function (x) { return x.t || x.d; });
+    const v = { attiva: b && b.attiva === true, slug: String((b && b.slug) || 'campagna').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'campagna',
+      occhiello: testo(b && b.occhiello, 60), titolo: testo(b && b.titolo, 100), sottotitolo: testo(b && b.sottotitolo, 200), testo: String((b && b.testo) || '').trim().slice(0, 2000),
+      punti: punti, video: lnk(b && b.video), poster: lnk(b && b.poster), foto: lnk(b && b.foto), cta_testo: testo(b && b.cta_testo, 60), cta_link: lnk(b && b.cta_link), inizio: data(b && b.inizio), fine: data(b && b.fine) };
+    if (!v.titolo) return { errore: 'Scrivi il titolo della campagna.' };
+    const off = controllaParole_([v.titolo, v.sottotitolo, v.testo].concat(punti.map(function (x) { return x.t + ' ' + x.d; })).join(' '));
+    if (off.length) return { errore: 'Il testo contiene parole o temi non ammessi (' + off.join(', ') + ').' };
+    return { ok: true, valore: v };
+  }
   return { errore: 'Regola non riconosciuta' };
+}
+function campagnaPubblica_() {
+  const cache = CacheService.getScriptCache();
+  const c = cache.get('CAMPAGNA_PUB'); if (c) return JSON.parse(c);
+  const a = (leggiImpostazione_('campagna') || {}).attivo, oggi = oggiRoma_();
+  const ok = a && a.attiva && (!a.inizio || a.inizio <= oggi) && (!a.fine || a.fine >= oggi);
+  const out = { status: 'success', campagna: ok ? a : null };
+  try { cache.put('CAMPAGNA_PUB', JSON.stringify(out), 300); } catch (e) {}
+  return out;
+}
+function ripristinaCampagna_(body) {
+  const att = leggiImpostazione_('campagna') || {};
+  const r = (att.storico || []).filter(function (x) { return x.versione === Number(body.versione); })[0];
+  if (!r) return { status: 'error', message: 'Versione non trovata.' };
+  att.bozza = r.attivo; att.bozza_il = new Date().toISOString();
+  supa_('post', 'impostazioni?on_conflict=chiave', [{ chiave: 'campagna', valore: att, aggiornato_il: new Date().toISOString() }], 'resolution=merge-duplicates,return=minimal');
+  return { status: 'success' };
 }
 
 function salvaBozzaRegole_(body) {
@@ -2523,12 +2554,13 @@ function approvaRegole_(body) {
   else if (chiave === 'premi_catalogo') nuovo.attivo = att.bozza.premi;
   else nuovo.attivo = att.bozza;
   nuovo.bozza = null; nuovo.versione = (Number(att.versione) || 0) + 1; nuovo.approvato_il = new Date().toISOString();
+  if (chiave === 'campagna') nuovo.storico = [{ versione: nuovo.versione, attivo: nuovo.attivo, approvato_il: nuovo.approvato_il }].concat(att.storico || []).slice(0, 15);
   supa_('post', 'impostazioni?on_conflict=chiave', [{ chiave: chiave, valore: nuovo, aggiornato_il: new Date().toISOString() }], 'resolution=merge-duplicates,return=minimal');
   const cache = CacheService.getScriptCache();
-  try { cache.remove('REGOLA_' + chiave); cache.remove('REGOLE_PUB'); } catch (e) {}
+  try { cache.remove('REGOLA_' + chiave); cache.remove('REGOLE_PUB'); cache.remove('CAMPAGNA_PUB'); } catch (e) {}
   let aggiornate = 0;
   if (chiave === 'punti_regole') aggiornate = riallineaStatiCard_();
-  const nomi = { punti_regole: 'Regole dei punti', premi_catalogo: 'Premi della Gold Card', diventa_leader: 'Diventa leader' };
+  const nomi = { punti_regole: 'Regole dei punti', premi_catalogo: 'Premi della Gold Card', diventa_leader: 'Diventa leader', campagna: 'Campagna' };
   writeAuditLog_('REGOLE_APPROVATE', chiave + ' v' + nuovo.versione);
   sendTelegramMessage_('✅ <b>' + nomi[chiave] + '</b>: approvata la versione ' + nuovo.versione + ' (sostituisce la precedente)' + (aggiornate ? '\nCard aggiornate alla nuova soglia: ' + aggiornate : ''));
   return { status: 'success', versione: nuovo.versione, cardAggiornate: aggiornate };

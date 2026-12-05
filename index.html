@@ -1491,5 +1491,16 @@ fetch(API,{method:'POST',body:JSON.stringify({action:'get_promozioni_pubbliche'}
  if(ok(p.link_cta)){$('prCta').href=p.link_cta;$('prCta').textContent=p.testo_cta||'Scopri la promozione'}
  if(p.fine){$('prDate').hidden=false;$('prDate').textContent='Valida fino al '+new Date(p.fine+'T12:00:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}}).catch(function(){})})();
 </script>
+<script>/* Campagna unica (X-BOX → Campagna): se c'è una campagna approvata e in corso, aggiorna la sezione E-commerce & Luxury Model; altrimenti resta com'è */
+(function(){var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';var S=document.getElementById('SEC-07');if(!S||!window.fetch)return;
+function e(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ok(u){return /^(https:\/\/|\/)/.test(u||'')&&!/^\/\//.test(u||'')}
+fetch(API,{method:'POST',body:JSON.stringify({action:'get_campagna'})}).then(function(r){return r.json()}).then(function(r){var c=r&&r.status==='success'&&r.campagna;if(!c)return;
+ var h=S.querySelector('.s1-claim'),l=S.querySelector('.s7-lead'),u=S.querySelector('ul.s1-name'),a=S.querySelector('.s6-cta a.btn.solid'),v=document.getElementById('s7Vid');
+ if(h)h.textContent=c.titolo;if(l&&c.sottotitolo)l.textContent=c.sottotitolo;
+ if(u&&(c.punti||[]).length)u.innerHTML=c.punti.map(function(p){return '<li><b>'+e(String(p.t||'').toUpperCase())+'</b><span>'+e(p.d)+'</span></li>'}).join('');
+ if(a){a.href='/campagna/?c='+encodeURIComponent(c.slug);a.removeAttribute('target');a.textContent=c.cta_testo||'Scopri la campagna'}
+ if(v&&ok(c.video)&&/\.(mp4|webm|mov)(\?|$)/i.test(c.video)){v.src=c.video;if(ok(c.poster))v.poster=c.poster}}).catch(function(){})})();
+</script>
 </body>
 </html>

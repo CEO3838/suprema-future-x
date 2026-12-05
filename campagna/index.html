@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campagna · Suprema Future X</title>
+<meta name="description" content="La campagna del momento di Suprema Future X: Suprema Academy, E-commerce e Luxury Model.">
+<meta name="theme-color" content="#0B192C">
+<link rel="icon" href="/media/app-icon-192.png">
+<link rel="canonical" href="https://supremafuturex.com/campagna/">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/media/casa-madre.css">
+<style>
+body{overflow-x:hidden}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.txt{white-space:pre-wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:center}
+.media{width:100%;border-radius:18px;border:1px solid rgba(212,175,55,.5);display:block;background:#000}
+.pt{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+.pt div{padding:12px 14px;border-radius:16px;border:1px solid rgba(212,175,55,.45);background:rgba(255,255,255,.55)}
+.pt b{display:block;letter-spacing:.06em;font-size:13px;color:#8A6D1F}
+.legal{font-size:12px;color:var(--muted);text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<header class="cm-top">
+  <a class="cm-brand" href="/"><img src="/media/logo-sfx-tondo.png" alt=""><span><b>SUPREMA FUTURE X</b><small>Campagna</small></span></a>
+  <a class="cm-btn" href="/">Sito ufficiale</a>
+</header>
+<main class="cm-wrap" id="app"><p class="cm-sub" style="text-align:center;margin-top:12vh">Caricamento…</p></main>
+<script>
+(function(){
+var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';
+var Q=new URLSearchParams(location.search),app=document.getElementById('app');
+var da=(Q.get('da')||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,40);
+function e(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ok(u){return /^(https:\/\/|\/)/.test(u||'')&&!/^\/\//.test(u||'')}
+var inAP=Q.get('anteprima')==='1'&&window.parent!==window;
+function nessuna(){app.innerHTML='<div class="cm-card cm-glow" style="text-align:center;margin-top:8vh"><h1 class="cm-h1">Nessuna campagna in corso</h1><p class="cm-sub">Scopri Suprema Future X sul sito ufficiale.</p><a class="cm-btn solid" href="/">Vai a Suprema Future X</a></div>'}
+(inAP?new Promise(function(res){window.addEventListener('message',function(ev){if(ev.origin===location.origin&&ev.source===window.parent&&ev.data&&ev.data.tipo==='anteprima_campagna')res({status:'success',campagna:ev.data.campagna})});window.parent.postMessage({tipo:'pronta_anteprima_campagna'},location.origin)}):fetch(API,{method:'POST',body:JSON.stringify({action:'get_campagna'})}).then(function(r){return r.json()})).then(function(r){
+ var c=r&&r.status==='success'&&r.campagna;if(!c){nessuna();return}
+ var utm='?utm_source='+(da?'point':'campagna')+'&utm_medium=campagna&utm_campaign='+encodeURIComponent(c.slug+(da?'__'+da:''));
+ document.title=c.titolo+' · Suprema Future X';
+ var media=ok(c.video)?'<video class="media" src="'+e(c.video)+'"'+(ok(c.poster)?' poster="'+e(c.poster)+'"':'')+' controls playsinline preload="metadata"></video>':(ok(c.foto)?'<img class="media" src="'+e(c.foto)+'" alt="'+e(c.titolo)+'">':'');
+ app.innerHTML=(inAP?'<div class="cm-card" style="border:2px solid #D4AF37;text-align:center;font-weight:700">👁 ANTEPRIMA della bozza: il pubblico vede la versione approvata.</div>':'')+
+ '<section class="cm-card cm-glow"><div class="cm-eye">'+e(c.occhiello||'Suprema Future X · Campagna')+'</div><h1 class="cm-h1">'+e(c.titolo)+'</h1>'+(c.sottotitolo?'<p class="cm-sub">'+e(c.sottotitolo)+'</p>':'')+
+ '<div class="grid" style="margin-top:12px">'+media+'<div>'+(c.testo?'<div class="txt">'+e(c.testo)+'</div>':'')+
+ '<div class="btns">'+(ok(c.cta_link)&&c.cta_testo?'<a class="cm-btn solid" href="'+e(c.cta_link)+(/^\//.test(c.cta_link)&&c.cta_link.indexOf('?')<0?utm:'')+'"'+(/^https/.test(c.cta_link)?' target="_blank" rel="noopener"':'')+'>'+e(c.cta_testo)+'</a>':'')+'<a class="cm-btn" href="https://tally.so/r/xVM4AJ'+utm+'" target="_blank" rel="noopener">🎙️ Conferenza gratuita con il CEO</a></div></div></div>'+
+ ((c.punti||[]).length?'<div class="pt">'+c.punti.map(function(p){return '<div><b>'+e(p.t)+'</b>'+e(p.d)+'</div>'}).join('')+'</div>':'')+'</section>'+
+ '<section class="cm-card"><h2 class="cm-h2">Gli strumenti di Suprema Future X</h2><div class="btns"><a class="cm-btn" href="/'+utm+'#SEC-05">🎓 Suprema Academy</a><a class="cm-btn" href="/'+utm+'#SEC-PROMO">🎁 Promozioni</a><a class="cm-btn" href="/'+utm+'#SEC-MAT">📂 Materiali</a><a class="cm-btn" href="https://tally.so/r/rDPXQR'+utm+'" target="_blank" rel="noopener">Prova gratuita 8 giorni</a>'+(da?'<a class="cm-btn" href="/point/?n='+encodeURIComponent(da)+'">↩ Torna al Suprema Point</a>':'')+'<a class="cm-btn solid" href="/'+utm+'">🌐 Sito ufficiale</a></div></section>'+
+ '<p class="legal">Nessuna promessa di guadagno o di risultato. I percorsi si acquistano solo sul sito ufficiale. Suprema Future X di Giuliano Caratelli · <a href="/documenti.html">Privacy e documenti</a></p>';
+ if(inAP){var m=document.createElement('meta');m.name='robots';m.content='noindex';document.head.appendChild(m)}
+}).catch(nessuna);
+})();
+</script>
+</body>
+</html>
