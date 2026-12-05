@@ -77,5 +77,219 @@
    "file": "09-domanda-08.png",
    "nome": "Domande e risposte 8/8 · Spedizioni, resi e fatture?"
   }
+ ],
+ "piano": [
+  {
+   "giorno": -3,
+   "ora": "18:00",
+   "formato": "storia",
+   "file": [
+    "01-teaser-storia-meno3.png"
+   ],
+   "testo": "Sta arrivando qualcosa di nero e oro 🖤",
+   "canali": [
+    "instagram",
+    "telegram"
+   ]
+  },
+  {
+   "giorno": -1,
+   "ora": "18:00",
+   "formato": "storia",
+   "file": [
+    "02-countdown-storia-meno1.png"
+   ],
+   "testo": "Domani alle 18:00 arriva Black 365 ⏳ #Black365",
+   "canali": [
+    "instagram",
+    "telegram"
+   ]
+  },
+  {
+   "giorno": 0,
+   "ora": "18:00",
+   "formato": "post",
+   "file": [
+    "black365-post-1080x1350.png"
+   ],
+   "testo": "BLACK 365 è arrivata. 🖤✨\nIl 25% di sconto su tutto il catalogo, per 365 giorni.\n✔️ Account gratuito\n✔️ Nessun minimo d'acquisto\n✔️ Acquisti in autonomia, quando vuoi\nStile, immagine e qualità: è il Luxury Model di Suprema Future X.\n👉 supremafuturex.com/campagna\n#SupremaFutureX #Black365 #LuxuryModel #ChangeYourVision",
+   "canali": [
+    "facebook",
+    "instagram",
+    "telegram"
+   ]
+  },
+  {
+   "giorno": 0,
+   "ora": "18:05",
+   "formato": "storia",
+   "file": [
+    "black365-storia-1080x1920.png"
+   ],
+   "testo": "Il 25% tutto l'anno: supremafuturex.com/campagna",
+   "canali": [
+    "instagram"
+   ]
+  },
+  {
+   "giorno": 0,
+   "ora": "18:15",
+   "formato": "reel",
+   "file": [
+    "/media/black365-video.mp4"
+   ],
+   "testo": "Black 365: il 25% tutto l'anno. 365 giorni, zero costi di adesione. 👉 supremafuturex.com/campagna #Black365 #SupremaFutureX",
+   "canali": [
+    "facebook",
+    "instagram"
+   ]
+  },
+  {
+   "giorno": 1,
+   "ora": "18:00",
+   "formato": "carosello",
+   "file": [
+    "03-carosello-1.png",
+    "04-carosello-2.png",
+    "05-carosello-3.png"
+   ],
+   "testo": "Come si attiva Black 365? 3 passi, 2 minuti. 👉 supremafuturex.com/campagna #Black365 #SupremaFutureX",
+   "canali": [
+    "facebook",
+    "instagram",
+    "telegram"
+   ]
+  },
+  {
+   "giorno": 4,
+   "ora": "18:00",
+   "formato": "storia",
+   "file": [
+    "06-luxury-model-storia.png"
+   ],
+   "testo": "Luxury Model: immagine, stile e qualità. E nell'Academy impari a costruire un e-commerce.",
+   "canali": [
+    "instagram",
+    "telegram"
+   ]
+  },
+  {
+   "giorno": 8,
+   "ora": "12:30",
+   "formato": "storia",
+   "file": [
+    "09-domanda-01.png"
+   ],
+   "testo": "Quanto costa aderire?\nNiente. L'adesione è gratuita: crei il tuo account e il 25% è attivo.\nTutte le risposte: supremafuturex.com/campagna #Black365",
+   "canali": [
+    "instagram",
+    "telegram"
+   ]
+  },
+  {
+   "giorno": 9,
+   "ora": "12:30",
+   "formato": "storia",
+   "file": [
+    "09-domanda-02.png"
+   ],
+   "testo": "C'è un minimo d'acquisto?\nNo. Nessun minimo: acquisti quello che vuoi, quando vuoi, in autonomia.\nTutte le risposte: supremafuturex.com/campagna #Black365",
+   "canali": [
+    "instagram",
+    "telegram"
+   ]
+  },
+  {
+   "giorno": 10,
+   "ora": "12:30",
+   "formato": "storia",
+   "file": [
+    "09-domanda-03.png"
+   ],
+   "testo": "Quanto dura lo sconto?\n365 giorni: il 25% vale per 12 mesi.\nTutte le risposte: supremafuturex.com/campagna #Black365",
+   "canali": [
+    "instagram",
+    "telegram"
+   ]
+  },
+  {
+   "giorno": 11,
+   "ora": "12:30",
+   "formato": "storia",
+   "file": [
+    "09-domanda-04.png"
+   ],
+   "testo": "Su quali prodotti vale?\nSu tutto il catalogo.\nTutte le risposte: supremafuturex.com/campagna #Black365",
+   "canali": [
+    "instagram",
+    "telegram"
+   ]
+  },
+  {
+   "giorno": 12,
+   "ora": "12:30",
+   "formato": "storia",
+   "file": [
+    "09-domanda-05.png"
+   ],
+   "testo": "Fino a quando posso aderire?\nFino al 31 gennaio 2027.\nTutte le risposte: supremafuturex.com/campagna #Black365",
+   "canali": [
+    "instagram",
+    "telegram"
+   ]
+  },
+  {
+   "giorno": 13,
+   "ora": "12:30",
+   "formato": "storia",
+   "file": [
+    "09-domanda-06.png"
+   ],
+   "testo": "Devo vendere o portare altre persone?\nNo. Acquisti solo per te. Nessun obbligo e nessun impegno.\nTutte le risposte: supremafuturex.com/campagna #Black365",
+   "canali": [
+    "instagram",
+    "telegram"
+   ]
+  },
+  {
+   "giorno": 14,
+   "ora": "12:30",
+   "formato": "storia",
+   "file": [
+    "09-domanda-07.png"
+   ],
+   "testo": "Come si attiva?\nVai su supremafuturex.com/campagna, lascia nome, email e telefono e crea il tuo account gratuito.\nTutte le risposte: supremafuturex.com/campagna #Black365",
+   "canali": [
+    "instagram",
+    "telegram"
+   ]
+  },
+  {
+   "giorno": 15,
+   "ora": "12:30",
+   "formato": "storia",
+   "file": [
+    "09-domanda-08.png"
+   ],
+   "testo": "Spedizioni, resi e fatture?\nTrovi tutto nella scheda «Condizioni della promo» sul sito. Per altri dubbi scrivi a segreteria@supremafuturex.com.\nTutte le risposte: supremafuturex.com/campagna #Black365",
+   "canali": [
+    "instagram",
+    "telegram"
+   ]
+  },
+  {
+   "giorno": 14,
+   "ora": "18:00",
+   "formato": "post",
+   "file": [
+    "08-richiamo-finale-post.png"
+   ],
+   "testo": "Hai già il tuo 25%? Black 365: un anno di vantaggi, zero costi di adesione. 👉 supremafuturex.com/campagna #SupremaFutureX #Black365 #LuxuryModel #ChangeYourVision",
+   "canali": [
+    "facebook",
+    "instagram",
+    "telegram"
+   ]
+  }
  ]
 }
