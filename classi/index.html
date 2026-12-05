@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Classi · Suprema Future X</title>
+<meta name="description" content="Chiedi di entrare in una classe di Suprema Future X: conferenze di gruppo con il CEO, classe aperta e Utenti Special.">
+<meta name="theme-color" content="#0B192C">
+<link rel="icon" href="/media/app-icon-192.png">
+<link rel="canonical" href="https://supremafuturex.com/classi/">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/media/casa-madre.css">
+<style>
+body{overflow-x:hidden}
+.f{display:grid;gap:12px;margin-top:12px}
+.f label{display:grid;gap:6px;font-weight:600}
+.f input,.f select{height:48px;border-radius:14px;border:1px solid rgba(212,175,55,.6);padding:0 14px;font:500 16px Inter,sans-serif;background:#fff;color:#0B192C}
+.ck{display:flex!important;grid-template-columns:none!important;gap:10px!important;align-items:flex-start;font-weight:400!important}
+.ck input{height:22px;width:22px;flex:none}
+.hp{position:absolute;left:-9999px}
+.msg{font-weight:700;margin-top:10px}
+.legal{font-size:12px;color:var(--muted);text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<header class="cm-top">
+  <a class="cm-brand" href="/"><img src="/media/logo-sfx-tondo.png" alt=""><span><b>SUPREMA FUTURE X</b><small>Classi</small></span></a>
+  <a class="cm-btn" href="/">Sito ufficiale</a>
+</header>
+<main class="cm-wrap">
+<section class="cm-card cm-glow">
+  <div class="cm-eye">Suprema Future X · Classi</div>
+  <h1 class="cm-h1">Entra in una classe</h1>
+  <p class="cm-sub">Lascia i tuoi dati e scegli la classe: la richiesta arriva al CEO. Quando viene accettata ricevi l'invito per email, con i giorni e il link degli incontri.</p>
+  <form class="f" id="f" novalidate>
+    <label>Classe
+      <select id="c">
+        <option value="conferenze">Conferenze di gruppo con il CEO</option>
+        <option value="non_abbonati">Classe aperta (senza abbonamento)</option>
+        <option value="utenti_special">Utenti Special</option>
+      </select>
+    </label>
+    <label>Nome e cognome<input id="n" autocomplete="name" required></label>
+    <label>Email<input id="e" type="email" autocomplete="email" required></label>
+    <label>Telefono / WhatsApp (facoltativo)<input id="w" type="tel" autocomplete="tel"></label>
+    <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label class="ck"><input type="checkbox" id="p"> <span>Ho letto l'<a href="/documenti.html" target="_blank" rel="noopener">informativa privacy</a> e accetto di ricevere inviti agli incontri per email e WhatsApp. Posso togliermi quando voglio.</span></label>
+    <button class="cm-btn solid" type="submit" id="b">Chiedi di entrare</button>
+    <div class="msg" id="m" role="status"></div>
+  </form>
+</section>
+<p class="legal">Nessuna promessa di guadagno o di risultato. Suprema Future X di Giuliano Caratelli · <a href="/documenti.html">Privacy e documenti</a></p>
+</main>
+<script>
+(function(){
+var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';
+var $=function(i){return document.getElementById(i)},q=new URLSearchParams(location.search).get('c');
+if(q&&$('c').querySelector('option[value="'+q.replace(/[^a-z_]/g,'')+'"]'))$('c').value=q;
+$('f').onsubmit=function(ev){ev.preventDefault();var m=$('m');
+ if($('n').value.trim().length<2){m.textContent='Scrivi nome e cognome.';return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('e').value.trim())){m.textContent='Scrivi un\'email valida.';return}
+ if(!$('p').checked){m.textContent='Serve il consenso all\'informativa privacy.';return}
+ $('b').disabled=true;m.textContent='Invio…';
+ fetch(API,{method:'POST',body:JSON.stringify({action:'classe_richiesta',classe:$('c').value,nome:$('n').value.trim(),email:$('e').value.trim(),whatsapp:$('w').value.trim(),consenso:true,hp:$('hp').value})}).then(function(r){return r.json()}).then(function(r){
+  if(r.status==='success'){$('f').innerHTML='<p class="cm-sub" style="font-weight:700">✅ Richiesta inviata. Quando viene accettata ricevi l\'invito per email.</p>'}else{m.textContent=r.message||'Errore, riprova.';$('b').disabled=false}
+ }).catch(function(){m.textContent='Connessione non riuscita, riprova.';$('b').disabled=false});
+};
+})();
+</script>
+</body>
+</html>
