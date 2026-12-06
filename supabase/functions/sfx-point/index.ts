@@ -73,11 +73,21 @@ async function calcolaAcademy(L: J[]): Promise<J> {
         prog = e.metrica === "contatti" ? ld.length : e.metrica === "iscritti" ? ld.filter((x: J) => x.stato === "iscritto").length : e.metrica === "conferenze" ? ld.filter((x: J) => /CONFERENZA/.test(x.tipo)).length : e.metrica === "crm" ? ev.filter((x: J) => x.tipo === "crm").length : ev.filter((x: J) => x.tipo === "xdisk_accesso").length;
       }
       const fatto = !!s.fatto_il || (prog !== null && !!e.soglia && prog >= e.soglia);
-      if ((e.tipo === "compito" || e.tipo === "obiettivo") && !fatto && e.scadenza) {
+      if (["compito", "obiettivo", "modulo", "scheda"].includes(e.tipo) && !fatto && e.scadenza) {
         if (e.scadenza < g) { liv = 2; motivi.push("scaduto: " + e.titolo); } else if (e.scadenza <= tra7) { liv = Math.max(liv, 1); motivi.push("scade il " + e.scadenza + ": " + e.titolo); }
       }
-      return { id: e.id, tipo: e.tipo, titolo: e.titolo, testo: e.testo, url: e.url, metrica: e.metrica, soglia: e.soglia, da: e.da, scadenza: e.scadenza, progresso: prog, fatto, fatto_il: s.fatto_il || null, aperto_il: s.aperto_il || null, aperture: s.aperture || 0, nota: s.nota || "" };
+      return { id: e.id, tipo: e.tipo, titolo: e.titolo, testo: e.testo, url: e.url, metrica: e.metrica, soglia: e.soglia, da: e.da, scadenza: e.scadenza, kit: e.kit || null, ordine: e.ordine || 0, campi: e.campi || null, risposte: s.risposte || null, progresso: prog, fatto, fatto_il: s.fatto_il || null, aperto_il: s.aperto_il || null, aperture: s.aperture || 0, nota: s.nota || "", bloccato: false };
+    }).sort((a: J, b: J) => (a.kit ? 0 : 1) - (b.kit ? 0 : 1) || String(a.kit || "").localeCompare(String(b.kit || "")) || a.ordine - b.ordine);
+    // sequenza: dentro un kit ogni passo si apre quando è completato quello prima (gli obiettivi con numero non bloccano)
+    const fermo: J = {};
+    elementi.forEach((e: J) => {
+      if (!e.kit) return;
+      e.bloccato = !!fermo[e.kit]; e.passo = 0;
+      const completo = ["compito", "modulo", "scheda"].includes(e.tipo) ? e.fatto : e.tipo === "obiettivo" ? true : !!e.aperto_il;
+      if (!completo) fermo[e.kit] = true;
     });
+    const nk: J = {}; elementi.forEach((e: J) => { if (e.kit) { nk[e.kit] = (nk[e.kit] || 0) + 1; e.passo = nk[e.kit]; } });
+    elementi.forEach((e: J) => { if (e.kit) e.passi = nk[e.kit]; });
     const base = l.xdisk_ultimo_accesso || l.creato_il || new Date().toISOString();
     const gg = (Date.now() - new Date(base).getTime()) / 864e5;
     if (gg > 14) { liv = 2; motivi.push(l.xdisk_ultimo_accesso ? "non entra nella X-DISK da " + Math.floor(gg) + " giorni" : "non è mai entrato nella X-DISK"); }
@@ -167,11 +177,13 @@ async function alison(b: J, dove: string) {
 async function xdDati(s: J) {
   const l = await leader(s.id); if (!l) return { status: "error", message: "Point non trovato" };
   const v = vociAttive(l);
-  const [lead, ev, mod, campagna, A] = await Promise.all([
+  const [lead, ev, mod, campagna, A, sch, att] = await Promise.all([
     db("GET", "point_lead?select=*&point_id=eq." + enc(l.id) + "&order=creato_il.desc&limit=500"),
     db("GET", "point_eventi?select=tipo,il&point_id=eq." + enc(l.id) + "&il=gte." + enc(iso(30 * 864e5)) + "&limit=20000"),
     db("GET", "point_modifiche?select=id,campi,stato,creato_il,deciso_il&point_id=eq." + enc(l.id) + "&order=creato_il.desc&limit=20"),
     impostazione("campagna"), calcolaAcademy([l]),
+    db("GET", "point_scheda?select=*&point_id=eq." + enc(l.id)),
+    db("GET", "point_lead_attivita?select=id,lead_id,tipo,testo,chi,il&point_id=eq." + enc(l.id) + "&order=il.desc&limit=1000"),
   ]);
   const da7 = iso(7 * 864e5), conta = (t: string, da?: string) => ev.filter((e: J) => e.tipo === t && (!da || e.il >= da)).length;
   const msg = v.messaggi ? (await db("GET", "point_messaggi?select=id,da,testo,letto_il,creato_il&point_id=eq." + enc(l.id) + "&order=creato_il.desc&limit=100")).reverse() : [];
@@ -180,16 +192,17 @@ async function xdDati(s: J) {
     const c = (await db("GET", "academy_classi?select=id,nome,descrizione&id=eq." + Number(l.classe_id)))[0];
     if (c) classe = { nome: c.nome, descrizione: c.descrizione, compagni: (await db("GET", "leader?select=nome_point,nome&classe_id=eq." + Number(l.classe_id) + "&id=neq." + enc(l.id))).map((x: J) => x.nome_point || x.nome) };
   }
-  const el = (A[l.id] || { elementi: [] }).elementi;
+  const el = (A[l.id] || { elementi: [] }).elementi.map((e: J) => e.bloccato && !s.ceo ? { ...e, testo: null, url: null, campi: null } : e);
   const ca = campagna && campagna.attivo; const g = oggi();
   const cOk = ca && ca.attiva && (!ca.inizio || ca.inizio <= g) && (!ca.fine || ca.fine >= g);
   return { status: "success", libero: !!s.libero, ceo: !!s.ceo,
     academy: { voci: v, stato_percorso: l.stato_percorso || "attivo", messaggi: msg, nonLetti: msg.filter((m: J) => m.da === "ceo" && !m.letto_il).length,
-      academy: v.academy ? el.filter((e: J) => e.tipo !== "compito" && e.tipo !== "obiettivo") : [], obiettivi: v.obiettivi ? el.filter((e: J) => e.tipo === "compito" || e.tipo === "obiettivo") : [], classe, metriche: METRICHE },
+      academy: v.academy ? el.filter((e: J) => e.kit || (e.tipo !== "compito" && e.tipo !== "obiettivo")) : [], obiettivi: v.obiettivi ? el.filter((e: J) => (e.tipo === "compito" || e.tipo === "obiettivo") && !e.bloccato) : [], classe, metriche: METRICHE },
+    scheda: sch[0] || null, campiScheda: CAMPI_SCHEDA,
     point: { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + " Point"), stato: l.stato, titolo: l.titolo, bio: l.bio, storia: l.storia, foto_url: l.foto_url, video_url: l.video_url, citta: l.citta, whatsapp: l.whatsapp, email_pubblica: l.email_pubblica, social: l.social || {}, frase: l.frase, orari: l.orari, eventi: l.eventi },
     alison: { attiva: !!l.anthropic_key, fine_chiave: l.anthropic_key ? String(l.anthropic_key).slice(-4) : "", attiva_il: l.anthropic_attiva_il, risposte30: conta("alison_pagina") + conta("alison_xdisk") },
     numeri: { visite7: conta("visita", da7), visite30: conta("visita"), contatti: lead.length, nuovi: lead.filter((x: J) => x.stato === "nuovo").length, daChiamare: lead.filter((x: J) => x.stato === "da_chiamare").length, iscritti: lead.filter((x: J) => x.stato === "iscritto").length, promemoriaOggi: lead.filter((x: J) => x.promemoria && x.promemoria <= g).length },
-    contatti: v.contatti ? lead.map((x: J) => ({ id: x.id, tipo: TIPI[x.tipo] || x.tipo, nome: s.libero ? nascondi("nome", x.nome) : x.nome, email: s.libero ? nascondi("email", x.email) : x.email, telefono: s.libero ? nascondi("tel", x.telefono) : x.telefono, messaggio: x.messaggio, stato: x.stato, note: x.note, promemoria: x.promemoria, creato_il: x.creato_il })) : [],
+    contatti: v.contatti ? lead.map((x: J) => ({ id: x.id, tipo: TIPI[x.tipo] || x.tipo, nome: s.libero ? nascondi("nome", x.nome) : x.nome, email: s.libero ? nascondi("email", x.email) : x.email, telefono: s.libero ? nascondi("tel", x.telefono) : x.telefono, messaggio: x.messaggio, stato: x.stato, note: x.note, promemoria: x.promemoria, creato_il: x.creato_il, fonte: x.fonte || null, tipoCod: x.tipo, diario: att.filter((a: J) => a.lead_id === x.id).slice(0, 30) })) : [],
     modifiche: mod, campagna: cOk ? { slug: ca.slug, titolo: ca.titolo } : null };
 }
 async function leadAggiorna(pointId: string | null, b: J, chi: string) {
@@ -203,6 +216,26 @@ async function leadAggiorna(pointId: string | null, b: J, chi: string) {
   await evento(x.point_id, "crm", { lead: id, da: x.stato, a: p.stato || x.stato, chi });
   if (p.stato === "iscritto" && x.stato !== "iscritto") await avvisaCeo("🎉 <b>Point " + escTg(x.point_id) + "</b>: " + escTg(x.nome || "un contatto") + " segnato come «iscritto» nella X-DISK.");
   return { status: "success" };
+}
+const CAMPI_SCHEDA = ["nome_point", "titolo", "frase", "bio", "storia", "citta", "whatsapp", "email_pubblica", "foto_url", "video_url", "orari", "eventi", "social", "codice_accettato", "consenso_pubblicazione"];
+function pulisciScheda(r: J) {
+  const c: J = {};
+  CAMPI_SCHEDA.forEach((k) => {
+    if (r[k] === undefined) return;
+    if (k === "social") { const so: J = {}; ["instagram", "facebook", "tiktok", "youtube", "linkedin"].forEach((x) => { const v = String((r.social || {})[x] || "").trim(); if (v) so[x] = v.slice(0, 300); }); c.social = so; }
+    else if (k === "codice_accettato" || k === "consenso_pubblicazione") c[k] = r[k] === true;
+    else c[k] = String(r[k] ?? "").slice(0, k === "storia" || k === "bio" ? 6000 : 1000);
+  });
+  return c;
+}
+/** Dalla scheda alla riga della pagina (solo campi sicuri) */
+function schedaInLeader(c: J) {
+  const p: J = {};
+  ["nome_point", "titolo", "frase", "bio", "storia", "citta", "whatsapp", "email_pubblica", "orari", "eventi"].forEach((k) => { if (c[k] !== undefined) p[k] = String(c[k] || "").trim() || null; });
+  if (c.foto_url !== undefined) p.foto_url = /^https:\/\//.test(String(c.foto_url || "")) ? c.foto_url : null;
+  if (c.video_url !== undefined) p.video_url = /^(https:\/\/|\/media\/)/.test(String(c.video_url || "")) ? c.video_url : null;
+  if (c.social) { const so: J = {}; Object.keys(c.social).forEach((k) => { if (/^https:\/\//.test(c.social[k])) so[k] = c.social[k]; }); p.social = so; }
+  return p;
 }
 const CAMPI_PROPOSTA = ["bio", "storia", "foto_url", "video_url", "citta", "whatsapp", "email_pubblica", "social", "frase", "orari", "eventi"];
 
@@ -284,14 +317,81 @@ async function routeXdisk(b: J): Promise<J> {
       return { status: "success" };
     }
     case "xdisk_fatto": {
-      await richiediVoce(s, "obiettivi");
-      const id = Number(b.elemento_id), e = (await db("GET", "academy_elementi?select=id,titolo&id=eq." + id))[0];
+      const id = Number(b.elemento_id), e = (await db("GET", "academy_elementi?select=id,titolo,kit&id=eq." + id))[0];
+      await richiediVoce(s, e && e.kit ? "academy" : "obiettivi");
       if (!e) return { status: "error", message: "Compito non trovato" };
       const fatto = b.fatto !== false;
       await db("POST", "academy_stato?on_conflict=elemento_id,point_id", [{ elemento_id: id, point_id: s.id, fatto_il: fatto ? new Date().toISOString() : null, nota: String(b.nota || "").slice(0, 1000) || null }], "resolution=merge-duplicates,return=minimal");
       if (!s.ceo) {
         await evento(s.id, fatto ? "compito_fatto" : "compito_riaperto", { elemento: id, titolo: e.titolo });
         if (fatto) { const l = (await leader(s.id))!; await avvisaCeo("✅ <b>Alison-" + l.alison_num + "</b> · " + escTg(l.nome_point || l.nome) + " ha segnato come fatto: «" + escTg(e.titolo) + "»" + (b.nota ? "\n📝 " + escTg(String(b.nota).slice(0, 300)) : "")); }
+      }
+      return { status: "success" };
+    }
+    case "xdisk_lead_nuovo": {
+      await richiediVoce(s, "contatti");
+      if (s.libero) return { status: "error", message: "Per aggiungere contatti imposta prima la tua password (🔒 Accesso)." };
+      if (b.consenso !== true) return { status: "error", message: "Puoi aggiungere una persona solo se ti ha dato il consenso a essere ricontattata." };
+      const nome = String(b.nome || "").trim().slice(0, 120), tel = String(b.telefono || "").trim().slice(0, 30), em = String(b.email || "").trim().slice(0, 160);
+      if (nome.length < 2 || (!tel && !em)) return { status: "error", message: "Scrivi il nome e almeno telefono o email." };
+      const tot = await db("GET", "point_lead?select=id&point_id=eq." + enc(s.id) + "&fonte=eq.manuale&creato_il=gte." + enc(iso(864e5)) + "&limit=101");
+      if (tot.length >= 100) return { status: "error", message: "Hai già aggiunto molti contatti oggi: riprova domani." };
+      const r = await db("POST", "point_lead", [{ point_id: s.id, tipo: "MANUALE", nome, telefono: tel, email: em, messaggio: String(b.note || "").slice(0, 500) || null, stato: "da_chiamare", fonte: "manuale", consenso: true, aggiornato_da: s.ceo ? "CEO" : "corsista" }], "return=representation");
+      await evento(s.id, "crm", { lead: r[0].id, a: "da_chiamare", chi: s.ceo ? "CEO" : "corsista", nuovo: true });
+      return { status: "success", id: r[0].id };
+    }
+    case "xdisk_lead_attivita": {
+      await richiediVoce(s, "contatti");
+      const lid = Number(b.lead_id), x = (await db("GET", "point_lead?select=id,point_id&id=eq." + lid))[0];
+      if (!x || x.point_id !== s.id) return { status: "error", message: "Contatto non trovato" };
+      const tipo = ["chiamata", "whatsapp", "email", "incontro", "nota"].includes(b.tipo) ? b.tipo : "nota";
+      const t = String(b.testo || "").trim().slice(0, 1000);
+      const r = await db("POST", "point_lead_attivita", [{ lead_id: lid, point_id: s.id, tipo, testo: t || null, chi: s.ceo ? "CEO" : "corsista" }], "return=representation");
+      await evento(s.id, "crm", { lead: lid, attivita: tipo, chi: s.ceo ? "CEO" : "corsista" });
+      return { status: "success", attivita: r[0] };
+    }
+    case "xdisk_scheda": {
+      await richiediVoce(s, "pagina");
+      const c = pulisciScheda(b.campi || {}), invia = b.invia === true, ora = new Date().toISOString();
+      const prima = (await db("GET", "point_scheda?select=stato&point_id=eq." + enc(s.id)))[0];
+      if (invia) {
+        if (String(c.bio || "").trim().length < 20) return { status: "error", message: "Scrivi almeno qualche riga in «Chi sono» prima di inviare." };
+        if (!c.codice_accettato) return { status: "error", message: "Per inviare i dati definitivi spunta «Ho letto e accetto il Codice del Leader»." };
+        if (!c.consenso_pubblicazione) return { status: "error", message: "Spunta il consenso alla pubblicazione dei tuoi dati e della tua foto sulla pagina." };
+      }
+      const r: J = { point_id: s.id, campi: c, salvata_il: ora, stato: invia ? "inviata" : (prima && prima.stato === "inviata" ? "inviata" : "compilazione") };
+      if (invia) r.inviata_il = ora;
+      await db("POST", "point_scheda?on_conflict=point_id", [r], "resolution=merge-duplicates,return=minimal");
+      if (invia && !s.ceo) {
+        const l = (await leader(s.id))!;
+        await evento(s.id, "scheda_inviata");
+        await avvisaCeo("📥 <b>Dati definitivi ricevuti</b> da " + escTg(l.nome_point || l.nome) + " (Alison-" + l.alison_num + ").\nX-BOX → Dati ricevuti dai Point → " + (l.stato === "attiva" ? "«Aggiorna la pagina online»" : "«Crea la bozza in automatico»") + ".");
+      }
+      return { status: "success", stato: r.stato };
+    }
+    case "xdisk_foto": {
+      await richiediVoce(s, "pagina");
+      const mime = String(b.mime || ""), ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as J)[mime];
+      if (!ext) return { status: "error", message: "Usa una foto JPG, PNG o WEBP." };
+      let bin: Uint8Array;
+      try { const raw = atob(String(b.dati || "")); bin = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i); } catch (_) { return { status: "error", message: "Foto non leggibile." }; }
+      if (bin.length < 1000 || bin.length > 5.5e6) return { status: "error", message: "La foto deve pesare meno di 5 MB." };
+      const nomeF = s.id + "/" + uuid().slice(0, 12) + "." + ext;
+      const up = await fetch(SB + "/storage/v1/object/point-media/" + nomeF, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "content-type": mime, "x-upsert": "true" }, body: bin });
+      if (up.status >= 300) return { status: "error", message: "Caricamento non riuscito: riprova." };
+      await evento(s.id, "foto_caricata");
+      return { status: "success", url: SB + "/storage/v1/object/public/point-media/" + nomeF };
+    }
+    case "xdisk_risposta": {
+      const id = Number(b.elemento_id), e = (await db("GET", "academy_elementi?select=id,titolo,tipo,campi&id=eq." + id))[0];
+      if (!e || !Array.isArray(e.campi)) return { status: "error", message: "Modulo non trovato" };
+      const ris: J = {}; e.campi.forEach((c: J) => { const v = (b.risposte || {})[c.k]; if (v !== undefined && v !== null) ris[c.k] = String(v).slice(0, 3000); });
+      if (!Object.values(ris).some((v) => String(v).trim())) return { status: "error", message: "Rispondi almeno a una domanda." };
+      await db("POST", "academy_stato?on_conflict=elemento_id,point_id", [{ elemento_id: id, point_id: s.id, risposte: ris, fatto_il: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal");
+      if (!s.ceo) {
+        await evento(s.id, "modulo_inviato", { elemento: id, titolo: e.titolo });
+        const l = (await leader(s.id))!;
+        await avvisaCeo("📝 <b>" + escTg(l.nome_point || l.nome) + "</b> (Alison-" + l.alison_num + ") ha compilato «" + escTg(e.titolo) + "».\nRisposte: X-BOX → Suprema Academy Utenti → Point.");
       }
       return { status: "success" };
     }
@@ -315,10 +415,11 @@ async function routeCeo(b: J): Promise<J> {
   switch (b.action) {
     case "point_panoramica": {
       const L = await listaPoint();
-      const [lead, ev, mod] = await Promise.all([
+      const [lead, ev, mod, SC] = await Promise.all([
         db("GET", "point_lead?select=point_id,tipo,stato,creato_il&order=creato_il.desc&limit=20000"),
         db("GET", "point_eventi?select=point_id,tipo,il,dettaglio&il=gte." + enc(iso(30 * 864e5)) + "&limit=50000"),
         db("GET", "point_modifiche?select=point_id&stato=eq.in_attesa"),
+        db("GET", "point_scheda?select=*"),
       ]);
       const da7 = iso(7 * 864e5);
       return { status: "success", point: L.map((l: J) => {
@@ -330,7 +431,8 @@ async function routeCeo(b: J): Promise<J> {
           visite7: e.filter((x: J) => x.tipo === "visita" && x.il >= da7).length, visite30: e.filter((x: J) => x.tipo === "visita").length,
           contatti: ld.length, contatti7: ld.filter((x: J) => x.creato_il >= da7).length, perTipo, perStato,
           alison30: ali.length, alisonUsd30: Math.round(ali.reduce((s: number, x: J) => s + (Number(x.dettaglio && x.dettaglio.usd) || 0), 0) * 100) / 100,
-          azioniCrm30: e.filter((x: J) => x.tipo === "crm").length, modificheInAttesa: mod.filter((x: J) => x.point_id === l.id).length };
+          azioniCrm30: e.filter((x: J) => x.tipo === "crm").length, modificheInAttesa: mod.filter((x: J) => x.point_id === l.id).length,
+          scheda: SC.find((x: J) => x.point_id === l.id) || null, pacchetto: l.pacchetto || "tutto", creato_il: l.creato_il };
       }) };
     }
     case "point_dettaglio": {
@@ -340,7 +442,12 @@ async function routeCeo(b: J): Promise<J> {
         db("GET", "point_eventi?select=tipo,il,dettaglio&point_id=eq." + enc(id) + "&tipo=neq.visita&order=il.desc&limit=60"),
         db("GET", "point_modifiche?select=*&point_id=eq." + enc(id) + "&order=creato_il.desc&limit=30"),
       ]);
-      return { status: "success", contatti, eventi, modifiche };
+      const [scheda, diario, leaderRiga] = await Promise.all([
+        db("GET", "point_scheda?select=*&point_id=eq." + enc(id)),
+        db("GET", "point_lead_attivita?select=*&point_id=eq." + enc(id) + "&order=il.desc&limit=300"),
+        db("GET", "leader?select=id,nome,nome_point,stato,titolo,bio,storia,foto_url,video_url,citta,whatsapp,email_pubblica,social,frase,orari,eventi,galleria,accento,testo_conferenza,codice_accettato_il&id=eq." + enc(id)),
+      ]);
+      return { status: "success", contatti, eventi, modifiche, scheda: scheda[0] || null, diario, leader: leaderRiga[0] || null };
     }
     case "point_istruzioni": await db("PATCH", "leader?id=eq." + enc(slug(b.id)), { alison_istruzioni: String(b.testo || "").slice(0, 4000) || null }, "return=minimal"); return { status: "success" };
     case "point_reset_password": await db("PATCH", "leader?id=eq." + enc(slug(b.id)), { xdisk_hash: null, xdisk_impostata_il: null }, "return=minimal"); await db("DELETE", "xdisk_sessioni?point_id=eq." + enc(slug(b.id)), undefined, "return=minimal"); return { status: "success" };
@@ -400,10 +507,14 @@ async function routeCeo(b: J): Promise<J> {
       const tipi = ["documento", "modulo", "scheda", "invito", "link", "video", "compito", "obiettivo"];
       const r: J = { tipo: String(b.tipo || ""), titolo: String(b.titolo || "").trim().slice(0, 160), testo: String(b.testo || "").slice(0, 5000) || null, url: String(b.url || "").trim() || null,
         metrica: b.tipo === "obiettivo" ? (METRICHE[b.metrica] ? b.metrica : "manuale") : null, soglia: b.tipo === "obiettivo" && Number(b.soglia) > 0 ? Math.round(Number(b.soglia)) : null,
-        da: /^\d{4}-\d{2}-\d{2}$/.test(b.da || "") ? b.da : null, scadenza: /^\d{4}-\d{2}-\d{2}$/.test(b.scadenza || "") ? b.scadenza : null, attivo: b.attivo !== false };
+        da: /^\d{4}-\d{2}-\d{2}$/.test(b.da || "") ? b.da : null, scadenza: /^\d{4}-\d{2}-\d{2}$/.test(b.scadenza || "") ? b.scadenza : null,
+        kit: String(b.kit || "").trim().slice(0, 80) || null, ordine: Math.max(0, Math.round(Number(b.ordine) || 0)) };
+      if (b.attivo !== undefined || !id) r.attivo = b.attivo !== false;
+      if (Array.isArray(b.campi)) r.campi = b.campi.slice(0, 30).map((c: J, i: number) => ({ k: "q" + (i + 1), l: String(c.l || "").slice(0, 300), t: ["testo", "lungo", "scelta", "si_no", "data"].includes(c.t) ? c.t : "lungo", ...(Array.isArray(c.o) && c.o.length ? { o: c.o.slice(0, 20).map((x: unknown) => String(x).slice(0, 100)) } : {}) })).filter((c: J) => c.l);
+      if ((r.tipo === "modulo" || r.tipo === "scheda") && Array.isArray(r.campi) && !r.campi.length) r.campi = null;
       if (!tipi.includes(r.tipo)) return { status: "error", message: "Tipo non valido" };
       if (r.titolo.length < 2) return { status: "error", message: "Scrivi il titolo." };
-      if (r.url && !/^(https:\/\/|\/)/.test(r.url)) return { status: "error", message: "Il link deve iniziare con https:// oppure /" };
+      if (r.url && !/^(https:\/\/|\/|#[a-z]+$)/.test(r.url)) return { status: "error", message: "Il link deve iniziare con https:// oppure /" };
       const d = b.destinatari || {};
       r.destinatari = { tutti: !!d.tutti, point: (d.point || []).map(slug), classi: (d.classi || []).map(Number), pacchetti: (d.pacchetti || []).map(String) };
       if (!r.destinatari.tutti && !r.destinatari.point.length && !r.destinatari.classi.length && !r.destinatari.pacchetti.length) return { status: "error", message: "Scegli a chi darlo (tutti, Point, classi o pacchetti)." };
@@ -420,6 +531,67 @@ async function routeCeo(b: J): Promise<J> {
       const ids = await destinatariIds(b.destinatari); if (!ids.length) return { status: "error", message: "Nessun Point tra i destinatari." };
       await db("POST", "point_messaggi", ids.map((x: string) => ({ point_id: x, da: "ceo", testo: t })), "return=minimal");
       return { status: "success", inviati: ids.length };
+    }
+    case "point_crea": {
+      const nome = String(b.nome || "").trim().slice(0, 80), id = slug(b.id || nome);
+      if (nome.length < 3 || id.length < 3) return { status: "error", message: "Scrivi il nome (almeno 3 lettere)." };
+      if ((await db("GET", "leader?select=id&id=eq." + enc(id))).length) return { status: "error", message: "Esiste già un Point con indirizzo «" + id + "»." };
+      const nb = nome.split(/\s*(?:&|\se\s)\s*/).map((x) => x.trim().split(" ")[0]).filter(Boolean).join(" & "), piu = /&|\se\s/.test(nome);
+      const P = await pacchetti(), pk = P[b.pacchetto] ? b.pacchetto : "tutto";
+      await db("POST", "leader", [{ id, nome, stato: "bozza", nome_point: nome + " Point", titolo: "Leader della community Suprema Future X", frase: "Insieme guidiamo il nostro domani.",
+        bio: (piu ? "Ciao, siamo " + nb + ". Facciamo" : "Ciao, sono " + nb + ". Faccio") + " parte della community Suprema Future X.\n\nIn questa pagina trovi la Suprema Academy con i suoi percorsi, la Presidenza, Alison, la Suprema Gold Card e le promozioni in corso.\n\nSe vuoi conoscere Suprema Future X, prenota la conferenza gratuita su Google Meet " + (piu ? "con noi" : "con me") + " e con il CEO Giuliano Caratelli.",
+        citta: String(b.citta || "").trim() || null, corsista_id: b.corsista_id ? Number(b.corsista_id) : null }], "return=minimal");
+      await db("PATCH", "leader?id=eq." + enc(id), { pacchetto: pk, voci: await vociDaPacchetto(pk), classe_id: b.classe_id ? Number(b.classe_id) : null }, "return=minimal");
+      await db("POST", "point_scheda", [{ point_id: id, campi: {}, stato: "compilazione" }], "resolution=ignore-duplicates,return=minimal");
+      const l = (await leader(id))!;
+      const xd = "https://supremafuturex.com/xdisk/?n=" + id;
+      return { status: "success", id, alison: "Alison-" + l.alison_num, xdisk: xd,
+        messaggio: "Ciao " + nb + "! 👋\nÈ pronta la tua X-DISK, lo spazio di lavoro del tuo Suprema Point di Suprema Future X.\n\n1) Apri questo link: " + xd + "\n2) Imposta subito la tua password (sezione 🔒 Accesso)\n3) Segui i passi in «🎓 Academy» e compila «📝 La mia pagina»: quando invii i dati definitivi, la Presidenza prepara la tua pagina e te la mostra prima di metterla online.\n\nPer qualsiasi cosa scrivici nella sezione «📨 Dalla Presidenza».\nLa Presidenza di Suprema Future X" };
+    }
+    case "point_scheda_applica": {
+      const id = slug(b.id), sc = (await db("GET", "point_scheda?select=*&point_id=eq." + enc(id)))[0], l = await leader(id);
+      if (!l) return { status: "error", message: "Point non trovato" };
+      if (!b.solo_pubblica) {
+        if (!sc || !sc.campi || !Object.keys(sc.campi).length) return { status: "error", message: "Il corsista non ha ancora inviato i dati." };
+        const p = schedaInLeader(sc.campi); p.aggiornato_il = new Date().toISOString();
+        if (sc.campi.codice_accettato) { const cr = (await db("GET", "leader?select=codice_accettato_il&id=eq." + enc(id)))[0]; if (!cr.codice_accettato_il) p.codice_accettato_il = new Date().toISOString(); }
+        await db("PATCH", "leader?id=eq." + enc(id), p, "return=minimal");
+      }
+      const ora = new Date().toISOString();
+      if (b.pubblica) {
+        const cr = (await db("GET", "leader?select=codice_accettato_il,bio&id=eq." + enc(id)))[0];
+        if (!cr.codice_accettato_il) return { status: "error", message: "Manca l'accettazione del Codice del Leader: la bozza è salvata ma non va online." };
+        await db("PATCH", "leader?id=eq." + enc(id), { stato: "attiva" }, "return=minimal");
+        await db("POST", "point_scheda?on_conflict=point_id", [{ point_id: id, stato: "pubblicata", pubblicata_il: ora, ...(b.solo_pubblica ? {} : { bozza_il: ora }) }], "resolution=merge-duplicates,return=minimal");
+        await db("POST", "point_messaggi", [{ point_id: id, da: "ceo", testo: "🎉 La tua pagina è online: https://supremafuturex.com/point/" + id + "\nCondividila dalla sezione «🔗 Materiali»." }], "return=minimal");
+        await evento(id, "pagina_pubblicata");
+      } else {
+        await db("POST", "point_scheda?on_conflict=point_id", [{ point_id: id, stato: l.stato === "attiva" ? "pubblicata" : "bozza_creata", bozza_il: ora, ...(l.stato === "attiva" ? { pubblicata_il: ora } : {}) }], "resolution=merge-duplicates,return=minimal");
+        await evento(id, l.stato === "attiva" ? "pagina_aggiornata" : "bozza_creata");
+      }
+      return { status: "success" };
+    }
+    case "point_scheda_rimanda": {
+      const id = slug(b.id), nota = String(b.nota || "").trim().slice(0, 2000);
+      if (!nota) return { status: "error", message: "Scrivi cosa deve sistemare." };
+      await db("POST", "point_scheda?on_conflict=point_id", [{ point_id: id, stato: "da_rivedere", nota_ceo: nota }], "resolution=merge-duplicates,return=minimal");
+      await db("POST", "point_messaggi", [{ point_id: id, da: "ceo", testo: "📝 Sui dati della tua pagina: " + nota + "\nSistema in «📝 La mia pagina» e invia di nuovo." }], "return=minimal");
+      return { status: "success" };
+    }
+    case "acad_kit_invia": {
+      const kit = String(b.kit || ""); if (!kit) return { status: "error", message: "Kit non indicato" };
+      const p: J = { attivo: b.spegni ? false : true, bozza_ia: false };
+      if (!b.spegni && b.avvisa !== false) p.da = oggi();
+      const d = b.destinatari;
+      if (d && (d.tutti || (d.point || []).length || (d.classi || []).length || (d.pacchetti || []).length)) p.destinatari = { tutti: !!d.tutti, point: (d.point || []).map(slug), classi: (d.classi || []).map(Number), pacchetti: (d.pacchetti || []).map(String) };
+      await db("PATCH", "academy_elementi?kit=eq." + enc(kit), p, "return=minimal");
+      if (!b.spegni && b.avvisa !== false) {
+        const el = (await db("GET", "academy_elementi?select=destinatari&kit=eq." + enc(kit) + "&limit=1"))[0];
+        const ids = el ? await destinatariIds(el.destinatari) : [];
+        if (ids.length) await db("POST", "point_messaggi", ids.map((x: string) => ({ point_id: x, da: "ceo", testo: "📦 Nuovo nella tua X-DISK: «" + kit + "». Lo trovi in «🎓 Academy»: segui i passi in ordine." })), "return=minimal");
+        return { status: "success", inviati: ids.length };
+      }
+      return { status: "success" };
     }
     case "acad_thread": {
       const id = slug(b.id);
@@ -457,8 +629,8 @@ async function tally(req: Request, raw: string) {
 }
 
 /* ---------------- ingresso ---------------- */
-const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg"];
-const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread"];
+const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta"];
+const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia"];
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";
   const cors: Record<string, string> = { "Access-Control-Allow-Origin": ORIGINI.includes(o) ? o : ORIGINI[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "Vary": "Origin" };
