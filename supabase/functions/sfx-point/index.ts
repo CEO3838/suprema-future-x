@@ -208,7 +208,7 @@ const CAMPI_PROPOSTA = ["bio", "storia", "foto_url", "video_url", "citta", "what
 
 async function routeXdisk(b: J): Promise<J> {
   switch (b.action) {
-    case "xdisk_stato": { const l = await leader(b.id); if (!l) return { status: "error", message: "Point non trovato" }; return { status: "success", protetta: !!l.xdisk_hash, nome: l.nome_point || l.nome }; }
+    case "xdisk_stato": { const l = await leader(b.id); if (!l) return { status: "error", message: "Point non trovato" }; return { status: "success", protetta: !!l.xdisk_hash, nome: l.nome_point || (l.nome + " Point") }; }
     case "xdisk_entra": {
       const l = await leader(b.id); if (!l) return { status: "error", message: "Point non trovato" };
       if (b.sessionToken) {
@@ -432,22 +432,27 @@ async function routeCeo(b: J): Promise<J> {
 
 /* ---------------- Tally → CRM del Point (contatti con utm_source=point) ---------------- */
 async function tally(req: Request, raw: string) {
-  if (!TALLY_SECRET) return new Response("no", { status: 403 });
-  const firma = req.headers.get("tally-signature") || "";
-  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(TALLY_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const atteso = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(raw)))));
-  if (firma !== atteso) return new Response("firma", { status: 401 });
+  if (TALLY_SECRET) { // se la Presidenza imposta una firma in Tally, viene controllata
+    const firma = req.headers.get("tally-signature") || "";
+    const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(TALLY_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const atteso = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(raw)))));
+    if (firma !== atteso) return new Response("firma", { status: 401 });
+  }
   const j = JSON.parse(raw), d = j.data || {}, F: J[] = d.fields || [];
+  const OK = new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json" } });
+  if (j.eventType !== "FORM_RESPONSE" || !d.responseId || !["xVM4AJ", "yXJYE4", "9N7Q21", "rDPXQR", "gbdRgM", "J1z7BY"].includes(d.formId)) return OK;
   const val = (x: J) => Array.isArray(x.value) ? x.value.map((v: unknown) => { const o = (x.options || []).find((p: J) => p.id === v); return o ? o.text : v; }).join(", ") : String(x.value ?? "");
   const cerca = (re: RegExp, tipo?: string) => { const x = F.find((f) => (tipo && f.type === tipo) || re.test(String(f.label || ""))); return x ? val(x) : ""; };
   const src = cerca(/^utm_source$/i), camp = cerca(/^utm_campaign$/i);
   if (!/^point$/i.test(src) || !camp) return new Response(JSON.stringify({ ok: true, ignorato: true }), { headers: { "content-type": "application/json" } });
   const pid = slug(camp.split("__")[0]); const l = await leader(pid);
   if (!l) return new Response(JSON.stringify({ ok: true, ignorato: true }), { headers: { "content-type": "application/json" } });
+  const ora = await db("GET", "point_lead?select=id&point_id=eq." + enc(l.id) + "&creato_il=gte." + enc(iso(3600e3)) + "&limit=60");
+  if (ora.length >= 50) return OK; // protezione da invii anomali
   const TF: J = { xVM4AJ: "CONFERENZA", yXJYE4: "NEWSLETTER", "9N7Q21": "FEEDBACK", rDPXQR: "PROVA_GRATUITA", gbdRgM: "GOLD_CARD_FEDELTA", J1z7BY: "PROMO_ECOMMERCE" };
   const nome = [cerca(/^nome( e cognome)?\b|^name/i), cerca(/^cognome/i)].filter(Boolean).join(" ").trim() || cerca(/nome/i);
   const altri = F.filter((f) => f.type !== "HIDDEN_FIELDS" && !/utm_|nome|cognome|email|telefono|whatsapp|cellulare|consenso|privacy/i.test(String(f.label || "")) && val(f)).map((f) => f.label + ": " + val(f)).join(" · ");
-  await db("POST", "point_lead", [{ point_id: l.id, tipo: TF[d.formId] || "CONFERENZA", nome: nome.slice(0, 120), email: cerca(/e-?mail/i, "INPUT_EMAIL").slice(0, 160), telefono: cerca(/telefono|whatsapp|cellulare/i, "INPUT_PHONE_NUMBER").slice(0, 30), messaggio: altri.slice(0, 500) }], "return=minimal");
+  await db("POST", "point_lead?on_conflict=rif", [{ point_id: l.id, tipo: TF[d.formId] || "CONFERENZA", nome: nome.slice(0, 120), email: cerca(/e-?mail/i, "INPUT_EMAIL").slice(0, 160), telefono: cerca(/telefono|whatsapp|cellulare/i, "INPUT_PHONE_NUMBER").slice(0, 30), messaggio: altri.slice(0, 500), rif: "tally-" + String(d.responseId).slice(0, 60) }], "resolution=ignore-duplicates,return=minimal");
   return new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json" } });
 }
 
