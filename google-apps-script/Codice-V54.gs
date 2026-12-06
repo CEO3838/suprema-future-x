@@ -4605,7 +4605,7 @@ function routeXdisk_(b) {
   const s = sessioneXd_(b.token);
   switch (b.action) {
     case 'xdisk_dati': return xdDati_(s);
-    case 'xdisk_lead': return xdLeadAggiorna_(s.id, b, 'corsista');
+    case 'xdisk_lead': return xdLeadAggiorna_(s.id, b, s.ceo ? 'CEO' : 'corsista');
     case 'xdisk_password': return xdPassword_(s, b);
     case 'xdisk_proposta': return xdProposta_(s, b);
     case 'xdisk_chiave': return xdChiave_(s, b);
@@ -4618,6 +4618,12 @@ function xdEntra_(b) {
   const l = leaderXd_(b.id);
   if (!l) return { status: 'error', message: 'Point non trovato' };
   const cache = CacheService.getScriptCache(), kt = 'XDT_' + l.id, n = Number(cache.get(kt) || 0);
+  if (b.sessionToken) { // anteprima del CEO dalla X-BOX: dati completi, nessuna password, non conta come accesso del corsista
+    requireSession_(b.sessionToken);
+    const tc = Utilities.getUuid().replace(/-/g, '');
+    cache.put('XD_' + tc, JSON.stringify({ id: l.id, libero: false, ceo: true }), 3600);
+    return { status: 'success', token: tc, libero: false, ceo: true };
+  }
   if (l.xdisk_hash) {
     if (n >= 8) return { status: 'error', message: 'Troppi tentativi: riprova tra 15 minuti.' };
     if (!controllaPassword_(String(b.password || ''), l.xdisk_hash)) { cache.put(kt, String(n + 1), 900); eventoPoint_(l.id, 'xdisk_errore'); return { status: 'error', message: 'Password non corretta.' }; }
@@ -4641,7 +4647,7 @@ function xdDati_(s) {
     return { id: x.id, tipo: XD_TIPI_[x.tipo] || x.tipo, nome: s.libero ? nascondi_('nome', x.nome) : x.nome, email: s.libero ? nascondi_('email', x.email) : x.email, telefono: s.libero ? nascondi_('tel', x.telefono) : x.telefono, messaggio: x.messaggio, stato: x.stato, note: x.note, promemoria: x.promemoria, creato_il: x.creato_il };
   });
   let campagna = null; try { campagna = campagnaPubblica_().campagna || null; } catch (e) {}
-  return { status: 'success', libero: !!s.libero,
+  return { status: 'success', libero: !!s.libero, ceo: !!s.ceo,
     point: { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + ' Point'), stato: l.stato, titolo: l.titolo, bio: l.bio, storia: l.storia, foto_url: l.foto_url, video_url: l.video_url, citta: l.citta, whatsapp: l.whatsapp, email_pubblica: l.email_pubblica, social: l.social || {}, frase: l.frase, orari: l.orari, eventi: l.eventi },
     alison: { attiva: !!l.anthropic_key, fine_chiave: l.anthropic_key ? String(l.anthropic_key).slice(-4) : '', attiva_il: l.anthropic_attiva_il, risposte30: conta('alison_pagina', da30) + conta('alison_xdisk', da30) },
     numeri: { visite7: conta('visita', da7), visite30: conta('visita', da30), contatti: lead.length, nuovi: lead.filter(function (x) { return x.stato === 'nuovo'; }).length, daChiamare: lead.filter(function (x) { return x.stato === 'da_chiamare'; }).length, iscritti: lead.filter(function (x) { return x.stato === 'iscritto'; }).length, promemoriaOggi: lead.filter(function (x) { return x.promemoria && x.promemoria <= Utilities.formatDate(new Date(), TZ_, 'yyyy-MM-dd'); }).length },

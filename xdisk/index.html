@@ -62,7 +62,7 @@ textarea{min-height:90px;resize:vertical}
 var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';
 var $=function(i){return document.getElementById(i)},app=$('app');
 var id=(new URLSearchParams(location.search).get('n')||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,40);
-var K='xdisk_'+id,tok='',D=null,tab='cruscotto',chatX=[];
+var AN=new URLSearchParams(location.search).get('anteprima')==='1',K='xdisk_'+(AN?'ceo_':'')+id,tok='',D=null,tab='cruscotto',chatX=[];
 try{tok=sessionStorage.getItem(K)||''}catch(_){}
 function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function post(b){return fetch(API,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json()})}
@@ -71,10 +71,14 @@ function msg(i,t,k){var m=$(i);if(m){m.textContent=t;m.className='msg'+(k?' '+k:
 function quando(s){if(!s)return '';var d=new Date(s);return d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}
 $('chiudi').onclick=function(){if(window.parent!==window)window.parent.postMessage({tipo:'chiudi_xdisk'},location.origin);else location.href='/point/'+id};
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape')$('chiudi').click()});
-function esci(scaduta){try{sessionStorage.removeItem(K)}catch(_){}if(tok&&!scaduta)post({action:'xdisk_esci',token:tok}).catch(function(){});tok='';D=null;entra()}
+function esci(scaduta){if(AN){try{sessionStorage.removeItem(K)}catch(_){}tok='';entraCeo();return}try{sessionStorage.removeItem(K)}catch(_){}if(tok&&!scaduta)post({action:'xdisk_esci',token:tok}).catch(function(){});tok='';D=null;entra()}
 
 if(!id){app.innerHTML='<div class="mask"><h2>Point non indicato</h2></div>';return}
-if(tok)carica();else entra();
+if(tok)carica();else if(AN)entraCeo();else entra();
+
+function entraCeo(){var s='';try{s=sessionStorage.getItem('xbox_ses')||''}catch(_){}
+ if(!s){app.innerHTML='<div class="mask"><h2>Anteprima non disponibile</h2><p class="mu">Apri l\'anteprima dalla X-BOX.</p></div>';return}
+ post({action:'xdisk_entra',id:id,sessionToken:s}).then(dopoEntra).catch(function(){app.innerHTML='<div class="mask"><p class="mu">Connessione non riuscita: riprova.</p></div>'})}
 
 function entra(){
  post({action:'xdisk_stato',id:id}).then(function(r){
@@ -92,6 +96,7 @@ function carica(){api({action:'xdisk_dati'},function(r){if(r.status!=='success')
 var TABS=[['cruscotto','📊 Cruscotto'],['contatti','📇 Contatti'],['pagina','📝 La mia pagina'],['alison','🤖 Alison'],['materiali','🔗 Materiali'],['accesso','🔒 Accesso']];
 function disegna(){
  var h='';
+ if(D.ceo)h+='<div class="banner">👁 <b>ANTEPRIMA CEO.</b> Vedi la X-DISK come la vedrà il corsista, ma con i dati completi. Questo accesso non viene contato come accesso del corsista.</div>';
  if(D.libero)h+='<div class="banner">🔓 <b>Accesso libero.</b> Nomi e numeri dei contatti si vedono abbreviati, per proteggere le persone. Imposta la tua password in <a href="#" data-t="accesso">🔒 Accesso</a> per vederli per intero.</div>';
  h+='<nav class="tabs">'+TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</nav><div id="corpo"></div>';
  app.innerHTML=h;
