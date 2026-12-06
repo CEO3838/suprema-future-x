@@ -11,83 +11,294 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/media/casa-madre.css">
 <style>
-.hero{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:26px;align-items:center}
-.ph{width:100%;max-width:230px;aspect-ratio:1;border-radius:50%;object-fit:cover;border:4px solid var(--gold);box-shadow:0 0 0 3px rgba(0,229,201,.35);background:#0B192C}
+/* Suprema Point: modello unico per tutti i Point. I testi di Presidenza, Alison, Academy, Gold Card,
+   Luxury Model, Promozioni e dei pilastri vengono letti dal vivo dalla landing principale (/):
+   se cambia la landing, cambiano tutti i Point. */
+body{overflow-x:hidden}
+.pt-head{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.9);backdrop-filter:blur(10px);border-bottom:1px solid rgba(212,175,55,.45)}
+.pt-head .cm-top{position:static;background:none;border:0;backdrop-filter:none}
+.pt-burger{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--gold);background:#fff;font-size:22px;cursor:pointer;line-height:1}
+.pt-bar{display:flex;gap:8px;overflow-x:auto;padding:0 max(4vw,16px) 10px;scrollbar-width:none}
+.pt-bar::-webkit-scrollbar{display:none}
+.pt-bar button,.pt-bar select{flex:none;padding:7px 14px;border-radius:20px;border:1.5px solid rgba(212,175,55,.75);background:#fff;font:600 13px Inter,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}
+.pt-bar button:hover{background:#FFF8E1}
+.pt-menu{position:fixed;inset:0;z-index:50;display:flex;justify-content:flex-end;background:rgba(11,25,44,.45)}
+.pt-menu[hidden]{display:none}
+.pt-menu nav{width:min(360px,92vw);height:100%;overflow-y:auto;background:#fff;padding:18px;border-left:2px solid var(--gold)}
+.pt-menu h3{font:700 11px 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--gold-deep);text-transform:uppercase;margin:16px 0 6px}
+.pt-menu a,.pt-menu button.it{display:block;width:100%;text-align:left;padding:10px 12px;margin:0 0 4px;border-radius:12px;border:1px solid rgba(212,175,55,.35);background:#fff;color:var(--ink);text-decoration:none;font:600 14px Inter,sans-serif;cursor:pointer}
+.pt-menu a:hover,.pt-menu button.it:hover{background:#FFF8E1}
+.pt-x{float:right;border:0;background:none;font-size:24px;cursor:pointer}
+.hero{text-align:center}
+.hero .duo{display:flex;justify-content:center;align-items:flex-end;margin:0 auto 10px}
+.hero .ph{width:min(200px,52vw);aspect-ratio:1;border-radius:50%;object-fit:cover;border:4px solid var(--gold);box-shadow:0 0 0 3px rgba(0,229,201,.35);background:#0B192C}
+.hero .lg{width:64px;height:64px;border-radius:50%;border:2px solid var(--gold);margin-left:-40px;background:#fff;object-fit:cover}
+.hero .ttl{font:700 13px 'JetBrains Mono',monospace;letter-spacing:.18em;color:var(--gold-deep);margin:6px 0 2px}
+.vid{width:100%;max-height:72vh;border-radius:16px;border:1px solid rgba(212,175,55,.5);background:#000;display:block}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.hero .btns{justify-content:center}
+.big{font-size:17px;padding:14px 24px}
 .txt{white-space:pre-wrap}
-.prz{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.prz a{display:block;padding:14px;border-radius:18px;background:#0B192C;color:#F4DF8E;text-decoration:none;border:1.5px solid var(--gold)}
-.prz b{display:block;font-size:18px;color:#fff}
+.claim{font-style:italic;font-weight:700;font-size:clamp(17px,2.2vw,21px);margin:0 0 14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;align-items:start}
+.loop{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;border:1px solid rgba(212,175,55,.5);background:#0B192C}
+.loop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s}
+.loop img.on{opacity:1}
+.rows li{list-style:none;padding:9px 0;border-bottom:1px dashed rgba(212,175,55,.45)}
+.rows{padding:0;margin:0}
+.rows li b{display:block;font-size:13px;letter-spacing:.06em;color:var(--gold-deep)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:14px}
+.cards .cc{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:18px;background:#0B192C;color:#fff;border:1.5px solid var(--gold)}
+.cards .cc .ce{font:600 10px 'JetBrains Mono',monospace;letter-spacing:.12em;color:#F4DF8E}
+.cards .cc .cn{font-size:19px;font-weight:800;color:#fff}
+.cards .cc .cm,.cards .cc .cv{font-size:13px;color:#F4DF8E}
+.cards .cc .ct{font-size:14px;flex:1}
+.cards .cc .cm-btn{margin-top:8px;min-height:40px;padding:8px 12px;font-size:14px}
+.bgl{border:2px dashed var(--gold);border-radius:22px;padding:22px;text-align:center;background:rgba(255,248,225,.55)}
 .qr{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .qr>div:last-child{flex:1 1 200px;min-width:0}
 .qr a{overflow-wrap:anywhere;word-break:break-all}
-.qr #qrc{flex:none;width:128px;height:128px;overflow:hidden}
-body{overflow-x:hidden}
-.qr #qrc{background:#fff;padding:8px;border-radius:12px;border:1px solid rgba(212,175,55,.6)}
+.qr #qrc{flex:none;width:128px;height:128px;overflow:hidden;background:#fff;padding:8px;border-radius:12px;border:1px solid rgba(212,175,55,.6)}
 .qr #qrc img,.qr #qrc canvas{width:110px!important;height:110px!important}
-.legal{font-size:12px;color:var(--muted);text-align:center;margin-top:20px}
+.hb-qr{display:flex;gap:12px;align-items:center;margin-top:12px}.hb-qr img{width:84px;height:84px;border-radius:8px;background:#fff}.hb-qr span{font-size:13px}.hb-qr b{display:block}.hb-qr-link{display:block;overflow-wrap:anywhere;font-size:12px}
 .tx{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-@media(max-width:640px){.hero{grid-template-columns:1fr;text-align:center}.ph{margin:0 auto;max-width:170px}.btns{justify-content:center}}
+.ft{background:#0B192C;color:#fff;border-radius:26px;padding:22px;margin-top:20px}
+.ft a{color:#F4DF8E}
+.ft .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px;align-items:center}
+.ft .lg{width:70px;height:70px;border-radius:50%;border:2px solid var(--gold)}
+.ft p{margin:4px 0}
+.legal{font-size:12px;color:#c9cfd8;text-align:center;margin-top:16px}
+.legal a{color:#F4DF8E}
+.sh{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(11,25,44,.55)}
+.sh[hidden]{display:none}
+.sh>div{width:min(720px,100%);max-height:88vh;overflow-y:auto;background:#fff;border-radius:24px;border:2px solid var(--gold);padding:20px}
+.sh img{max-width:100%;border-radius:14px;display:block;margin:0 auto 10px}
+.sh table{width:100%;border-collapse:collapse;font-size:13px}.sh td,.sh th{border-bottom:1px solid #eee;padding:6px;text-align:left}
+.sh details{margin:8px 0}
+.ai{font-size:12px;color:var(--muted)}
+@media(max-width:640px){.pt-head .cm-brand small{font-size:9px}}
 </style>
 </head>
 <body>
-<header class="cm-top">
-  <a class="cm-brand" href="/"><img src="/media/logo-sfx-tondo.png" alt=""><span><b>SUPREMA FUTURE X</b><small>Suprema Point</small></span></a>
-  <a class="cm-btn" href="/">Sito ufficiale</a>
-</header>
+<div class="pt-head">
+ <header class="cm-top">
+  <a class="cm-brand" href="/" id="brand"><img src="/media/logo-sfx-tondo.png" alt="Logo Suprema Future X"><span><b>SUPREMA FUTURE X</b><small>/ POINT</small></span></a>
+  <button class="pt-burger" id="burger" type="button" aria-label="Apri il menu" aria-expanded="false" aria-controls="menu">☰</button>
+ </header>
+ <div class="pt-bar" id="bar" aria-label="Barra di stato">
+  <button type="button" data-sheet="networking">Networking</button>
+  <button type="button" data-sheet="community">Community</button>
+  <button type="button" data-sheet="formazione">Formazione</button>
+  <button type="button" data-sheet="crescita">Crescita personale</button>
+  <button type="button" data-sheet="leadership">Leadership</button>
+  <select class="lang notranslate" aria-label="Suprema Traduttore"><option value="it">🌐 Traduttore · IT</option><option value="en">EN - English</option><option value="fr">FR - Français</option><option value="de">DE - Deutsch</option><option value="es">ES - Español</option><option value="pt">PT - Português</option><option value="sq">SQ - Shqip</option><option value="sk">SK - Slovenčina</option><option value="ro">RO - Română</option><option value="mt">MT - Malti</option></select>
+  <button type="button" data-sheet="storia-sfx">Chi siamo</button>
+ </div>
+</div>
+<div class="pt-menu" id="menu" hidden><nav aria-label="Menu">
+ <button class="pt-x" type="button" id="menuX" aria-label="Chiudi il menu">✕</button>
+ <h3>I pilastri</h3>
+ <button class="it" type="button" data-sheet="networking">🤝 Networking</button>
+ <button class="it" type="button" data-sheet="community">👥 Community</button>
+ <button class="it" type="button" data-sheet="formazione">🎓 Formazione</button>
+ <button class="it" type="button" data-sheet="crescita">🌱 Crescita personale</button>
+ <button class="it" type="button" data-sheet="leadership">👑 Leadership</button>
+ <h3>Suprema Traduttore</h3>
+ <select class="lang notranslate cm-sel" aria-label="Suprema Traduttore"><option value="it">IT - Italiano</option><option value="en">EN - English</option><option value="fr">FR - Français</option><option value="de">DE - Deutsch</option><option value="es">ES - Español</option><option value="pt">PT - Português</option><option value="sq">SQ - Shqip</option><option value="sk">SK - Slovenčina</option><option value="ro">RO - Română</option><option value="mt">MT - Malti</option></select>
+ <h3>Chi siamo</h3>
+ <button class="it" type="button" data-sheet="storia-sfx">La storia di Suprema Future X</button>
+ <button class="it" type="button" data-sheet="founder">La storia del Founder</button>
+ <button class="it" type="button" data-sheet="dove">Dove ci troviamo</button>
+ <h3>In questa pagina</h3>
+ <div id="menuSez"></div>
+ <h3>Sito ufficiale</h3>
+ <a href="/" id="menuSito">🌐 supremafuturex.com</a>
+</nav></div>
 <main class="cm-wrap" id="app"><p class="cm-sub" style="text-align:center;margin-top:12vh">Caricamento…</p></main>
+<div class="sh" id="sh" hidden role="dialog" aria-modal="true" aria-labelledby="shT"><div><button class="pt-x" type="button" id="shX" aria-label="Chiudi">✕</button><div class="cm-eye" id="shE"></div><h2 class="cm-h2" id="shT"></h2><div id="shB"></div><div class="btns" id="shC"></div></div></div>
 <script src="/media/qrcode.min.js"></script>
 <script>
 (function(){
 var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';
 var q=new URLSearchParams(location.search).get('n')||'';
 if(!q){var m=location.pathname.match(/\/(?:point|leader)\/([a-z0-9-]{3,40})\/?$/i);if(m)q=m[1]}
-var app=document.getElementById('app');
+var app=document.getElementById('app'),$=function(i){return document.getElementById(i)};
 function e(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function ok(u){return /^https:\/\//.test(u||'')}
+function okm(u){return ok(u)||/^\/[\w.\-\/]+$/.test(u||'')&&!/^\/\//.test(u||'')}
 function post(b){return fetch(API,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json()})}
+function par(t){return String(t||'').split(/\n{2,}/).map(function(x){return '<p>'+e(x).replace(/\n/g,'<br>')+'</p>'}).join('')}
 var PERC={prova:'Prova gratuita',base:'Suprema Base',gold:'Corso Gold',premium:'Corso Premium',enterprise:'Corso Enterprise'};
 function nonTrovata(){app.innerHTML='<div class="cm-card cm-glow" style="text-align:center;margin-top:8vh"><h1 class="cm-h1">Suprema Point non disponibile</h1><p class="cm-sub">Questa pagina non è attiva. Tra pochi secondi ti portiamo al sito ufficiale di Suprema Future X.</p><a class="cm-btn solid" href="/">Vai a Suprema Future X</a></div>';if(q)setTimeout(function(){location.replace('/')},6000)}
+
+/* ---------- Suprema Traduttore (come nella landing) ---------- */
+var LS=[].slice.call(document.querySelectorAll('select.lang'));
+var mm=document.cookie.match(/googtrans=\/it\/([a-z]{2})/);LS.forEach(function(s){s.value=mm?mm[1]:'it';s.addEventListener('change',function(){setLang(s.value)})});
+function setLang(l){try{localStorage.setItem('sfxLang',l)}catch(_){}var h=location.hostname,root=h.replace(/^www\./,''),old='; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+ ['','; domain='+h,'; domain=.'+root,'; domain='+root].forEach(function(dm){document.cookie='googtrans=x'+old+dm});
+ if(l!=='it'){document.cookie='googtrans=/it/'+l+'; path=/';if(root.indexOf('.')>0)document.cookie='googtrans=/it/'+l+'; path=/; domain=.'+root}
+ location.reload()}
+var gt=document.createElement('div');gt.id='gtEl';gt.style.display='none';document.body.appendChild(gt);
+window.gtInit=function(){try{new google.translate.TranslateElement({pageLanguage:'it',includedLanguages:'it,en,fr,de,es,pt,sq,sk,ro,mt',autoDisplay:false},'gtEl')}catch(_){}};
+if(mm){var sc=document.createElement('script');sc.src='https://translate.google.com/translate_a/element.js?cb=gtInit';sc.async=true;document.head.appendChild(sc)}
+
+/* ---------- Menu ☰ ---------- */
+var menu=$('menu');
+function apriMenu(v){menu.hidden=!v;$('burger').setAttribute('aria-expanded',v?'true':'false')}
+$('burger').onclick=function(){apriMenu(true)};$('menuX').onclick=function(){apriMenu(false)};
+menu.addEventListener('click',function(ev){if(ev.target===menu||ev.target.closest('a[href^="#"]'))apriMenu(false)});
+
+/* ---------- Lettura dal vivo della landing principale ---------- */
+var SH={},D=null,utm='',CONF='https://tally.so/r/xVM4AJ';
+function dec(s){return s.replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|.)/g,function(_,c){if(c[0]==='u'&&c.length===5)return String.fromCharCode(parseInt(c.slice(1),16));if(c[0]==='x'&&c.length===3)return String.fromCharCode(parseInt(c.slice(1),16));return c==='n'?'\n':c})}
+function fixPath(h){return String(h).replace(/(src|poster|href)="(media\/|documenti\.html|campagna\/)/g,'$1="/$2')}
+function leggiLanding(html){
+ var i=html.indexOf('const SH={');
+ if(i>=0){var righe=html.slice(i+10,i+400000).split('\n');for(var k=0;k<righe.length;k++){var r=righe[k];if(/^\s*\};?\s*$/.test(r))break;var mk=r.match(/^\s*'?([a-zA-Z][\w-]*)'?:\{eye:/);if(!mk)continue;var o={},re=/(eye|title|tip|body):(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g,x;while((x=re.exec(r))){if(!(x[1] in o))o[x[1]]=dec(x[2]!=null?x[2]:x[3])}if(o.title)SH[mk[1]]=o}}
+ D=new DOMParser().parseFromString(html,'text/html');
+ [].forEach.call(D.querySelectorAll('[src],[poster],[href]'),function(el){['src','poster','href'].forEach(function(a){var v=el.getAttribute(a);if(v&&/^(media\/|documenti\.html|campagna\/)/.test(v))el.setAttribute(a,'/'+v)})});
+ [].forEach.call(D.querySelectorAll('[data-umami-event],script'),function(el){if(el.tagName==='SCRIPT')el.remove();else el.removeAttribute('data-umami-event')});
+}
+function L(sel){return D?D.querySelector(sel):null}
+function LT(sel,def){var n=L(sel);return n?n.textContent.trim():def}
+function LA(sel,attr,def){var n=L(sel);return n&&n.getAttribute(attr)||def}
+function righeLi(sel){var u=L(sel);if(!u)return '';return '<ul class="rows">'+[].map.call(u.querySelectorAll('li'),function(li){var b=li.querySelector('b'),s=li.querySelector('span');return '<li><b>'+e(b?b.textContent:'')+'</b>'+e(s?s.textContent:'')+'</li>'}).join('')+'</ul>'}
+
+/* ---------- Schede (stesse della landing) ---------- */
+function apriScheda(k){var d=SH[k];if(!d){location.href='/'+utm+'#SEC-05';return}
+ $('shE').textContent=d.eye||'';$('shT').textContent=d.title||'';
+ var b=fixPath(d.body||'').replace(/<div class="sheet-cta">[\s\S]*$/,'');$('shB').innerHTML=b;
+ [].forEach.call($('shB').querySelectorAll('a[href*="tally.so/r/"]'),function(a){if(a.href.indexOf('?')<0)a.href+=utm});
+ $('shC').innerHTML=(k==='formazione'?'<a class="cm-btn" href="#academy">🎓 Vedi i corsi</a>':'')+'<a class="cm-btn solid" href="'+CONF+utm+'&utm_content='+encodeURIComponent(k)+'" target="_blank" rel="noopener">🎙️ Aderisci alla conferenza</a>';
+ $('sh').hidden=false;apriMenu(false);$('shX').focus({preventScroll:true})}
+function chiudiScheda(){$('sh').hidden=true}
+$('shX').onclick=chiudiScheda;$('sh').addEventListener('click',function(ev){if(ev.target===$('sh')||ev.target.closest('#shC a[href^="#"]'))chiudiScheda()});
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){chiudiScheda();apriMenu(false)}});
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-sheet]');if(b){ev.preventDefault();apriScheda(b.dataset.sheet)}});
+
 if(!q){nonTrovata();return}
 var AP=null,inAP=new URLSearchParams(location.search).get('anteprima')==='1'&&window.parent!==window;
-(inAP?new Promise(function(ok2){window.addEventListener('message',function(ev){if(ev.origin!==location.origin||ev.source!==window.parent||!ev.data||ev.data.tipo!=='anteprima_point')return;AP=ev.data.leader;if(AP&&AP.id===q)ok2({status:'success',leader:AP,nomePagine:'Suprema Point',prezzi:{}})});window.parent.postMessage({tipo:'pronta_anteprima'},location.origin)}):post({action:'get_leader_pubblico',id:q})).then(function(r){
+var pLeader=inAP?new Promise(function(ok2){window.addEventListener('message',function(ev){if(ev.origin!==location.origin||ev.source!==window.parent||!ev.data||ev.data.tipo!=='anteprima_point')return;AP=ev.data.leader;if(AP&&AP.id===q)ok2({status:'success',leader:AP,nomePagine:'Suprema Point',prezzi:{}})});window.parent.postMessage({tipo:'pronta_anteprima'},location.origin)}):post({action:'get_leader_pubblico',id:q});
+var pLanding=fetch('/',{cache:'no-cache'}).then(function(r){return r.ok?r.text():''}).then(function(t){if(t)leggiLanding(t)}).catch(function(){});
+Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
  if(!r||r.status!=='success'){nonTrovata();return}
- var l=r.leader,nomeP=r.nomePagine||'Suprema Point';
+ var l=r.leader,nomeP=r.nomePagine||'Suprema Point',nome1=String(l.nome||'').split(' ')[0];
  var pp=(new URLSearchParams(location.search).get('p')||'').replace(/\D/g,'').slice(0,10);
- var utm='?utm_source=point&utm_campaign='+encodeURIComponent(l.id+(pp?'__p'+pp:''));
- var TC=l.testo_conferenza||('Parla con '+String(l.nome||'').split(' ')[0]+' e il CEO');
- var bConf=function(extra){return '<a class="cm-btn solid" href="https://tally.so/r/xVM4AJ'+utm+(extra||'')+'" target="_blank" rel="noopener">🎙️ '+e(TC)+'</a>'};
+ utm='?utm_source=point&utm_campaign='+encodeURIComponent(l.id+(pp?'__p'+pp:''));
+ var T=function(id,c){return 'https://tally.so/r/'+id+utm+(c?'&utm_content='+encodeURIComponent(c):'')};
+ var bConf=function(c,txt){return '<a class="cm-btn solid'+(txt?'':' big')+'" href="'+T('xVM4AJ',c)+'" target="_blank" rel="noopener">🎙️ '+e(txt||('Aderisci alla conferenza con '+nome1))+'</a>'};
  var url='https://supremafuturex.com/point/'+l.id;
+ $('brand').href='/'+utm;$('menuSito').href='/'+utm;
  document.title=nomeP+' di '+l.nome+' · Suprema Future X';
  document.querySelector('meta[name=description]').content=(nomeP+' di '+l.nome+(l.citta?' a '+l.citta:'')+': una sede di Suprema Future X. '+(l.bio||'')).slice(0,155);
  document.querySelector('link[rel=canonical]').href=url;
  var wa=String(l.whatsapp||'').replace(/[^0-9]/g,'');
- var p=r.prezzi||{};
- var corsi=[['base','Suprema Base',p.base],['gold','Corso Gold',p.gold],['premium','Corso Premium',p.premium],['enterprise','Corso Enterprise',p.enterprise]].filter(function(x){return x[2]});
- app.innerHTML=
- '<section class="cm-card cm-glow"><div class="hero"><img class="ph" src="'+(ok(l.foto_url)?e(l.foto_url):'/media/logo-sfx-tondo.png')+'" alt="'+e(l.nome)+'"><div><div class="cm-eye">'+e(l.nome_point||nomeP)+(l.citta?' · '+e(l.citta):'')+'</div><h1 class="cm-h1">'+e(l.nome)+'</h1><p class="cm-sub" style="margin:0">'+e(l.titolo||('Leader Suprema'+(l.percorso&&l.percorso!=='senza'?' · '+(PERC[l.percorso]||l.percorso)+' completato':'')))+'</p>'+(l.frase?'<p style="font-style:italic;margin:8px 0 0">“'+e(l.frase)+'”</p>':'')+(l.orari?'<p class="cm-sub" style="margin:6px 0 0">🕘 Rispondo: '+e(l.orari)+'</p>':'')+
- '<div class="btns">'+bConf()+'<a class="cm-btn" href="https://tally.so/r/rDPXQR'+utm+'" target="_blank" rel="noopener">Prova gratuita 8 giorni</a>'+(wa.length>=8?'<a class="cm-btn" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">WhatsApp</a>':'')+(l.email_pubblica?'<a class="cm-btn" href="mailto:'+e(l.email_pubblica)+'">Email</a>':'')+'</div></div></div></section>'+
- (function(){var v=l.video_url,okv=ok(v)||/^\/media\/[\w.\-\/]+$/.test(v||'');if(!okv)return AP?'<section class="cm-card" style="border:2px dashed #D4AF37;text-align:center"><h2 class="cm-h2">🎬 Video di presentazione</h2><p class="cm-sub">Qui va il video di presentazione: inserisci il link nella X-BOX (campo «Video di presentazione»).</p></section>':'';return '<section class="cm-card cm-glow"><div class="cm-eye">Video di presentazione</div><h2 class="cm-h2">Conosci '+e(l.nome)+'</h2><video src="'+e(v)+'" controls playsinline preload="metadata" style="width:100%;max-height:70vh;border-radius:16px;border:1px solid rgba(212,175,55,.5);background:#000;display:block"></video></section>'})()+
- (l.bio?'<section class="cm-card"><h2 class="cm-h2">Chi sono</h2><div class="txt">'+e(l.bio)+'</div></section>':'')+
- (l.storia?'<section class="cm-card"><h2 class="cm-h2">La mia storia</h2><div class="txt">'+e(l.storia)+'</div></section>':'')+
- (function(){var G=(Array.isArray(l.galleria)?l.galleria:[]).filter(function(x){return x&&(ok(x.url)||/^\/media\/[\w.\-\/]+$/.test(x.url||''))}).slice(0,12);if(!G.length)return '';return '<section class="cm-card cm-glow"><div class="cm-eye">Luxury Model · Suprema Future X</div><h2 class="cm-h2">Il mio stile</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">'+G.map(function(x){return '<figure style="margin:0;border-radius:14px;overflow:hidden;border:1px solid rgba(212,175,55,.45);background:#0B192C">'+(x.tipo==='video'?'<video src="'+e(x.url)+'" controls playsinline preload="metadata" style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block"></video>':'<img src="'+e(x.url)+'" alt="'+e(x.didascalia||l.nome)+'" loading="lazy" style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block">')+(x.didascalia?'<figcaption style="padding:6px 8px;font-size:12px;color:#F4DF8E">'+e(x.didascalia)+'</figcaption>':'')+'</figure>'}).join('')+'</div></section>'})()+
- (function(){var S=l.social||{},N={instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube',linkedin:'LinkedIn'},k=Object.keys(N).filter(function(x){return ok(S[x])});return k.length?'<section class="cm-card"><h2 class="cm-h2">I miei social</h2><div class="btns">'+k.map(function(x){return '<a class="cm-btn" href="'+e(S[x])+'" target="_blank" rel="noopener">'+N[x]+'</a>'}).join('')+'</div></section>':''})()+
- (ok(l.assistente_url)?'<section class="cm-card"><h2 class="cm-h2">🤖 Il mio assistente personale</h2><p>Un assistente di intelligenza artificiale (AI) che risponde alle prime domande al posto mio. Non è una persona: per parlare con me usa WhatsApp o email.</p><div class="btns"><a class="cm-btn solid" href="'+e(l.assistente_url)+'" target="_blank" rel="noopener">Parla con l\'assistente AI</a></div></section>':'')+
- '<section class="cm-card cm-glow" id="cmpS"><div class="cm-eye">Suprema Future X</div><h2 class="cm-h2">Suprema E-commerce &amp; Luxury Model</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:center"><video src="/media/black365-video.mp4" poster="/media/black365-video-poster.jpg" muted loop playsinline autoplay preload="metadata" style="width:100%;border-radius:16px;border:1px solid rgba(212,175,55,.5);display:block"></video><div><p style="margin-top:0">Lo stile, l\'immagine e il commercio digitale di alto livello: il nuovo capitolo di Suprema Future X.</p><div class="cm-row"><b>E-COMMERCE</b><div>Suprema Future X lavora anche nel mondo dell\'e-commerce.</div></div><div class="cm-row"><b>COME SI FA</b><div>Nell\'Academy impari come si costruisce e si gestisce un e-commerce.</div></div><div class="cm-row"><b>LUXURY MODEL</b><div>Immagine, stile e qualità: il modello Suprema per presentarsi online.</div></div><div class="btns"><a class="cm-btn" href="/'+utm+'#SEC-07">Scopri E-commerce &amp; Luxury Model</a>'+bConf('&utm_content=luxury')+'</div></div></div></section>'+
- '<section class="cm-card"><h2 class="cm-h2">Gli strumenti di Suprema Future X</h2><p class="cm-sub">Tutto quello che trovi qui porta al sito ufficiale.</p><div class="btns"><a class="cm-btn" href="/'+utm+'#SEC-05">🎓 Suprema Academy</a><a class="cm-btn" href="/'+utm+'#SEC-PROMO">🎁 Promozioni</a><a class="cm-btn" href="/'+utm+'#SEC-MAT">📂 Materiali Suprema</a><a class="cm-btn" href="/'+utm+'#SEC-07">💎 Luxury Model</a><a class="cm-btn solid" href="/'+utm+'">🌐 Sito ufficiale</a></div></section>'+
- '<section class="cm-card"><h2 class="cm-h2">Segui Suprema Future X</h2><div class="btns"><a class="cm-btn" href="https://www.instagram.com/ceosupremafuturex/" target="_blank" rel="noopener">Instagram</a><a class="cm-btn" href="https://www.facebook.com/profile.php?id=61596867820336" target="_blank" rel="noopener">Facebook</a><a class="cm-btn" href="https://www.tiktok.com/@supremafuturex" target="_blank" rel="noopener">TikTok</a><a class="cm-btn" href="https://www.youtube.com/@supremafuturex-m4x" target="_blank" rel="noopener">YouTube</a></div></section>'+
- (l.eventi?'<section class="cm-card"><h2 class="cm-h2">Incontri ed eventi'+(l.citta?' a '+e(l.citta):'')+'</h2><div class="txt">'+e(l.eventi)+'</div><p class="cm-sub" style="margin-top:8px">Per partecipare prenota la conferenza gratuita con il CEO.</p></section>':'')+
- ((r.bacheca||[]).length?'<section class="cm-card"><h2 class="cm-h2">Dalla Presidenza</h2>'+r.bacheca.map(function(b){return '<div class="cm-row"><b>'+e(b.titolo)+'</b>'+(b.testo?'<div class="txt">'+e(b.testo)+'</div>':'')+(ok(b.link)?'<a href="'+e(b.link)+'" target="_blank" rel="noopener">Apri</a>':'')+'</div>'}).join('')+'</section>':'')+
- '<section class="cm-card"><h2 class="cm-h2">Suprema Academy</h2><p>I percorsi sono tenuti dal CEO Giuliano Caratelli, dal vivo e one to one, e si scelgono solo sul sito ufficiale.</p>'+(corsi.length?'<div class="prz">'+corsi.map(function(c){return '<a href="/'+'#SEC-05"><span class="cm-eye" style="color:#F4DF8E">Suprema Academy</span><b>'+e(c[1])+'</b>'+e(c[2])+'</a>'}).join('')+'</div>':'')+'<div class="btns"><a class="cm-btn solid" href="/#SEC-05">Scopri i percorsi sul sito ufficiale</a></div></section>'+
- '<section class="cm-card" id="tx" hidden><h2 class="cm-h2">Dicono di Suprema Future X</h2><div class="tx" id="txl"></div></section>'+
- '<section class="cm-card"><div class="qr"><div id="qrc"></div><div><b>Inquadra il QR</b><p class="cm-sub" style="margin:4px 0">Il link di questo '+e(nomeP)+':</p><a href="'+e(url)+'">'+e(url)+'</a></div></div></section>'+
- '<p class="legal">'+e(nomeP)+' di '+e(l.nome)+(l.percorso==='senza'?', sede personale di un leader della community Suprema Future X.':', sede personale di un corsista che ha completato un percorso della Suprema Academy.')+' Nessuna promessa di guadagno o di risultato. Nessun compenso legato all\'iscrizione di altre persone. I percorsi si acquistano solo sul sito ufficiale. Suprema Future X di Giuliano Caratelli · P.IVA 17548131006 · <a href="/documenti.html#privacy">Privacy</a> · <a href="/documenti.html#codice-etico">Codice etico</a></p>';
- if(AP){app.insertAdjacentHTML('afterbegin','<div class="cm-card" style="border:2px solid #D4AF37;text-align:center;font-weight:700">👁 ANTEPRIMA · pagina '+e(AP.stato||'bozza')+': il pubblico non la vede finché non la metti «attiva» nella X-BOX.</div>');var mr=document.createElement('meta');mr.name='robots';mr.content='noindex';document.head.appendChild(mr)}
- var ACC={oro:'#D4AF37',acqua:'#4FC3C0',menta:'#5FAA86',perla:'#BFB6A2'}[l.accento];if(ACC){var st=document.createElement('style');st.textContent='.cm-card{border-color:'+ACC+'!important}.cm-glow{box-shadow:0 0 0 2px '+ACC+',0 10px 30px rgba(0,0,0,.08)!important}';document.head.appendChild(st)}
- post({action:'get_campagna'}).then(function(k){var c=k&&k.status==='success'&&k.campagna,S=document.getElementById('cmpS');if(!c||!S)return;var okm=function(u){return /^(https:\/\/|\/)/.test(u||'')&&!/^\/\//.test(u||'')};var cu='/campagna/?c='+encodeURIComponent(c.slug)+'&da='+encodeURIComponent(l.id);
-  S.innerHTML='<div class="cm-eye">'+e(c.occhiello||'Suprema Future X · Campagna')+'</div><h2 class="cm-h2">'+e(c.titolo)+'</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:center">'+(okm(c.video)?'<video src="'+e(c.video)+'"'+(okm(c.poster)?' poster="'+e(c.poster)+'"':'')+' controls playsinline preload="metadata" style="width:100%;border-radius:16px;border:1px solid rgba(212,175,55,.5);display:block;background:#000"></video>':(okm(c.foto)?'<img src="'+e(c.foto)+'" alt="" style="width:100%;border-radius:16px;display:block">':''))+'<div>'+(c.sottotitolo?'<p style="margin-top:0">'+e(c.sottotitolo)+'</p>':'')+(c.punti||[]).map(function(x){return '<div class="cm-row"><b>'+e(x.t)+'</b><div>'+e(x.d)+'</div></div>'}).join('')+'<div class="btns">'+bConf('&utm_content='+encodeURIComponent(c.slug))+'<a class="cm-btn" href="'+cu+'">'+e(c.cta_testo||'Scopri la campagna')+'</a></div></div></div>'}).catch(function(){});
- try{new QRCode(document.getElementById('qrc'),{text:url,width:220,height:220,colorDark:'#0B192C',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}catch(_){document.getElementById('qrc').hidden=true}
- post({action:'get_testimonianze_pubbliche'}).then(function(t){if(!t||t.status!=='success'||!(t.testimonianze||[]).length)return;document.getElementById('txl').innerHTML=t.testimonianze.slice(0,6).map(function(x){return '<div class="cm-kpi"><span style="color:#D4AF37;font-size:16px">'+'★'.repeat(x.stelle)+'</span><p style="margin:6px 0">'+e(x.testo)+'</p><span>'+e(x.nome)+(x.citta?' · '+e(x.citta):'')+'</span></div>'}).join('');document.getElementById('tx').hidden=false}).catch(function(){});
+ var vOk=okm(l.video_url);
+ var sez=[];function S(id,tit,html){sez.push([id,tit]);return '<section class="cm-card'+(/^(inizio|presidenza|luxury|academy)$/.test(id)?' cm-glow':'')+'" id="'+id+'">'+html+'</section>'}
+
+ /* 1. Apertura: logo, SUPREMA FUTURE X / POINT, nome, video, conferenza */
+ var h=S('inizio','🏠 '+l.nome,'<div class="hero"><div class="duo"><img class="ph" src="'+(okm(l.foto_url)?e(l.foto_url):'/media/logo-sfx-tondo.png')+'" alt="'+e(l.nome)+'">'+(okm(l.foto_url)?'<img class="lg" src="/media/logo-sfx-tondo.png" alt="Logo Suprema Future X">':'')+'</div>'+
+  '<div class="ttl">SUPREMA FUTURE X / POINT</div><h1 class="cm-h1">'+e(l.nome)+'</h1>'+
+  '<p class="cm-sub" style="margin:0">'+e(l.titolo||('Leader Suprema'+(l.percorso&&l.percorso!=='senza'?' · '+(PERC[l.percorso]||l.percorso)+' completato':'')))+(l.citta?' · '+e(l.citta):'')+'</p>'+
+  (l.frase?'<p style="font-style:italic;margin:8px 0 0">“'+e(l.frase)+'”</p>':'')+
+  '<div id="video" style="margin-top:16px">'+(vOk?'<video class="vid" src="'+e(l.video_url)+'" controls playsinline preload="metadata"></video>':(AP?'<div class="bgl"><b>🎬 Video di presentazione</b><p class="cm-sub" style="margin:6px 0 0">Qui va il video di presentazione: inserisci il link nella X-BOX (campo «Video di presentazione»).</p></div>':''))+'</div>'+
+  '<div class="btns">'+bConf('apertura')+'</div><p class="cm-sub" style="margin-top:8px">Conferenza gratuita su Google Meet con '+e(nome1)+' e il CEO di Suprema Future X.</p></div>');
+
+ /* 2. Biglietto elettronico (spazio pronto) */
+ h+=S('biglietto','🪪 Biglietto elettronico',ok(l.biglietto_url)?'<div class="cm-eye">Biglietto elettronico</div><h2 class="cm-h2">Salva il contatto di '+e(nome1)+'</h2><div class="btns"><a class="cm-btn solid" href="'+e(l.biglietto_url)+'" target="_blank" rel="noopener">🪪 Apri il biglietto elettronico</a></div>':'<div class="bgl"><div class="cm-eye">Biglietto elettronico</div><h2 class="cm-h2" style="margin:6px 0">🪪 Il biglietto elettronico di '+e(nome1)+'</h2><p class="cm-sub" style="margin:0">Spazio in preparazione: qui arriverà il biglietto elettronico con QR per salvare il contatto.</p></div>');
+
+ /* 3. Chi sono, storia, galleria, assistente, eventi */
+ if(l.bio||l.storia)h+=S('chi','👤 Chi sono',(l.bio?'<h2 class="cm-h2">Chi sono</h2><div class="txt">'+e(l.bio)+'</div>':'')+(l.storia?'<h2 class="cm-h2" style="margin-top:16px">La mia storia</h2><div class="txt">'+e(l.storia)+'</div>':''));
+ var G=(Array.isArray(l.galleria)?l.galleria:[]).filter(function(x){return x&&okm(x.url)}).slice(0,12);
+ if(G.length)h+=S('galleria','🖼️ Galleria','<div class="cm-eye">Luxury Model · Suprema Future X</div><h2 class="cm-h2">Il mio stile</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">'+G.map(function(x){return '<figure style="margin:0;border-radius:14px;overflow:hidden;border:1px solid rgba(212,175,55,.45);background:#0B192C">'+(x.tipo==='video'?'<video src="'+e(x.url)+'" controls playsinline preload="metadata" style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block"></video>':'<img src="'+e(x.url)+'" alt="'+e(x.didascalia||l.nome)+'" loading="lazy" style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block">')+(x.didascalia?'<figcaption style="padding:6px 8px;font-size:12px;color:#F4DF8E">'+e(x.didascalia)+'</figcaption>':'')+'</figure>'}).join('')+'</div>');
+ if(ok(l.assistente_url))h+='<section class="cm-card"><h2 class="cm-h2">🤖 Il mio assistente personale</h2><p>Un assistente di intelligenza artificiale (IA) che risponde alle prime domande al posto mio. Non è una persona: per parlare con me usa WhatsApp o email.</p><div class="btns"><a class="cm-btn solid" href="'+e(l.assistente_url)+'" target="_blank" rel="noopener">Parla con l\'assistente IA</a></div></section>';
+ if(l.eventi)h+=S('eventi','📅 Incontri','<h2 class="cm-h2">Incontri ed eventi'+(l.citta?' a '+e(l.citta):'')+'</h2><div class="txt">'+e(l.eventi)+'</div><p class="cm-sub" style="margin-top:8px">Per partecipare prenota la conferenza gratuita.</p>');
+
+ /* 4. La Presidenza (dalla landing SEC-02) */
+ var foto2=D?[].map.call(D.querySelectorAll('#s2Loop img'),function(i){return '<img src="'+e(i.getAttribute('src'))+'" alt="'+e(i.alt)+'" loading="lazy">'}).join(''):'<img src="/media/ceo-alison.webp" alt="Il CEO e Alison">';
+ var storia2=D?[].map.call(D.querySelectorAll('#SEC-02 .s1-story p'),function(p){return '<p>'+e(p.textContent)+'</p>'}).join(''):'';
+ var qrCeo=L('#SEC-02 .hb-qr');
+ h+=S('presidenza','🏛️ La Presidenza','<div class="cm-eye">La Presidenza di Suprema Future X</div><h2 class="cm-h2">Che cos\'è la Presidenza</h2>'+
+  '<p>La Presidenza è la guida di Suprema Future X: il Founder e CEO decide i percorsi, le promozioni e le campagne; da qui partono gli aggiornamenti che arrivano su tutti i Suprema Point, compreso questo.</p>'+
+  '<p class="claim">'+e(LT('#SEC-02 .s1-claim','«La dignità non si deposita in banca: è l\'unica cosa che serve per ricominciare.»'))+'</p>'+
+  '<div class="two"><div><div class="loop" id="loop2">'+foto2+'</div><p class="cm-sub" style="margin:6px 0 0">'+e(LT('#SEC-02 .s1g-photos .tag','Il Founder e Alison'))+'</p></div>'+
+  '<div><video class="vid" src="'+e(LA('#s2Vid','src','/media/presidenza.mp4'))+'" poster="'+e(LA('#s2Vid','poster','/media/presidenza-poster.jpg'))+'" controls playsinline preload="metadata" aria-label="Video della Presidenza"></video><p class="cm-sub" style="margin:6px 0 0">'+e(LT('#SEC-02 .s1g-video .tag','La caduta e la rinascita'))+'</p></div></div>'+
+  righeLi('#SEC-02 ul.s1-name')+(D?'<p><b>'+e(LT('#SEC-02 .s1-our',''))+'</b> '+e(LT('#SEC-02 .s1-sign',''))+'</p>':'')+
+  '<h3 style="margin:16px 0 4px">La storia</h3>'+storia2+
+  '<div class="btns"><button class="cm-btn solid" type="button" data-sheet="presidenza">Continua a leggere la storia →</button><button class="cm-btn" type="button" data-sheet="founder">La storia del Founder</button><button class="cm-btn" type="button" data-sheet="alison">La storia di Alison</button><button class="cm-btn" type="button" data-sheet="storia-sfx">La storia di Suprema Future X</button></div>'+
+  (qrCeo?'<div class="hb-qr">'+qrCeo.innerHTML+'</div>':''));
+
+ /* 5. Alison (SEC-03) */
+ h+=S('alison','🤖 Alison','<div class="cm-eye">Alison · assistente IA di Suprema Future X</div><h2 class="cm-h2">'+e(LT('#SEC-03 .s1-claim','«Hai una domanda? Chiedila ad Alison.»'))+'</h2>'+
+  '<div class="two"><div><video class="vid" src="'+e(LA('#s3Vid','src','/media/alison.mp4'))+'" poster="'+e(LA('#s3Vid','poster','/media/alison-poster.jpg'))+'" controls playsinline preload="metadata" aria-label="Alison e il CEO presentano Suprema Future X"><track kind="subtitles" src="'+e(LA('#s3Vid track','src','/media/alison.it.vtt'))+'" srclang="it" label="Italiano" default></video></div>'+
+  '<div><p>'+e(LT('#SEC-03 .s3-media .tag','Alison è un\'assistente IA e lo dichiara sempre. Risponde a qualsiasi ora; le decisioni restano al CEO.'))+'</p><p>Alison spiega cos\'è Suprema Future X, come funzionano i percorsi della Suprema Academy, la conferenza con il CEO e la Suprema Gold Card.</p>'+
+  '<div class="btns"><a class="cm-btn solid" href="/'+utm+'#SEC-03">💬 Fai una domanda ad Alison</a><button class="cm-btn" type="button" data-sheet="alison">La storia di Alison</button></div></div></div>');
+
+ /* 6. Suprema Academy (SEC-05) con moduli Tally */
+ var TID={'c-prova':'rDPXQR','c-base':'WJzypN','c-gold':'je658E','c-prem':'xVMez9','c-ent':'Ge92bQ'};
+ var cards=D?[].map.call(D.querySelectorAll('#SEC-05 .s5-card'),function(c){var cl=[].filter.call(c.classList,function(x){return TID[x]})[0],sk=(c.querySelector('[data-sheet]')||{}).dataset;sk=sk&&sk.sheet;
+  var tx=function(s){var n=c.querySelector(s);return n?'<span class="'+s.slice(1)+'">'+e(n.textContent)+'</span>':''};
+  return '<div class="cc">'+tx('.ce')+tx('.cn')+tx('.cm')+tx('.cv')+tx('.ct')+(cl?'<a class="cm-btn solid" href="'+T(TID[cl],'academy')+'" target="_blank" rel="noopener">📝 '+(cl==='c-prova'?'Inizia la prova':'Iscriviti')+'</a>':'')+(sk?'<button class="cm-btn" type="button" data-sheet="'+e(sk)+'">Programma e dettagli</button>':'')+'</div>'}).join(''):'';
+ h+=S('academy','🎓 Academy','<div class="cm-eye">Suprema Academy</div><h2 class="cm-h2">'+e(LT('#SEC-05 .s1-claim','L\'Academy non forma numeri: forma leader.'))+'</h2>'+
+  '<div class="two"><video class="vid" src="'+e(LA('#s5Vid','src','/media/academy-video.mp4'))+'" poster="'+e(LA('#s5Vid','poster','/media/academy-video-poster.jpg'))+'" controls playsinline preload="metadata" aria-label="Video della Suprema Academy"></video>'+
+  '<div>'+righeLi('#SEC-05 ul.s5-facts')+'<p class="cm-sub">I percorsi sono tenuti solo dal CEO Giuliano Caratelli. Ogni modulo di iscrizione porta alla Presidenza, che conferma l\'iscrizione.</p></div></div>'+
+  (cards?'<div class="cards">'+cards+'</div>':'<div class="btns"><a class="cm-btn solid" href="/'+utm+'#SEC-05">Scopri i percorsi</a></div>'));
+
+ /* 7. Suprema Gold Card (SEC-06) */
+ h+=S('goldcard','💳 Gold Card','<div class="cm-eye">Suprema Gold Card</div><h2 class="cm-h2">'+e(LT('#SEC-06 .s1-claim','La Suprema Gold Card'))+'</h2>'+
+  '<div class="two"><video class="vid" src="'+e(LA('#s6Vid','src','/media/goldcard-video.mp4'))+'" poster="'+e(LA('#s6Vid','poster','/media/goldcard-video-poster.jpg'))+'" controls playsinline preload="metadata" aria-label="Video della Suprema Gold Card"></video>'+
+  '<div>'+righeLi('#SEC-06 ul.s1-name')+'<div class="btns"><a class="cm-btn solid" href="'+T('gbdRgM','goldcard')+'" target="_blank" rel="noopener">'+e(LT('#SEC-06 .s6-cta a.btn','Richiedi la Suprema Gold Card'))+'</a><button class="cm-btn" type="button" data-sheet="goldcard">Come funziona</button></div></div></div>');
+
+ /* 8. E-commerce & Luxury Model (SEC-07) + campagna attiva */
+ h+=S('luxury','💎 Luxury Model','<div id="cmpS"><div class="cm-eye">Suprema Future X</div><h2 class="cm-h2">'+e(LT('#SEC-07 .s1-claim','Suprema E-commerce & Luxury Model'))+'</h2>'+
+  '<div class="two"><video class="vid" src="'+e(LA('#s7Vid','src','/media/black365-video.mp4'))+'" poster="'+e(LA('#s7Vid','poster','/media/black365-video-poster.jpg'))+'" controls playsinline preload="metadata"></video>'+
+  '<div><p style="margin-top:0">'+e(LT('#SEC-07 .s7-lead','Lo stile, l\'immagine e il commercio digitale di alto livello: il nuovo capitolo di Suprema Future X.'))+'</p>'+righeLi('#SEC-07 ul.s1-name')+
+  '<div class="btns"><a class="cm-btn solid" href="'+T('J1z7BY','luxury')+'" target="_blank" rel="noopener">'+e(LT('#SEC-07 .s6-cta a.btn','Scopri la promo'))+'</a><button class="cm-btn" type="button" data-sheet="ecommerce">Scopri di più</button>'+bConf('luxury','Aderisci alla conferenza')+'</div></div></div></div>');
+
+ /* 9. Promozioni (SEC-PROMO) */
+ h+=S('promo','🎁 Promozioni','<div class="cm-eye">Promozioni Suprema</div><h2 class="cm-h2" id="prT">'+e(LT('#prTitolo','Promozioni Suprema'))+'</h2><div class="two"><div id="prM"><img src="'+e(LA('#prFoto','src','/media/gold-card.webp'))+'" alt="Promozioni Suprema Future X" style="width:100%;border-radius:16px;display:block"></div>'+
+  '<div><p style="margin-top:0;font-weight:700" id="prS">'+e(LT('#prSotto','Le offerte riservate della Presidenza di Suprema Future X.'))+'</p><div id="prD">'+(L('#prTesto')?L('#prTesto').innerHTML:'')+'</div><details id="prCB" hidden><summary>Condizioni della promozione</summary><div id="prC"></div></details><p class="cm-sub" id="prF" hidden></p>'+
+  '<div class="btns"><a class="cm-btn solid" id="prA" href="'+T('yXJYE4','promo')+'" target="_blank" rel="noopener">Avvisami della prossima promozione</a></div></div></div>');
+
+ /* 10. Social di Suprema e del corsista */
+ var So=l.social||{},N={instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube',linkedin:'LinkedIn'},ks=Object.keys(N).filter(function(x){return ok(So[x])});
+ h+=S('social','📱 Social','<h2 class="cm-h2">Segui Suprema Future X</h2><div class="btns"><a class="cm-btn" href="https://www.instagram.com/ceosupremafuturex/" target="_blank" rel="noopener">Instagram</a><a class="cm-btn" href="https://www.facebook.com/profile.php?id=61596867820336" target="_blank" rel="noopener">Facebook</a><a class="cm-btn" href="https://www.tiktok.com/@supremafuturex" target="_blank" rel="noopener">TikTok</a><a class="cm-btn" href="https://www.youtube.com/@supremafuturex-m4x" target="_blank" rel="noopener">YouTube</a></div>'+
+  (ks.length?'<h2 class="cm-h2" style="margin-top:18px">I social di '+e(nome1)+'</h2><div class="btns">'+ks.map(function(x){return '<a class="cm-btn" href="'+e(So[x])+'" target="_blank" rel="noopener">'+N[x]+'</a>'}).join('')+'</div>':''));
+
+ /* 11. Bacheca della Presidenza */
+ if((r.bacheca||[]).length)h+='<section class="cm-card"><h2 class="cm-h2">Dalla Presidenza</h2>'+r.bacheca.map(function(b){return '<div class="cm-row"><b>'+e(b.titolo)+'</b>'+(b.testo?'<div class="txt">'+e(b.testo)+'</div>':'')+(ok(b.link)?'<a href="'+e(b.link)+'" target="_blank" rel="noopener">Apri</a>':'')+'</div>'}).join('')+'</section>';
+
+ /* 12. Newsletter e feedback: arrivano a Suprema Future X e a questo Point */
+ h+=S('contatti','✉️ Newsletter e feedback','<h2 class="cm-h2">Resta in contatto</h2><p>Iscriviti alla newsletter di Suprema Future X o lasciaci un feedback. Il tuo messaggio arriva alla sede centrale di Suprema Future X e a '+e(nome1)+'.</p><div class="btns"><a class="cm-btn solid" href="'+T('yXJYE4','newsletter')+'" target="_blank" rel="noopener">📰 Iscriviti alla newsletter</a><a class="cm-btn" href="'+T('9N7Q21','feedback')+'" target="_blank" rel="noopener">⭐ Lascia un feedback</a></div>');
+
+ /* 13. Testimonianze */
+ h+='<section class="cm-card" id="tx" hidden><h2 class="cm-h2">Dicono di Suprema Future X</h2><div class="tx" id="txl"></div></section>';
+
+ /* 14. Footer del corsista */
+ h+='<footer class="ft" id="footer"><div class="fg"><div style="display:flex;gap:12px;align-items:center"><img class="lg" src="/media/logo-sfx-tondo.png" alt="Logo Suprema Future X"><div><b>SUPREMA FUTURE X / POINT</b><p>'+e(l.nome)+'</p></div></div>'+
+  '<div>'+(l.email_pubblica?'<p>✉️ <a href="mailto:'+e(l.email_pubblica)+'">'+e(l.email_pubblica)+'</a></p>':'')+(wa.length>=8?'<p>📞 <a href="tel:+'+wa+'">+'+wa+'</a> · <a href="https://wa.me/'+wa+'" target="_blank" rel="noopener">WhatsApp</a></p>':'')+(l.citta?'<p>📍 '+e(l.citta)+'</p>':'')+(vOk?'<p>🎬 <a href="#video">Guarda il video di presentazione</a></p>':'')+'</div>'+
+  '<div class="qr"><div id="qrc"></div><div><b>Inquadra il QR</b><p style="margin:4px 0;font-size:13px">Il link di questo '+e(nomeP)+':</p><a href="'+e(url)+'">'+e(url)+'</a></div></div></div>'+
+  '<p class="legal">'+e(nomeP)+' di '+e(l.nome)+(l.percorso==='senza'?', sede personale di un leader della community Suprema Future X.':', sede personale di un corsista che ha completato un percorso della Suprema Academy.')+' I contenuti di Suprema Future X arrivano dal sito ufficiale. Nessuna promessa di guadagno o di risultato. Nessun compenso legato all\'iscrizione di altre persone. I percorsi si acquistano solo sul sito ufficiale. Suprema Future X di Giuliano Caratelli · P.IVA 17548131006 · <a href="/documenti.html#privacy">Privacy</a> · <a href="/documenti.html#codice-etico">Codice etico</a></p></footer>';
+
+ app.innerHTML=h;
+ $('menuSez').innerHTML=sez.map(function(s){return '<a href="#'+s[0]+'">'+e(s[1])+'</a>'}).join('')+'<a href="#footer">📇 Contatti</a>';
+ if(AP){app.insertAdjacentHTML('afterbegin','<div class="cm-card" style="border:2px solid #D4AF37;text-align:center;font-weight:700">👁 ANTEPRIMA · pagina '+e(AP.stato||'bozza')+': il pubblico non la vede finché non la metti «attiva» nella X-BOX.'+(D?'':' (Testi della landing non caricati: si vedono quelli di riserva.)')+'</div>');var mr=document.createElement('meta');mr.name='robots';mr.content='noindex';document.head.appendChild(mr)}
+ var ACC={oro:'#D4AF37',acqua:'#4FC3C0',menta:'#5FAA86',perla:'#BFB6A2'}[l.accento];if(ACC){var st=document.createElement('style');st.textContent='.cm-card{border-color:'+ACC+'!important}.cm-glow{box-shadow:0 0 0 2px '+ACC+',0 10px 30px rgba(0,0,0,.08)!important}.hero .ph{border-color:'+ACC+'}';document.head.appendChild(st)}
+ // presentazione foto della Presidenza
+ var im=[].slice.call(document.querySelectorAll('#loop2 img')),ix=0;if(im.length){im[0].classList.add('on');if(im.length>1)setInterval(function(){im[ix].classList.remove('on');ix=(ix+1)%im.length;im[ix].classList.add('on')},4000)}
+ // campagna attiva (stessa della landing)
+ post({action:'get_campagna'}).then(function(k){var c=k&&k.status==='success'&&k.campagna,Sx=$('cmpS');if(!c||!Sx)return;var cu='/campagna/?c='+encodeURIComponent(c.slug)+'&da='+encodeURIComponent(l.id);
+  Sx.innerHTML='<div class="cm-eye">'+e(c.occhiello||'Suprema Future X · Campagna')+'</div><h2 class="cm-h2">'+e(c.titolo)+'</h2><div class="two">'+(okm(c.video)?'<video class="vid" src="'+e(c.video)+'"'+(okm(c.poster)?' poster="'+e(c.poster)+'"':'')+' controls playsinline preload="metadata"></video>':(okm(c.foto)?'<img src="'+e(c.foto)+'" alt="" style="width:100%;border-radius:16px;display:block">':''))+'<div>'+(c.sottotitolo?'<p style="margin-top:0">'+e(c.sottotitolo)+'</p>':'')+'<ul class="rows">'+(c.punti||[]).map(function(x){return '<li><b>'+e(String(x.t||'').toUpperCase())+'</b>'+e(x.d)+'</li>'}).join('')+'</ul><div class="btns"><a class="cm-btn solid" href="'+cu+'">'+e(c.cta_testo||'Scopri la campagna')+'</a><button class="cm-btn" type="button" data-sheet="ecommerce">Scopri di più</button>'+bConf(c.slug,'Aderisci alla conferenza')+'</div></div></div>'}).catch(function(){});
+ // promozione in corso (stessa della landing)
+ post({action:'get_promozioni_pubbliche'}).then(function(k){var p=k&&k.status==='success'&&(k.promozioni||[])[0];if(!p)return;
+  $('prT').textContent=p.titolo||'Promozioni Suprema';if(p.sottotitolo)$('prS').textContent=p.sottotitolo;if(p.descrizione)$('prD').innerHTML=par(p.descrizione);
+  if(p.condizioni){$('prC').innerHTML=par(p.condizioni);$('prCB').hidden=false}
+  var F=(Array.isArray(p.foto)?p.foto:[]).map(function(x){return typeof x==='string'?x:(x&&x.url)}).filter(ok);
+  if(ok(p.video_url)&&!/drive\.google\.com/.test(p.video_url))$('prM').innerHTML='<video class="vid" src="'+e(p.video_url)+'"'+(ok(p.poster_url)?' poster="'+e(p.poster_url)+'"':'')+' controls playsinline preload="metadata"></video>';else if(F.length)$('prM').innerHTML='<img src="'+e(F[0])+'" alt="" style="width:100%;border-radius:16px;display:block">';
+  if(ok(p.link_cta)){$('prA').href=p.link_cta;$('prA').textContent=p.testo_cta||'Scopri la promozione'}
+  if(p.fine){$('prF').hidden=false;$('prF').textContent='Valida fino al '+new Date(p.fine+'T12:00:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}}).catch(function(){});
+ try{new QRCode($('qrc'),{text:url,width:220,height:220,colorDark:'#0B192C',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}catch(_){$('qrc').hidden=true}
+ post({action:'get_testimonianze_pubbliche'}).then(function(t){if(!t||t.status!=='success'||!(t.testimonianze||[]).length)return;$('txl').innerHTML=t.testimonianze.slice(0,6).map(function(x){return '<div class="cm-kpi"><span style="color:#D4AF37;font-size:16px">'+'★'.repeat(x.stelle)+'</span><p style="margin:6px 0">'+e(x.testo)+'</p><span>'+e(x.nome)+(x.citta?' · '+e(x.citta):'')+'</span></div>'}).join('');$('tx').hidden=false}).catch(function(){});
 }).catch(nonTrovata);
 })();
 </script>
