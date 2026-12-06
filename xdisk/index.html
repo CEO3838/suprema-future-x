@@ -93,23 +93,57 @@ function entra(){
 function dopoEntra(x){if(!x||x.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(x&&x.message||'Accesso non riuscito')+'</p></div>';return}tok=x.token;try{sessionStorage.setItem(K,tok)}catch(_){}carica()}
 function carica(){api({action:'xdisk_dati'},function(r){if(r.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(r.message||'Errore')+'</p></div>';return}D=r;$('tt').textContent='X-DISK · '+D.point.nome_point;document.title='X-DISK · '+D.point.nome_point;disegna()})}
 
-var TABS=[['cruscotto','📊 Cruscotto'],['contatti','📇 Contatti'],['pagina','📝 La mia pagina'],['alison','🤖 Alison'],['materiali','🔗 Materiali'],['accesso','🔒 Accesso']];
+var TABS=[['cruscotto','📊 Cruscotto'],['messaggi','📨 Dalla Presidenza'],['obiettivi','🎯 Obiettivi e compiti'],['academy','🎓 Academy'],['classe','👥 La mia classe'],['contatti','📇 Contatti'],['pagina','📝 La mia pagina'],['alison','🤖 Alison'],['materiali','🔗 Materiali'],['accesso','🔒 Accesso']];
+function voceOn(k){return k==='cruscotto'||k==='accesso'||!!(D.academy&&D.academy.voci&&D.academy.voci[k])}
 function disegna(){
- var h='';
+ var h='',A=D.academy||{voci:{}};
+ if(!voceOn(tab))tab=A.stato_percorso==='sospeso'?'messaggi':'cruscotto';
+ if(!D.ceo)api({action:'xdisk_apri',voce:tab},function(){});
+ if(tab==='messaggi'&&A.nonLetti){A.nonLetti=0}
+ if(A.stato_percorso==='sospeso')h+='<div class="banner">⏸ <b>Il tuo spazio è in pausa.</b> Per riprendere il percorso scrivi alla Presidenza qui in «Dalla Presidenza».</div>';
  if(D.ceo)h+='<div class="banner">👁 <b>ANTEPRIMA CEO.</b> Vedi la X-DISK come la vedrà il corsista, ma con i dati completi. Questo accesso non viene contato come accesso del corsista.</div>';
  if(D.libero)h+='<div class="banner">🔓 <b>Accesso libero.</b> Nomi e numeri dei contatti si vedono abbreviati, per proteggere le persone. Imposta la tua password in <a href="#" data-t="accesso">🔒 Accesso</a> per vederli per intero.</div>';
- h+='<nav class="tabs">'+TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</nav><div id="corpo"></div>';
+ h+='<nav class="tabs">'+TABS.filter(function(t){return voceOn(t[0])}).map(function(t){return '<button type="button" data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+(t[0]==='messaggi'&&A.nonLetti?' <b style="background:#F07167;color:#fff;border-radius:10px;padding:0 6px">'+A.nonLetti+'</b>':'')+'</button>'}).join('')+'</nav><div id="corpo"></div>';
  app.innerHTML=h;
  [].forEach.call(app.querySelectorAll('[data-t]'),function(b){b.onclick=function(ev){ev.preventDefault();tab=b.dataset.t;disegna()}});
- ({cruscotto:cruscotto,contatti:contatti,pagina:pagina,alison:alison,materiali:materiali,accesso:accesso})[tab]($('corpo'));
+ ({cruscotto:cruscotto,messaggi:messaggi,obiettivi:obiettivi,academy:academy,classe:classe,contatti:contatti,pagina:pagina,alison:alison,materiali:materiali,accesso:accesso})[tab]($('corpo'));
 }
 
-function cruscotto(el){var n=D.numeri,a=D.alison;
- el.innerHTML='<div class="card"><h2>Ciao '+e(String(D.point.nome).split(/\s*(?:&|\se\s)\s*/).map(function(x){return x.trim().split(' ')[0]}).join(' & '))+' 👋</h2><p class="mu">Qui vedi cosa succede nella tua pagina. Tutti i dati arrivano anche alla sede centrale di Suprema Future X.</p>'+
+function cruscotto(el){var n=D.numeri,a=D.alison,A=D.academy||{},g=new Date().toISOString().slice(0,10);
+ var ap=(A.obiettivi||[]).filter(function(x){return !x.fatto}).sort(function(x,y){return String(x.scadenza||'9').localeCompare(String(y.scadenza||'9'))});
+ var top=(A.nonLetti?'<div class="banner">📨 Hai <b>'+A.nonLetti+'</b> '+(A.nonLetti===1?'messaggio nuovo':'messaggi nuovi')+' dalla Presidenza. <a href="#" data-t="messaggi">Leggi</a></div>':'')+
+  (ap.length?'<div class="card"><h2>🎯 Da fare</h2>'+ap.slice(0,4).map(function(x){return '<div style="padding:6px 0">'+(x.scadenza&&x.scadenza<g?'🔴':x.scadenza?'🗓':'•')+' <b>'+e(x.titolo)+'</b>'+(x.scadenza?' <span class="mu">entro il '+new Date(x.scadenza+'T12:00').toLocaleDateString('it-IT')+'</span>':'')+(x.soglia?' <span class="mu">· '+(x.progresso||0)+'/'+x.soglia+'</span>':'')+'</div>'}).join('')+'<p><button class="btn g" type="button" data-t="obiettivi">Vedi tutti</button></p></div>':'');
+ el.innerHTML=top+'<div class="card"><h2>Ciao '+e(String(D.point.nome).split(/\s*(?:&|\se\s)\s*/).map(function(x){return x.trim().split(' ')[0]}).join(' & '))+' 👋</h2><p class="mu">Qui vedi cosa succede nella tua pagina. Tutti i dati arrivano anche alla sede centrale di Suprema Future X.</p>'+
  '<div class="kpi"><div><b>'+n.visite7+'</b><span>visite in 7 giorni</span></div><div><b>'+n.visite30+'</b><span>visite in 30 giorni</span></div><div><b>'+n.contatti+'</b><span>contatti ricevuti</span></div><div><b>'+n.nuovi+'</b><span>da guardare</span></div><div><b>'+n.daChiamare+'</b><span>da chiamare</span></div><div><b>'+n.promemoriaOggi+'</b><span>promemoria per oggi</span></div></div></div>'+
- '<div class="card"><h2>🤖 Alison</h2>'+(a.attiva?'<p>✅ Alison è <b>attiva</b> sulla tua pagina (chiave …'+e(a.fine_chiave)+'). Risposte negli ultimi 30 giorni: <b>'+a.risposte30+'</b>.</p>':'<p>⏸ Alison non è ancora attiva. Si accende appena colleghi la tua ricarica Anthropic.</p><button class="btn" type="button" data-t="alison">Attiva Alison</button>')+'</div>'+
+ (voceOn('alison')?'<div class="card"><h2>🤖 Alison</h2>'+(a.attiva?'<p>✅ Alison è <b>attiva</b> sulla tua pagina (chiave …'+e(a.fine_chiave)+'). Risposte negli ultimi 30 giorni: <b>'+a.risposte30+'</b>.</p>':'<p>⏸ Alison non è ancora attiva. Si accende appena colleghi la tua ricarica Anthropic.</p><button class="btn" type="button" data-t="alison">Attiva Alison</button>')+'</div>':'')+
  '<div class="card"><h2>📌 Stato della pagina</h2><p>La tua pagina è <b>'+(D.point.stato==='attiva'?'online ✅':'in bozza (la Presidenza la mette online)')+'</b>.</p>'+(D.modifiche.filter(function(m){return m.stato==='in_attesa'}).length?'<p class="mu">Hai modifiche in attesa di approvazione della Presidenza.</p>':'')+'</div>';
- [].forEach.call(el.querySelectorAll('[data-t]'),function(b){b.onclick=function(){tab=b.dataset.t;disegna()}});
+ [].forEach.call(el.querySelectorAll('[data-t]'),function(b){b.onclick=function(ev){ev.preventDefault();tab=b.dataset.t;disegna()}});
+}
+
+function messaggi(el){var M=(D.academy||{}).messaggi||[];
+ el.innerHTML='<div class="card"><h2>📨 Dalla Presidenza</h2><p class="mu">Qui ricevi i messaggi della Presidenza di Suprema Future X e puoi rispondere o chiedere supporto quando vuoi.</p><div class="chat" id="mc">'+(M.length?M.map(function(m){return '<p class="'+(m.da==='ceo'?'a':'u')+'"><b style="font-size:12px;display:block;opacity:.8">'+(m.da==='ceo'?'Presidenza':'Tu')+' · '+quando(m.creato_il)+'</b>'+e(m.testo)+'</p>'}).join(''):'<p class="a">Nessun messaggio per ora.</p>')+'</div>'+
+ '<textarea id="mt" placeholder="Scrivi alla Presidenza…" style="min-height:70px"></textarea><p><button class="btn" type="button" id="ms">Invia</button></p><div class="msg" id="mm" role="status"></div></div>';
+ var c=$('mc');c.scrollTop=c.scrollHeight;
+ $('ms').onclick=function(){var t=$('mt').value.trim(),b=this;if(!t)return;b.disabled=true;api({action:'xdisk_msg',testo:t},function(r){b.disabled=false;if(r.status==='success'){M.push({da:D.ceo?'ceo':'corsista',testo:t,creato_il:new Date().toISOString()});messaggi(el);msg('mm','✓ Inviato','ok')}else msg('mm',r.message||'Errore','err')})};
+}
+var ICO={documento:'📄',modulo:'📝',scheda:'🗂',invito:'✉️',link:'🔗',video:'🎬',compito:'✅',obiettivo:'🎯'};
+function apriEl(x){api({action:'xdisk_apri',elemento_id:x.id,titolo:x.titolo},function(){});if(x.url)window.open(x.url,'_blank','noopener')}
+function academy(el){var L=(D.academy||{}).academy||[];
+ el.innerHTML='<div class="card"><h2>🎓 Suprema Academy</h2><p class="mu">Documenti, moduli, schede, inviti e video che la Presidenza ha preparato per te.</p>'+(L.length?L.map(function(x){return '<div class="lead"><div class="r1"><b>'+(ICO[x.tipo]||'•')+' '+e(x.titolo)+'</b><span class="pill">'+e(x.tipo)+'</span>'+(x.aperto_il?'':'<span class="pill n">nuovo</span>')+'</div>'+(x.testo?'<div style="white-space:pre-wrap">'+e(x.testo)+'</div>':'')+(x.url?'<div><button class="btn g" type="button" data-el="'+x.id+'">Apri</button></div>':'')+'</div>'}).join(''):'<p class="mu">Nessun materiale per ora.</p>')+'</div>';
+ [].forEach.call(el.querySelectorAll('[data-el]'),function(b){b.onclick=function(){var x=L.filter(function(y){return y.id===+b.dataset.el})[0];if(x){apriEl(x);x.aperto_il=x.aperto_il||new Date().toISOString()}}});
+ L.filter(function(x){return !x.url&&!x.aperto_il}).forEach(function(x){api({action:'xdisk_apri',elemento_id:x.id,titolo:x.titolo},function(){});x.aperto_il=new Date().toISOString()});
+}
+function obiettivi(el){var L=(D.academy||{}).obiettivi||[],M=(D.academy||{}).metriche||{},g=new Date().toISOString().slice(0,10);
+ el.innerHTML='<div class="card"><h2>🎯 Obiettivi e compiti</h2><p class="mu">Gli obiettivi con un numero si aggiornano da soli con il lavoro che fai nella tua pagina. I compiti li segni tu come fatti.</p>'+(L.length?L.map(function(x){var pc=x.soglia?Math.min(100,Math.round((x.progresso||0)/x.soglia*100)):0;return '<div class="lead"><div class="r1"><b>'+(ICO[x.tipo]||'•')+' '+e(x.titolo)+'</b>'+(x.fatto?'<span class="pill n">✓ fatto</span>':x.scadenza&&x.scadenza<g?'<span class="pill" style="color:#F07167">scaduto</span>':'')+(x.scadenza?'<span class="mu">entro il '+new Date(x.scadenza+'T12:00').toLocaleDateString('it-IT')+'</span>':'')+'</div>'+(x.testo?'<div style="white-space:pre-wrap">'+e(x.testo)+'</div>':'')+
+  (x.soglia&&x.metrica&&x.metrica!=='manuale'?'<div class="mu">'+e(M[x.metrica]||x.metrica)+': <b>'+(x.progresso||0)+' / '+x.soglia+'</b></div><div style="height:8px;background:#0e1f35;border-radius:6px;overflow:hidden"><div style="height:100%;width:'+pc+'%;background:#D4AF37"></div></div>':'')+
+  (x.url?'<div><button class="btn g" type="button" data-el="'+x.id+'">Apri</button></div>':'')+
+  (x.tipo==='compito'||x.metrica==='manuale'||!x.metrica?'<textarea class="on" data-n="'+x.id+'" placeholder="Nota per la Presidenza (facoltativa)" style="min-height:44px">'+e(x.nota||'')+'</textarea><div><button class="btn'+(x.fatto?' g':'')+'" type="button" data-f="'+x.id+'">'+(x.fatto?'↩ Segna come non fatto':'✓ Segna come fatto')+'</button> <span class="msg"></span></div>':'')+'</div>'}).join(''):'<p class="mu">Nessun obiettivo per ora.</p>')+'</div>';
+ [].forEach.call(el.querySelectorAll('[data-el]'),function(b){b.onclick=function(){var x=L.filter(function(y){return y.id===+b.dataset.el})[0];if(x)apriEl(x)}});
+ [].forEach.call(el.querySelectorAll('[data-f]'),function(b){b.onclick=function(){var x=L.filter(function(y){return y.id===+b.dataset.f})[0],n=el.querySelector('[data-n="'+x.id+'"]'),m=b.nextElementSibling;b.disabled=true;
+  api({action:'xdisk_fatto',elemento_id:x.id,fatto:!x.fatto,nota:n?n.value:''},function(r){b.disabled=false;if(r.status==='success'){x.fatto=!x.fatto;x.nota=n?n.value:'';obiettivi(el)}else{m.textContent=r.message||'Errore';m.className='msg err'}})}});
+}
+function classe(el){var c=(D.academy||{}).classe;
+ el.innerHTML='<div class="card"><h2>👥 La mia classe</h2>'+(c?'<p><b>'+e(c.nome)+'</b></p>'+(c.descrizione?'<p style="white-space:pre-wrap">'+e(c.descrizione)+'</p>':'')+'<h3>Nella tua classe</h3>'+(c.compagni.length?c.compagni.map(function(x){return '<div>• '+e(x)+'</div>'}).join(''):'<p class="mu">Per ora ci sei solo tu.</p>')+'<p class="mu">I materiali e i compiti della classe li trovi in «Academy» e in «Obiettivi e compiti».</p>':'<p class="mu">Non sei ancora in una classe.</p>')+'</div>';
 }
 
 var ST={nuovo:'🆕 Nuovo',da_chiamare:'📞 Da chiamare',chiamato:'☎️ Chiamato',interessato:'👍 Interessato',non_interessato:'✋ Non interessato',iscritto:'🎉 Iscritto'},F={s:'',q:''};
