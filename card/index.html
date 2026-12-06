@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suprema Gold Card · Suprema Future X</title>
+<meta name="description" content="La Suprema Gold Card di Suprema Future X.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B192C">
+<link rel="icon" href="/media/app-icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/media/casa-madre.css">
+<style>
+/* Pagina pubblica del QR della Gold Card. Inquadrare il QR NON invia dati personali:
+   nome, cognome e telefono arrivano solo se la persona compila il modulo e dà il consenso. */
+.hero{text-align:center}
+.hero img.card{width:min(440px,100%);border-radius:22px;box-shadow:0 14px 40px rgba(0,0,0,.25);display:block;margin:0 auto 14px}
+.stato{display:inline-block;padding:4px 12px;border-radius:14px;font-weight:700;font-size:13px;border:1px solid rgba(31,138,99,.5);color:var(--ok);background:#fff}
+.stato.no{color:var(--muted);border-color:rgba(90,98,112,.4)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;align-items:start}
+.vid{width:100%;border-radius:16px;border:1px solid rgba(212,175,55,.5);background:#000;display:block}
+.rows{padding:0;margin:0}.rows li{list-style:none;padding:9px 0;border-bottom:1px dashed rgba(212,175,55,.45)}.rows li b{display:block;font-size:13px;letter-spacing:.06em;color:var(--gold-deep)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.avviso{border:2px solid var(--gold);border-radius:18px;padding:14px;background:rgba(255,248,225,.7);margin-bottom:12px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-top:12px}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.legal{font-size:12px;color:var(--muted);text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<header class="cm-top">
+  <a class="cm-brand" href="/?utm_source=goldcard_qr"><img src="/media/logo-sfx-tondo.png" alt="Logo Suprema Future X"><span><b>SUPREMA FUTURE X</b><small>Suprema Gold Card</small></span></a>
+  <a class="cm-btn" href="/?utm_source=goldcard_qr">Sito ufficiale</a>
+</header>
+<main class="cm-wrap" style="max-width:980px">
+  <section class="cm-card cm-glow hero">
+    <img class="card" src="/media/gold-card.webp" alt="La Suprema Gold Card">
+    <div class="cm-eye">Suprema Future X</div>
+    <h1 class="cm-h1" id="tit">La Suprema Gold Card</h1>
+    <p id="st"><span class="stato no">Verifica della card in corso…</span></p>
+    <div class="btns" style="justify-content:center"><a class="cm-btn solid" href="#contatto">📞 Voglio essere ricontattato</a><a class="cm-btn" href="https://tally.so/r/gbdRgM?utm_source=goldcard_qr" target="_blank" rel="noopener">💳 Richiedi la tua Gold Card</a></div>
+  </section>
+
+  <section class="cm-card">
+    <h2 class="cm-h2">Che cos'è la Suprema Gold Card</h2>
+    <div class="two">
+      <video class="vid" src="/media/goldcard-video.mp4" poster="/media/goldcard-video-poster.jpg" controls playsinline preload="metadata" aria-label="Video della Suprema Gold Card"></video>
+      <div><ul class="rows" id="li">
+        <li><b>PERSONALE</b>Legata al tuo profilo, con il tuo codice SFX.</li>
+        <li><b>PUNTI</b>Maturano solo sui tuoi acquisti personali, secondo il regolamento.</li>
+        <li><b>TRASPARENTE</b>Nessun bonus per inviti. I punti non si convertono in denaro.</li>
+      </ul>
+      <div class="btns"><a class="cm-btn solid" href="https://tally.so/r/gbdRgM?utm_source=goldcard_qr" target="_blank" rel="noopener">Richiedi la Suprema Gold Card</a><a class="cm-btn" href="https://tally.so/r/xVM4AJ?utm_source=goldcard_qr" target="_blank" rel="noopener">🎙️ Conferenza gratuita con il CEO</a></div></div>
+    </div>
+  </section>
+
+  <section class="cm-card" id="contatto">
+    <h2 class="cm-h2">Vuoi essere ricontattato?</h2>
+    <div class="avviso"><b>ℹ️ Avviso privacy</b><br>Inquadrare il QR non ci invia nessun tuo dato: questa pagina conta solo quante volte viene aperta, senza sapere chi sei. Se vuoi conoscere Suprema Future X, lascia qui nome, cognome e telefono: arrivano alla Presidenza di Suprema Future X, che ti ricontatterà. Puoi chiedere in ogni momento di cancellarli scrivendo a segreteria@supremafuturex.com.</div>
+    <form id="f" novalidate>
+      <div class="two">
+        <div><label class="cm-lab" for="fn">Nome *</label><input class="cm-in" id="fn" autocomplete="given-name" maxlength="60" required></div>
+        <div><label class="cm-lab" for="fc">Cognome *</label><input class="cm-in" id="fc" autocomplete="family-name" maxlength="60" required></div>
+        <div><label class="cm-lab" for="ft">Telefono *</label><input class="cm-in" id="ft" type="tel" autocomplete="tel" maxlength="20" placeholder="+39 …" required></div>
+        <div><label class="cm-lab" for="fe">Email (facoltativa)</label><input class="cm-in" id="fe" type="email" autocomplete="email" maxlength="120"></div>
+      </div>
+      <label class="cm-lab" for="fm">Messaggio (facoltativo)</label><textarea class="cm-ta" id="fm" maxlength="500" placeholder="Es. vorrei informazioni sulla Gold Card o sulla Suprema Academy"></textarea>
+      <div class="hp" aria-hidden="true"><label>Non compilare<input id="fhp" tabindex="-1" autocomplete="off"></label></div>
+      <label class="chk"><input type="checkbox" id="fok"><span>Acconsento al trattamento dei miei dati (nome, cognome, telefono ed email se indicata) da parte di Suprema Future X per essere ricontattato. Ho letto l'<a href="/documenti.html#privacy" target="_blank" rel="noopener">informativa privacy</a>.</span></label>
+      <div class="btns"><button class="cm-btn solid" type="submit" id="fb">Invia i miei dati</button></div>
+      <div class="cm-msg" id="fmsg" role="status"></div>
+    </form>
+  </section>
+  <p class="legal">La Gold Card è personale e non cedibile. Nessun punto, premio o compenso al titolare per i contatti che arrivano da questa pagina. Nessuna promessa di guadagno. Suprema Future X di Giuliano Caratelli · P.IVA 17548131006 · <a href="/documenti.html#privacy">Privacy</a> · <a href="/documenti.html#codice-etico">Codice etico</a></p>
+</main>
+<script>
+(function(){
+var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';
+var $=function(i){return document.getElementById(i)};
+var t=(new URLSearchParams(location.search).get('t')||'').toLowerCase();
+function post(b){return fetch(API,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json()})}
+function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+// testi della Gold Card presi dal vivo dalla landing (se cambiano lì, cambiano anche qui)
+fetch('/',{cache:'no-cache'}).then(function(r){return r.ok?r.text():''}).then(function(h){if(!h)return;var D=new DOMParser().parseFromString(h,'text/html');var u=D.querySelector('#SEC-06 ul.s1-name');if(!u)return;
+ $('li').innerHTML=[].map.call(u.querySelectorAll('li'),function(li){var b=li.querySelector('b'),s=li.querySelector('span');return '<li><b>'+e(b?b.textContent:'')+'</b>'+e(s?s.textContent:'')+'</li>'}).join('')}).catch(function(){});
+var valida=/^[a-f0-9]{20}$/.test(t);
+if(!valida){$('st').innerHTML='<span class="stato no">Scopri la Suprema Gold Card di Suprema Future X</span>'}
+else post({action:'card_pubblica',t:t}).then(function(r){
+ if(!r||r.status!=='success'){$('st').innerHTML='<span class="stato no">Card non riconosciuta</span>';valida=false;return}
+ var c=r.card;if(c.livello==='enterprise')$('tit').textContent='La Suprema Gold Card · Enterprise';
+ $('st').innerHTML=c.attiva?'<span class="stato">✓ Card autentica e attiva'+(c.nome?' · titolare: '+e(c.nome):'')+'</span>':'<span class="stato no">Card non attiva</span>';
+}).catch(function(){$('st').innerHTML='<span class="stato no">Verifica non disponibile in questo momento</span>'});
+$('f').addEventListener('submit',function(ev){ev.preventDefault();var m=$('fmsg');m.className='cm-msg';
+ var d={action:'card_contatto',t:valida?t:'',nome:$('fn').value.trim(),cognome:$('fc').value.trim(),telefono:$('ft').value.trim(),email:$('fe').value.trim(),messaggio:$('fm').value.trim(),consenso:$('fok').checked,hp:$('fhp').value};
+ if(d.nome.length<2||d.cognome.length<2){m.textContent='Scrivi nome e cognome.';m.className='cm-msg err';return}
+ if(d.telefono.replace(/\D/g,'').length<8){m.textContent='Scrivi un numero di telefono valido.';m.className='cm-msg err';return}
+ if(!d.consenso){m.textContent='Per inviare serve il consenso all\'informativa privacy.';m.className='cm-msg err';return}
+ if(!valida){m.innerHTML='Questo QR non è collegato a una card: scrivi alla Presidenza su <a href="https://wa.me/393474429091" target="_blank" rel="noopener">WhatsApp</a>.';m.className='cm-msg err';return}
+ $('fb').disabled=true;m.textContent='Invio in corso…';
+ post(d).then(function(r){if(r&&r.status==='success'){$('f').innerHTML='<p class="cm-msg ok" style="font-size:16px">Grazie '+e(d.nome)+'! I tuoi dati sono arrivati alla Presidenza di Suprema Future X: ti ricontatteremo presto.</p>'}else{$('fb').disabled=false;m.textContent=(r&&r.message)||'Invio non riuscito: riprova.';m.className='cm-msg err'}}).catch(function(){$('fb').disabled=false;m.textContent='Invio non riuscito: controlla la connessione e riprova.';m.className='cm-msg err'});
+});
+})();
+</script>
+</body>
+</html>
