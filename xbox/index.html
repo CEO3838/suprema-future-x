@@ -1091,6 +1091,41 @@ P.puntipremi={t:'Punti e premi',ic:'⭐',d:'Regole, premi e bonus: decidi tu, po
     }
   });
 }};
+/* V54 · Dati ricevuti dai Point: ogni Point con la sua X-DISK, si aggiorna da solo quando si crea un Point */
+P.pointdati={t:'Dati ricevuti dai Point',ic:'📡',d:'Contatti, visite, Alison e X-DISK di ogni Point',parent:'home',menu:1,r:function(el){
+  el.onclick=null;el.onchange=null;
+  el.innerHTML='<h2 class="pt">📡 Dati ricevuti dai Point</h2><p class="ps">Tutto quello che succede nelle pagine dei Point e nelle loro X-DISK arriva qui: contatti, visite, lavoro sui contatti, Alison e richieste di modifica. Il codice Alison-N è interno: i corsisti non lo vedono. Lo stesso riassunto arriva ogni giorno nel rapporto di Alison.</p><div id="pdl"><p class="empty">Caricamento…</p></div><div id="pdd"></div>';
+  api({action:'point_panoramica',sessionToken:ses},function(r){var box=$('pdl');if(!box)return;
+    if(r.status!=='success'){box.innerHTML=nota(nonV34(r)?'Serve il codice Google V54 (incollalo e aggiorna il deployment).':'Messaggio del server: «'+(r.message||'errore')+'»');return}
+    var L=r.point||[];if(!L.length){box.innerHTML='<p class="empty">Nessun Point ancora.</p>';return}
+    var tot=function(k){return L.reduce(function(s,x){return s+(Number(x[k])||0)},0)};
+    box.innerHTML='<div class="kpis">'+[[L.length,'Point'],[tot('visite7'),'Visite 7 giorni'],[tot('contatti7'),'Contatti 7 giorni'],[tot('contatti'),'Contatti totali'],[L.filter(function(x){return x.alison_attiva}).length,'Alison attive'],[tot('modificheInAttesa'),'Modifiche da approvare']].map(function(x){return '<div class="kpi"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>'}).join('')+'</div>'+
+     L.map(function(x){return '<div class="card"><h3>'+esc(x.alison)+' · '+esc(x.nome_point)+'</h3><p class="ps" style="margin:0 0 8px">'+(x.stato==='attiva'?'<b style="color:var(--ok)">● online</b>':'<b>○ '+esc(x.stato)+'</b>')+(x.citta?' · '+esc(x.citta):'')+' · X-DISK '+(x.protetta?'🔒 con password':'🔓 libera')+(x.ultimo_accesso?' · ultimo accesso '+esc(quando(x.ultimo_accesso)):' · mai aperta')+' · Alison '+(x.alison_attiva?'✅ attiva':'⏸ da attivare')+'</p>'+
+      '<p style="margin:0 0 8px">👁 '+x.visite7+' visite in 7 gg ('+x.visite30+' in 30) · 📇 '+x.contatti+' contatti ('+x.contatti7+' nuovi in 7 gg) · 🤖 '+x.alison30+' risposte di Alison in 30 gg ('+x.alisonUsd30+' $ pagati dal corsista) · ✍️ '+x.azioniCrm30+' aggiornamenti CRM'+(x.modificheInAttesa?' · <b style="color:var(--gold)">📝 '+x.modificheInAttesa+' modifiche da approvare</b>':'')+'</p>'+
+      (Object.keys(x.perTipo).length?'<p class="ps" style="margin:0 0 8px">'+Object.keys(x.perTipo).map(function(k){return esc(k)+': '+x.perTipo[k]}).join(' · ')+'</p>':'')+
+      '<button class="btn" type="button" data-pd="'+esc(x.id)+'" style="padding:8px 14px;width:auto;display:inline-block">Apri</button> <a class="btn" style="padding:8px 14px;width:auto;display:inline-block;text-decoration:none" href="/point/'+esc(x.id)+'" target="_blank" rel="noopener">👁 Pagina</a></div>'}).join('');
+    box.onclick=function(ev){var b=ev.target.closest('[data-pd]');if(!b)return;var x=L.filter(function(y){return y.id===b.dataset.pd})[0];dettaglio(x)};
+  });
+  function dettaglio(x){var d=$('pdd');d.innerHTML='<p class="empty">Caricamento di '+esc(x.nome_point)+'…</p>';d.scrollIntoView({behavior:'smooth'});
+    api({action:'point_dettaglio',id:x.id,sessionToken:ses},function(r){if(r.status!=='success'){d.innerHTML=nota(r.message||'Errore');return}
+      var ST={nuovo:'🆕 Nuovo',da_chiamare:'📞 Da chiamare',chiamato:'☎️ Chiamato',interessato:'👍 Interessato',non_interessato:'✋ Non interessato',iscritto:'🎉 Iscritto'};
+      var mod=(r.modifiche||[]);
+      d.innerHTML='<div class="card" style="border-color:var(--gold)"><h3>'+esc(x.alison)+' · '+esc(x.nome_point)+'</h3>'+
+       '<h3>📝 Modifiche proposte dal corsista</h3>'+(mod.length?mod.map(function(m){return '<div style="border-top:1px dashed rgba(212,175,55,.3);padding:8px 0"><b>'+esc(quando(m.creato_il))+'</b> · '+({in_attesa:'⏳ in attesa',approvata:'✅ approvata',rifiutata:'✖ rifiutata'}[m.stato]||esc(m.stato))+'<div class="pre" style="white-space:pre-wrap;font-size:13px">'+Object.keys(m.campi||{}).map(function(k){var v=m.campi[k];return '• '+esc(k)+': '+esc(typeof v==='object'?JSON.stringify(v):v)}).join('\n')+'</div>'+(m.stato==='in_attesa'?'<button class="btn" type="button" data-me="approvata" data-mid="'+m.id+'" style="padding:7px 12px;width:auto;display:inline-block">✅ Approva e pubblica</button> <button class="btn" type="button" data-me="rifiutata" data-mid="'+m.id+'" style="padding:7px 12px;width:auto;display:inline-block">✖ Rifiuta</button>':'')+'</div>'}).join(''):'<p class="empty">Nessuna proposta.</p>')+
+       '<h3>🤖 Potenziamento di '+esc(x.alison)+'</h3><p class="ps">Istruzioni in più solo per questa Alison (hanno la precedenza sulle istruzioni base, ma non possono superare le regole: niente promesse di guadagno, niente compensi per inviti).</p><textarea id="pdi" rows="5" style="width:100%">'+esc(x.istruzioni)+'</textarea><button class="btn" type="button" id="pdis" style="margin-top:6px;width:auto">Salva potenziamento</button>'+
+       '<h3>🔒 Accesso X-DISK</h3><p class="ps">X-DISK '+(x.protetta?'con password':'ad accesso libero (i contatti si vedono abbreviati)')+'. Si apre toccando tre volte il logo della pagina.</p>'+(x.protetta?'<button class="btn" type="button" id="pdr" style="width:auto">Azzera la password del corsista</button>':'')+
+       '<h3>📇 Contatti ('+(r.contatti||[]).length+')</h3>'+((r.contatti||[]).map(function(c){return '<div style="border-top:1px dashed rgba(212,175,55,.3);padding:8px 0"><b>'+esc(c.nome||'(senza nome)')+'</b> · '+esc(c.tipo)+' · '+esc(quando(c.creato_il))+'<br>'+(c.telefono?'📱 '+esc(c.telefono)+' ':'')+(c.email?'✉️ '+esc(c.email):'')+(c.messaggio?'<br>💬 '+esc(c.messaggio):'')+'<br><select data-cs="'+c.id+'">'+Object.keys(ST).map(function(k){return '<option value="'+k+'"'+(c.stato===k?' selected':'')+'>'+ST[k]+'</option>'}).join('')+'</select>'+(c.note?' <span class="ps">📝 '+esc(c.note)+'</span>':'')+(c.aggiornato_da?' <span class="ps">(aggiornato da '+esc(c.aggiornato_da)+')</span>':'')+'</div>'}).join('')||'<p class="empty">Nessun contatto.</p>')+
+       '<h3>🕘 Attività recenti</h3>'+((r.eventi||[]).map(function(v){return '<div class="ps">'+esc(quando(v.il))+' · '+esc(v.tipo)+(v.dettaglio&&v.dettaglio.a?' → '+esc(v.dettaglio.a):'')+'</div>'}).join('')||'<p class="empty">Nessuna attività.</p>')+
+       '<div class="msg" id="pdm"></div></div>';
+      var m=function(t,k){$('pdm').textContent=t;$('pdm').className='msg '+(k||'')};
+      $('pdis').onclick=function(){api({action:'point_istruzioni',id:x.id,testo:$('pdi').value,sessionToken:ses},function(q){if(q.status==='success'){x.istruzioni=$('pdi').value;m('Potenziamento salvato: vale da subito.','ok')}else m(q.message,'err')})};
+      if($('pdr'))$('pdr').onclick=function(){if(!confirm('Azzerare la password della X-DISK di '+x.nome_point+'? Tornerà ad accesso libero finché il corsista non ne sceglie una nuova.'))return;api({action:'point_reset_password',id:x.id,sessionToken:ses},function(q){if(q.status==='success'){x.protetta=false;m('Password azzerata.','ok')}else m(q.message,'err')})};
+      d.onchange=function(ev){var s=ev.target.closest('[data-cs]');if(!s)return;api({action:'point_lead_ceo',lead_id:+s.dataset.cs,stato:s.value,sessionToken:ses},function(q){m(q.status==='success'?'Stato aggiornato.':q.message,q.status==='success'?'ok':'err')})};
+      d.onclick=function(ev){var b=ev.target.closest('[data-me]');if(!b)return;if(b.dataset.me==='approvata'&&!confirm('Pubblicare queste modifiche sulla pagina di '+x.nome_point+'?'))return;b.disabled=true;
+        api({action:'point_modifica_esito',mid:+b.dataset.mid,esito:b.dataset.me,sessionToken:ses},function(q){if(q.status==='success'){x.modificheInAttesa=Math.max(0,x.modificheInAttesa-1);dettaglio(x)}else{b.disabled=false;m(q.message,'err')}})};
+    });
+  }
+}};
 P.diventaleader={t:'Diventa leader',ic:'🌟',d:'Quali percorsi sono operativi: decidi tu',parent:'home',menu:1,r:function(el){
   el.onclick=null;
   el.innerHTML='<h2 class="pt">Diventa leader</h2><p class="ps">Spunta i percorsi da cui si può diventare leader: la casella spuntata dice <b>Operativo</b>, quella spenta <b>Non operativo</b>. Premi "Salva e applica" e la scelta vale subito.</p><div class="msg v44m"></div><div id="dlb"><p class="empty">Caricamento…</p></div>';v44rip(el);
@@ -1461,7 +1496,7 @@ function contaAttesa(){api({action:'get_approvazioni',stato:'in_attesa',sessionT
 var AREE=[
  ['giorno','☀️','Ogni giorno','Da qui inizi la giornata: cosa è successo, cosa aspetta il tuo sì, cosa fare per primo.',['oggi','approvazioni','rapporti','cerca']],
  ['corsisti','🎓','Corsisti e Academy','Tutto sulle persone che studiano: schede, area personale, classi e inviti, corsi, programmi, attestati e richieste di aiuto.',['corsisti','areacorsisti','classi','corsi','programmi','attestati','sos','appc']],
- ['leader','🌐','Leader','La rete dei leader: le loro pagine Suprema Point, la bacheca, gli incontri e quali percorsi danno accesso al ruolo.',['rete','diventaleader']],
+ ['leader','🌐','Leader','La rete dei leader: le loro pagine Suprema Point, la bacheca, gli incontri e quali percorsi danno accesso al ruolo.',['rete','pointdati','diventaleader']],
  ['marketing','📣','Marketing e contenuti','Tutto ciò che si pubblica: la campagna del momento, i post con Ginevra, la Sala Contenuti per i leader, foto e video, testimonianze e pubblicità.',['campagna','social','contenuti','materiali','testimonianze','leadgen','radio']],
  ['contatti','👥','Contatti e CRM','Chi ti ha scritto e a che punto è: le colonne del CRM, l\'elenco completo delle richieste e i grafici del percorso.',['crmcol','crm','grafici']],
  ['soldi','💶','Soldi e premi','Entrate, rate, Gold Card, punti e premi, tetti di spesa e i prezzi ufficiali letti da tutto il sistema.',['finanza','rate','goldcard','puntipremi','spese','ufficiali']],
@@ -1483,6 +1518,7 @@ var GUIDA={
  sos:'Le richieste di aiuto mandate dai corsisti dalla loro area: rispondi e segna risolto.',
  appc:'Il link e il QR per mettere l\'icona Suprema sul telefono dei corsisti.',
  rete:'Le pagine Suprema Point dei leader (si modificano solo da qui), la bacheca, i premi e l\'incontro settimanale.',
+ pointdati:'Ogni Point con i suoi contatti, le visite, Alison e la X-DISK. Approvi le modifiche e potenzi la sua Alison.',
  diventaleader:'Decidi quali percorsi danno accesso al ruolo di leader e cosa si vede sulla landing.',
  campagna:'La campagna del momento (ora Black 365): la scrivi una volta, la approvi e cambia landing, tutti i Point e /campagna. Qui trovi anche i numeri e il kit di grafiche.',
  social:'I post sui social di Suprema: Ginevra scrive, tu approvi e in «Pubblica in automatico» programmi giorno, ora e canali.',

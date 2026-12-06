@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>X-DISK · Suprema Point</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0B192C">
+<link rel="icon" href="/media/app-icon-192.png">
+<style>
+/* X-DISK: la X-BOX in miniatura di ogni Suprema Point.
+   Si apre con tre tocchi sul logo della pagina del Point. Tutto quello che si fa qui arriva anche nella X-BOX. */
+:root{--bg:#0B192C;--bg2:#12243d;--bg3:#1a3050;--oro:#D4AF37;--tx:#F3EEE2;--mu:#A9B4C4;--ok:#4FC38A;--er:#F07167;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--oro)}
+.top{position:sticky;top:0;z-index:5;background:rgba(11,25,44,.96);border-bottom:1px solid rgba(212,175,55,.35);padding:10px 16px;display:flex;gap:10px;align-items:center}
+.top img{width:34px;height:34px;border-radius:50%}
+.top b{display:block;font-size:15px;letter-spacing:.04em}.top small{color:var(--mu);font-size:12px}
+.top .sp{flex:1}
+.x{background:none;border:1px solid rgba(212,175,55,.5);color:var(--tx);border-radius:10px;padding:6px 12px;font:inherit;cursor:pointer}
+.wrap{max-width:980px;margin:0 auto;padding:14px 16px 60px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.tabs button{flex:none;background:var(--bg2);color:var(--tx);border:1px solid rgba(212,175,55,.3);border-radius:20px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+.tabs button.on{background:var(--oro);color:#0B192C;font-weight:700}
+.card{background:var(--bg2);border:1px solid rgba(212,175,55,.25);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 8px;font-size:18px}.card h3{margin:14px 0 6px;font-size:15px;color:var(--oro)}
+.mu{color:var(--mu);font-size:13px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kpi div{background:var(--bg3);border-radius:12px;padding:12px}.kpi b{display:block;font-size:24px;color:var(--oro)}.kpi span{font-size:13px;color:var(--mu)}
+.btn{display:inline-block;background:var(--oro);color:#0B192C;border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.g{background:transparent;color:var(--tx);border:1px solid rgba(212,175,55,.5)}
+.btn:disabled{opacity:.5;cursor:default}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input,textarea,select{width:100%;background:#0e1f35;color:var(--tx);border:1px solid rgba(212,175,55,.35);border-radius:10px;padding:9px 11px;font:inherit}
+textarea{min-height:90px;resize:vertical}
+.msg{margin-top:8px;font-size:14px;min-height:1em}.msg.ok{color:var(--ok)}.msg.err{color:var(--er)}
+.banner{border:1px solid var(--oro);background:rgba(212,175,55,.1);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.lead{border-top:1px dashed rgba(212,175,55,.3);padding:12px 0;display:grid;gap:6px}
+.lead:first-child{border-top:0}
+.lead .r1{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{font-size:12px;border-radius:12px;padding:2px 9px;background:var(--bg3);color:var(--mu)}
+.pill.n{background:rgba(79,195,138,.18);color:var(--ok)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
+.passi{counter-reset:p;list-style:none;padding:0;margin:0}
+.passi li{counter-increment:p;position:relative;padding:8px 0 8px 40px;border-bottom:1px dashed rgba(212,175,55,.2)}
+.passi li:before{content:counter(p);position:absolute;left:0;top:8px;width:28px;height:28px;border-radius:50%;background:var(--oro);color:#0B192C;font-weight:800;text-align:center;line-height:28px}
+.chat{max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.chat p{margin:0;padding:9px 12px;border-radius:12px;max-width:88%;white-space:pre-wrap}
+.chat .u{align-self:flex-end;background:var(--oro);color:#0B192C}.chat .a{align-self:flex-start;background:var(--bg3)}
+.mask{max-width:420px;margin:12vh auto;text-align:center}
+.mask img{width:80px;border-radius:50%}
+.flt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.flt select,.flt input{width:auto;flex:1;min-width:140px}
+#qr canvas,#qr img{background:#fff;padding:8px;border-radius:10px}
+</style>
+</head>
+<body>
+<header class="top"><img src="/media/logo-sfx-tondo.png" alt=""><div><b id="tt">X-DISK</b><small>Il tuo spazio di lavoro · collegato alla sede centrale</small></div><span class="sp"></span><button class="x" id="chiudi" type="button" aria-label="Chiudi la X-DISK">✕ Chiudi</button></header>
+<main class="wrap" id="app"><p class="mu" style="text-align:center;margin-top:12vh">Caricamento…</p></main>
+<script>
+(function(){
+var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';
+var $=function(i){return document.getElementById(i)},app=$('app');
+var id=(new URLSearchParams(location.search).get('n')||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,40);
+var K='xdisk_'+id,tok='',D=null,tab='cruscotto',chatX=[];
+try{tok=sessionStorage.getItem(K)||''}catch(_){}
+function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function post(b){return fetch(API,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json()})}
+function api(b,cb){b.token=tok;post(b).then(function(r){if(r&&r.status==='error'&&/Sessione X-DISK scaduta/.test(r.message||'')){esci(true);return}cb(r||{})}).catch(function(){cb({status:'error',message:'Connessione non riuscita: riprova.'})})}
+function msg(i,t,k){var m=$(i);if(m){m.textContent=t;m.className='msg'+(k?' '+k:'')}}
+function quando(s){if(!s)return '';var d=new Date(s);return d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}
+$('chiudi').onclick=function(){if(window.parent!==window)window.parent.postMessage({tipo:'chiudi_xdisk'},location.origin);else location.href='/point/'+id};
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape')$('chiudi').click()});
+function esci(scaduta){try{sessionStorage.removeItem(K)}catch(_){}if(tok&&!scaduta)post({action:'xdisk_esci',token:tok}).catch(function(){});tok='';D=null;entra()}
+
+if(!id){app.innerHTML='<div class="mask"><h2>Point non indicato</h2></div>';return}
+if(tok)carica();else entra();
+
+function entra(){
+ post({action:'xdisk_stato',id:id}).then(function(r){
+  if(!r||r.status!=='success'){app.innerHTML='<div class="mask"><h2>X-DISK non disponibile</h2><p class="mu">'+e(r&&r.message||'Point non trovato')+'</p></div>';return}
+  $('tt').textContent='X-DISK · '+r.nome;document.title='X-DISK · '+r.nome;
+  if(!r.protetta){post({action:'xdisk_entra',id:id}).then(dopoEntra).catch(function(){app.innerHTML='<div class="mask"><p class="mu">Connessione non riuscita: riprova.</p></div>'});return}
+  app.innerHTML='<form class="mask" id="fp"><img src="/media/logo-sfx-tondo.png" alt=""><h2>X-DISK · '+e(r.nome)+'</h2><p class="mu">Inserisci la tua password per entrare.</p><input type="password" id="pw" autocomplete="current-password" aria-label="Password"><p><button class="btn" type="submit">Entra</button></p><div class="msg" id="pm" role="status"></div><p class="mu">Password dimenticata? Chiedi alla Presidenza di azzerarla.</p></form>';
+  $('pw').focus();
+  $('fp').onsubmit=function(ev){ev.preventDefault();msg('pm','Controllo…');post({action:'xdisk_entra',id:id,password:$('pw').value}).then(function(x){if(x.status!=='success'){msg('pm',x.message||'Accesso non riuscito','err');return}dopoEntra(x)}).catch(function(){msg('pm','Connessione non riuscita','err')})};
+ }).catch(function(){app.innerHTML='<div class="mask"><p class="mu">Connessione non riuscita: riprova.</p></div>'});
+}
+function dopoEntra(x){if(!x||x.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(x&&x.message||'Accesso non riuscito')+'</p></div>';return}tok=x.token;try{sessionStorage.setItem(K,tok)}catch(_){}carica()}
+function carica(){api({action:'xdisk_dati'},function(r){if(r.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(r.message||'Errore')+'</p></div>';return}D=r;$('tt').textContent='X-DISK · '+D.point.nome_point;document.title='X-DISK · '+D.point.nome_point;disegna()})}
+
+var TABS=[['cruscotto','📊 Cruscotto'],['contatti','📇 Contatti'],['pagina','📝 La mia pagina'],['alison','🤖 Alison'],['materiali','🔗 Materiali'],['accesso','🔒 Accesso']];
+function disegna(){
+ var h='';
+ if(D.libero)h+='<div class="banner">🔓 <b>Accesso libero.</b> Nomi e numeri dei contatti si vedono abbreviati, per proteggere le persone. Imposta la tua password in <a href="#" data-t="accesso">🔒 Accesso</a> per vederli per intero.</div>';
+ h+='<nav class="tabs">'+TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</nav><div id="corpo"></div>';
+ app.innerHTML=h;
+ [].forEach.call(app.querySelectorAll('[data-t]'),function(b){b.onclick=function(ev){ev.preventDefault();tab=b.dataset.t;disegna()}});
+ ({cruscotto:cruscotto,contatti:contatti,pagina:pagina,alison:alison,materiali:materiali,accesso:accesso})[tab]($('corpo'));
+}
+
+function cruscotto(el){var n=D.numeri,a=D.alison;
+ el.innerHTML='<div class="card"><h2>Ciao '+e(String(D.point.nome).split(/\s*(?:&|\se\s)\s*/).map(function(x){return x.trim().split(' ')[0]}).join(' & '))+' 👋</h2><p class="mu">Qui vedi cosa succede nella tua pagina. Tutti i dati arrivano anche alla sede centrale di Suprema Future X.</p>'+
+ '<div class="kpi"><div><b>'+n.visite7+'</b><span>visite in 7 giorni</span></div><div><b>'+n.visite30+'</b><span>visite in 30 giorni</span></div><div><b>'+n.contatti+'</b><span>contatti ricevuti</span></div><div><b>'+n.nuovi+'</b><span>da guardare</span></div><div><b>'+n.daChiamare+'</b><span>da chiamare</span></div><div><b>'+n.promemoriaOggi+'</b><span>promemoria per oggi</span></div></div></div>'+
+ '<div class="card"><h2>🤖 Alison</h2>'+(a.attiva?'<p>✅ Alison è <b>attiva</b> sulla tua pagina (chiave …'+e(a.fine_chiave)+'). Risposte negli ultimi 30 giorni: <b>'+a.risposte30+'</b>.</p>':'<p>⏸ Alison non è ancora attiva. Si accende appena colleghi la tua ricarica Anthropic.</p><button class="btn" type="button" data-t="alison">Attiva Alison</button>')+'</div>'+
+ '<div class="card"><h2>📌 Stato della pagina</h2><p>La tua pagina è <b>'+(D.point.stato==='attiva'?'online ✅':'in bozza (la Presidenza la mette online)')+'</b>.</p>'+(D.modifiche.filter(function(m){return m.stato==='in_attesa'}).length?'<p class="mu">Hai modifiche in attesa di approvazione della Presidenza.</p>':'')+'</div>';
+ [].forEach.call(el.querySelectorAll('[data-t]'),function(b){b.onclick=function(){tab=b.dataset.t;disegna()}});
+}
+
+var ST={nuovo:'🆕 Nuovo',da_chiamare:'📞 Da chiamare',chiamato:'☎️ Chiamato',interessato:'👍 Interessato',non_interessato:'✋ Non interessato',iscritto:'🎉 Iscritto'},F={s:'',q:''};
+function contatti(el){
+ var L=D.contatti.filter(function(x){return (!F.s||x.stato===F.s)&&(!F.q||(x.nome+' '+x.tipo+' '+(x.note||'')).toLowerCase().indexOf(F.q.toLowerCase())>-1)});
+ el.innerHTML='<div class="card"><h2>📇 I contatti della tua pagina</h2><p class="mu">Chi compila un modulo nella tua pagina arriva alla sede centrale e anche qui. Segna a che punto sei: la Presidenza vede gli aggiornamenti. Rispetta sempre chi dice no.</p>'+
+ '<div class="flt"><select id="fs" aria-label="Filtra per stato"><option value="">Tutti gli stati</option>'+Object.keys(ST).map(function(k){return '<option value="'+k+'"'+(F.s===k?' selected':'')+'>'+ST[k]+'</option>'}).join('')+'</select><input id="fq" placeholder="Cerca…" value="'+e(F.q)+'" aria-label="Cerca"></div><div id="ll">'+
+ (L.length?L.map(function(x){var tel=String(x.telefono||'').replace(/[^\d+]/g,'');return '<div class="lead" data-id="'+x.id+'"><div class="r1"><b>'+e(x.nome||'(senza nome)')+'</b><span class="pill">'+e(x.tipo)+'</span><span class="pill'+(x.stato==='nuovo'?' n':'')+'">'+ST[x.stato]+'</span><span class="mu">'+quando(x.creato_il)+'</span></div>'+
+  '<div class="mu">'+(x.telefono?'📱 '+e(x.telefono)+(D.libero?'':' · <a href="tel:'+e(tel)+'">chiama</a> · <a href="https://wa.me/'+e(tel.replace(/^\+/,''))+'" target="_blank" rel="noopener">WhatsApp</a>'):'')+(x.email?' · ✉️ '+e(x.email):'')+'</div>'+(x.messaggio?'<div class="mu">💬 '+e(x.messaggio)+'</div>':'')+
+  '<div class="row"><select class="ls" aria-label="Stato">'+Object.keys(ST).map(function(k){return '<option value="'+k+'"'+(x.stato===k?' selected':'')+'>'+ST[k]+'</option>'}).join('')+'</select><input class="lp" type="date" value="'+e(x.promemoria||'')+'" aria-label="Promemoria"></div><textarea class="ln" placeholder="Note (es. richiamare giovedì sera)" style="min-height:50px">'+e(x.note||'')+'</textarea><div><button class="btn g lsv" type="button">Salva</button> <span class="msg"></span></div></div>'}).join(''):'<p class="mu">Nessun contatto'+(F.s||F.q?' con questo filtro':' per ora: condividi il link della tua pagina (sezione 🔗 Materiali)')+'.</p>')+'</div></div>';
+ $('fs').onchange=function(){F.s=this.value;contatti(el)};$('fq').oninput=function(){F.q=this.value;var p=this.selectionStart;contatti(el);$('fq').focus();try{$('fq').setSelectionRange(p,p)}catch(_){}};
+ [].forEach.call(el.querySelectorAll('.lsv'),function(b){b.onclick=function(){var d=b.closest('.lead'),m=b.nextElementSibling,lid=Number(d.dataset.id);b.disabled=true;m.textContent='Salvo…';m.className='msg';
+  var o={action:'xdisk_lead',lead_id:lid,stato:d.querySelector('.ls').value,note:d.querySelector('.ln').value,promemoria:d.querySelector('.lp').value};
+  api(o,function(r){b.disabled=false;if(r.status==='success'){m.textContent='✓ Salvato';m.className='msg ok';D.contatti.forEach(function(x){if(x.id===lid){x.stato=o.stato;x.note=o.note;x.promemoria=o.promemoria||null}})}else{m.textContent=r.message||'Errore';m.className='msg err'}})}});
+}
+
+function pagina(el){var p=D.point,s=p.social||{};
+ var campo=function(k,t,v,ta){return '<label for="pg_'+k+'">'+t+'</label>'+(ta?'<textarea id="pg_'+k+'">'+e(v)+'</textarea>':'<input id="pg_'+k+'" value="'+e(v)+'">')};
+ el.innerHTML='<div class="card"><h2>📝 La mia pagina</h2><p class="mu">Puoi proporre modifiche ai tuoi dati. Vanno alla Presidenza, che le controlla e le pubblica: niente va online senza la sua approvazione. I testi di Suprema Future X (Academy, Gold Card, Luxury…) arrivano dal sito ufficiale e non si cambiano da qui.</p>'+
+ '<p><a class="btn g" href="/point/'+e(p.id)+'" target="_blank" rel="noopener">👁 Vedi la mia pagina</a></p>'+
+ campo('bio','Chi sono (breve presentazione)',p.bio,1)+campo('storia','La mia storia',p.storia,1)+'<div class="row"><div>'+campo('citta','Città',p.citta)+'</div><div>'+campo('whatsapp','WhatsApp',p.whatsapp)+'</div><div>'+campo('email_pubblica','Email pubblica',p.email_pubblica)+'</div></div>'+
+ '<div class="row"><div>'+campo('foto_url','Link della foto',p.foto_url)+'</div><div>'+campo('video_url','Link del video di presentazione',p.video_url)+'</div></div>'+campo('frase','Frase della pagina',p.frase)+campo('orari','Quando sono disponibile',p.orari,1)+
+ '<h3>Social</h3><div class="row">'+['instagram','facebook','tiktok','linkedin','youtube'].map(function(k){return '<div><label for="so_'+k+'">'+k.charAt(0).toUpperCase()+k.slice(1)+'</label><input id="so_'+k+'" value="'+e(s[k]||'')+'" placeholder="https://…"></div>'}).join('')+'</div>'+
+ '<p><button class="btn" type="button" id="pgi">Invia alla Presidenza per approvazione</button></p><div class="msg" id="pgm" role="status"></div>'+
+ (D.modifiche.length?'<h3>Le mie proposte</h3>'+D.modifiche.map(function(m){return '<div class="mu">'+quando(m.creato_il)+' · '+e(Object.keys(m.campi||{}).join(', '))+' · <b>'+({in_attesa:'⏳ in attesa',approvata:'✅ approvata',rifiutata:'✖ non approvata'}[m.stato]||m.stato)+'</b></div>'}).join(''):'')+'</div>';
+ $('pgi').onclick=function(){var c={};['bio','storia','citta','whatsapp','email_pubblica','foto_url','video_url','frase','orari'].forEach(function(k){var v=$('pg_'+k).value.trim();if(v!==String(p[k]||''))c[k]=v});
+  var so={},cs=false;['instagram','facebook','tiktok','linkedin','youtube'].forEach(function(k){var v=$('so_'+k).value.trim();so[k]=v;if(v!==String(s[k]||''))cs=true});if(cs)c.social=Object.assign({},s,so);
+  if(!Object.keys(c).length){msg('pgm','Non hai cambiato nulla.','err');return}
+  this.disabled=true;msg('pgm','Invio…');var b=this;api({action:'xdisk_proposta',campi:c},function(r){b.disabled=false;if(r.status==='success'){msg('pgm','✓ Inviato! La Presidenza controlla e pubblica.','ok');D.modifiche.unshift({campi:c,stato:'in_attesa',creato_il:new Date().toISOString()})}else msg('pgm',r.message||'Errore','err')})};
+}
+
+function alison(el){var a=D.alison;
+ el.innerHTML='<div class="card"><h2>🤖 La tua Alison</h2>'+
+ '<p><b>Perché serve?</b> Alison è l\'assistente con intelligenza artificiale della tua pagina: risponde ai visitatori a qualsiasi ora, spiega Suprema Future X e li invita alla conferenza gratuita con te e il CEO. Qui dentro aiuta anche te: ti prepara i messaggi per i contatti e ti organizza la settimana.</p>'+
+ '<p><b>Chi la paga?</b> Alison funziona con l\'intelligenza artificiale di Anthropic (Claude). Ogni risposta costa pochissimo (di solito meno di un centesimo) e si paga con una ricarica sul <b>tuo</b> conto Anthropic: decidi tu quanto mettere e puoi fissare un tetto massimo. Suprema Future X non incassa nulla da questa ricarica.</p>'+
+ (a.attiva?'<div class="banner">✅ <b>Alison è attiva</b> (chiave che finisce con …'+e(a.fine_chiave)+', collegata il '+quando(a.attiva_il)+'). Risposte negli ultimi 30 giorni: '+a.risposte30+'. Se smette di rispondere, controlla il credito su console.anthropic.com → Billing.</div>':'<div class="banner">⏸ Alison è già preparata per la tua pagina: manca solo la tua chiave. Segui i passaggi qui sotto.</div>')+
+ '<h3>Come attivarla (10 minuti, una volta sola)</h3><ol class="passi">'+
+ '<li>Apri <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> e crea il tuo account (email e codice che ti arriva).</li>'+
+ '<li>Vai su <b>Settings → Billing</b> e fai una ricarica (bastano 5–10 $ per iniziare). Ti consigliamo di non attivare la ricarica automatica.</li>'+
+ '<li>Sempre in <b>Settings → Limits</b> imposta un limite di spesa mensile (es. 10 $): così non spendi mai più di quello che decidi.</li>'+
+ '<li>Vai su <b>API Keys</b> → <b>Create Key</b>, dagli il nome «Alison Point» e copia la chiave (inizia con <b>sk-ant-</b>).</li>'+
+ '<li>Incollala qui sotto e premi <b>Attiva Alison</b>. Non mandarla mai in chat, email o WhatsApp a nessuno, nemmeno a noi.</li></ol>'+
+ '<label for="ak">La tua chiave Anthropic</label><input id="ak" type="password" autocomplete="off" placeholder="sk-ant-…"><p><button class="btn" type="button" id="aka">'+(a.attiva?'Sostituisci la chiave':'Attiva Alison')+'</button> '+(a.attiva?'<button class="btn g" type="button" id="akr">Spegni Alison</button>':'')+'</p><div class="msg" id="akm" role="status"></div>'+
+ '<p class="mu">La chiave resta salvata in modo riservato sul sistema di Suprema Future X e serve solo ad Alison della tua pagina. Alison dichiara sempre di essere un\'intelligenza artificiale e non promette guadagni.</p></div>'+
+ (a.attiva?'<div class="card"><h2>💬 Chiedi ad Alison</h2><p class="mu">Es. «Scrivimi un messaggio WhatsApp gentile per invitare Mario alla conferenza di giovedì».</p><div class="chat" id="ch">'+chatX.map(function(m){return '<p class="'+(m.role==='user'?'u':'a')+'">'+e(m.content)+'</p>'}).join('')+'</div><textarea id="cq" placeholder="Scrivi qui…" style="min-height:60px"></textarea><p><button class="btn" type="button" id="cs">Invia</button></p><div class="msg" id="cm" role="status"></div></div>':'');
+ $('aka').onclick=function(){var k=$('ak').value.trim(),b=this;if(!/^sk-ant-/.test(k)){msg('akm','La chiave deve iniziare con «sk-ant-».','err');return}b.disabled=true;msg('akm','Controllo la chiave con Anthropic…');
+  api({action:'xdisk_chiave',chiave:k},function(r){b.disabled=false;if(r.status==='success'){D.alison.attiva=true;D.alison.fine_chiave=r.fine_chiave;D.alison.attiva_il=new Date().toISOString();alison(el);msg('akm','✅ Alison è attiva sulla tua pagina!','ok')}else msg('akm',r.message||'Errore','err')})};
+ if($('akr'))$('akr').onclick=function(){if(!confirm('Spegnere Alison? La chiave viene tolta e sulla pagina resta il pulsante della conferenza.'))return;api({action:'xdisk_chiave',rimuovi:true},function(r){if(r.status==='success'){D.alison.attiva=false;alison(el)}else msg('akm',r.message||'Errore','err')})};
+ if($('cs')){var ch=$('ch');ch.scrollTop=ch.scrollHeight;$('cs').onclick=function(){var t=$('cq').value.trim(),b=this;if(!t)return;b.disabled=true;ch.insertAdjacentHTML('beforeend','<p class="u">'+e(t)+'</p><p class="a" id="wait">…</p>');ch.scrollTop=ch.scrollHeight;$('cq').value='';
+  api({action:'xdisk_alison',messaggio:t,storia:chatX.slice(-8)},function(r){b.disabled=false;var w=$('wait');if(r.status==='success'){w.removeAttribute('id');w.textContent=r.risposta;chatX.push({role:'user',content:t},{role:'assistant',content:r.risposta})}else{w.remove();msg('cm',r.message||'Errore','err')}ch.scrollTop=ch.scrollHeight})}}
+}
+
+function materiali(el){var p=D.point,u='https://supremafuturex.com/point/'+p.id;
+ var L=[['🏠 La mia pagina',u],['🎙️ Conferenza gratuita (dalla mia pagina)','https://tally.so/r/xVM4AJ?utm_source=point&utm_campaign='+encodeURIComponent(p.id)],['🆓 Prova gratuita Academy','https://tally.so/r/rDPXQR?utm_source=point&utm_campaign='+encodeURIComponent(p.id)],['💳 Suprema Gold Card','https://tally.so/r/gbdRgM?utm_source=point&utm_campaign='+encodeURIComponent(p.id)]];
+ if(D.campagna)L.push(['📣 Campagna: '+D.campagna.titolo,'https://supremafuturex.com/campagna/?c='+encodeURIComponent(D.campagna.slug)+'&da='+encodeURIComponent(p.id)]);
+ el.innerHTML='<div class="card"><h2>🔗 I miei link</h2><p class="mu">Usa sempre questi link: così i contatti arrivano alla sede centrale e anche nella tua X-DISK.</p>'+L.map(function(x,i){return '<label>'+e(x[0])+'</label><div style="display:flex;gap:6px"><input readonly value="'+e(x[1])+'" id="ml'+i+'"><button class="btn g" type="button" data-c="ml'+i+'">Copia</button></div>'}).join('')+'<div class="msg" id="mlm"></div></div>'+
+ '<div class="card"><h2>📱 Il QR della mia pagina</h2><div id="qr"></div><p><button class="btn g" type="button" id="qrd">Scarica il QR</button></p></div>';
+ [].forEach.call(el.querySelectorAll('[data-c]'),function(b){b.onclick=function(){var i=$(b.dataset.c);i.select();try{navigator.clipboard.writeText(i.value).then(function(){msg('mlm','✓ Copiato','ok')},function(){document.execCommand('copy');msg('mlm','✓ Copiato','ok')})}catch(_){document.execCommand('copy');msg('mlm','✓ Copiato','ok')}}});
+ var fai=function(){try{new QRCode($('qr'),{text:u,width:220,height:220,colorDark:'#0B192C',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}catch(_){}};
+ if(window.QRCode)fai();else{var s=document.createElement('script');s.src='/media/qrcode.min.js';s.onload=fai;document.head.appendChild(s)}
+ $('qrd').onclick=function(){var c=$('qr').querySelector('canvas');if(!c)return;var a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='qr-'+p.id+'.png';a.click()};
+}
+
+function accesso(el){
+ el.innerHTML='<div class="card"><h2>🔒 Accesso alla X-DISK</h2><p>Entri sempre dalla tua pagina, toccando <b>tre volte</b> il logo in alto. Il link della pagina resta sempre lo stesso.</p>'+
+ (D.libero?'<p>Ora la X-DISK è <b>ad accesso libero</b>: per vedere per intero nomi e numeri dei contatti imposta una password (almeno 8 caratteri). Da quel momento per entrare servirà la password.</p>':'<p>La tua X-DISK è <b>protetta da password</b>. Puoi cambiarla qui.</p><label for="pa">Password attuale</label><input id="pa" type="password" autocomplete="current-password">')+
+ '<label for="pn">Nuova password</label><input id="pn" type="password" autocomplete="new-password"><label for="pn2">Ripeti la nuova password</label><input id="pn2" type="password" autocomplete="new-password"><p><button class="btn" type="button" id="ps">'+(D.libero?'Imposta la password':'Cambia password')+'</button></p><div class="msg" id="psm" role="status"></div></div>'+
+ '<div class="card"><h2>🚪 Esci</h2><p class="mu">Chiude la sessione su questo dispositivo.</p><button class="btn g" type="button" id="ex">Esci dalla X-DISK</button></div>';
+ $('ps').onclick=function(){var n=$('pn').value,b=this;if(n.length<8){msg('psm','Almeno 8 caratteri.','err');return}if(n!==$('pn2').value){msg('psm','Le due password non coincidono.','err');return}
+  b.disabled=true;api({action:'xdisk_password',nuova:n,attuale:$('pa')?$('pa').value:''},function(r){b.disabled=false;if(r.status==='success'){msg('psm','✓ Password salvata.','ok');if(D.libero){D.libero=false;carica()}}else msg('psm',r.message||'Errore','err')})};
+ $('ex').onclick=function(){esci()};
+}
+})();
+</script>
+</body>
+</html>
