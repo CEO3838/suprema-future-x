@@ -59,7 +59,7 @@ textarea{min-height:90px;resize:vertical}
 <main class="wrap" id="app"><p class="mu" style="text-align:center;margin-top:12vh">Caricamento…</p></main>
 <script>
 (function(){
-var API='https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec';
+var API='https://evqtdeuunzdywpbynvwb.supabase.co/functions/v1/sfx-point'; // motore dei Point su Supabase
 var $=function(i){return document.getElementById(i)},app=$('app');
 var id=(new URLSearchParams(location.search).get('n')||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,40);
 var AN=new URLSearchParams(location.search).get('anteprima')==='1',K='xdisk_'+(AN?'ceo_':'')+id,tok='',D=null,tab='cruscotto',chatX=[];
@@ -94,7 +94,7 @@ function dopoEntra(x){if(!x||x.status!=='success'){app.innerHTML='<div class="ma
 function carica(){api({action:'xdisk_dati'},function(r){if(r.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(r.message||'Errore')+'</p></div>';return}D=r;$('tt').textContent='X-DISK · '+D.point.nome_point;document.title='X-DISK · '+D.point.nome_point;disegna()})}
 
 var TABS=[['cruscotto','📊 Cruscotto'],['messaggi','📨 Dalla Presidenza'],['obiettivi','🎯 Obiettivi e compiti'],['academy','🎓 Academy'],['classe','👥 La mia classe'],['contatti','📇 Contatti'],['pagina','📝 La mia pagina'],['alison','🤖 Alison'],['materiali','🔗 Materiali'],['accesso','🔒 Accesso']];
-function voceOn(k){return k==='cruscotto'||k==='accesso'||!!(D.academy&&D.academy.voci&&D.academy.voci[k])}
+function voceOn(k){if(k==='cruscotto'||k==='accesso'||!D.academy||!D.academy.voci)return true;return !!D.academy.voci[k]}
 function disegna(){
  var h='',A=D.academy||{voci:{}};
  if(!voceOn(tab))tab=A.stato_percorso==='sospeso'?'messaggi':'cruscotto';

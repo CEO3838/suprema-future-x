@@ -321,8 +321,9 @@ var els=bg.querySelectorAll('.ph'),k=0;els[0].classList.add('on');setInterval(fu
 var ch='SUPREMAFUTUREX0123456789';(function f(){x.fillStyle='rgba(5,8,15,.16)';x.fillRect(0,0,c.width,c.height);x.font=fs+'px JetBrains Mono';for(var i=0;i<d.length;i+=2){x.fillStyle=Math.random()<.05?'#F4DF8E':'#00C8D8';x.fillText(ch[Math.floor(Math.random()*ch.length)],i*fs,d[i]*fs);if(d[i]*fs>c.height&&Math.random()>.97)d[i]=0;d[i]++}setTimeout(function(){requestAnimationFrame(f)},70)})()})();
 
 /* ---------------- API ---------------- */
+var XAPI='https://evqtdeuunzdywpbynvwb.supabase.co/functions/v1/sfx-point';
 function api(body,cb){
-  fetch(API,{method:'POST',body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(r){try{offSalva(body,r)}catch(_){}cb(r||{})})
+  fetch(/^(point_|acad_)/.test(body.action||'')?XAPI:API,{method:'POST',body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(r){try{offSalva(body,r)}catch(_){}cb(r||{})})
   .catch(function(){var o=null;try{o=offLeggi(body)}catch(_){}if(o){offBanner(o._offline);cb(o);return}cb({status:'error',message:'Collegamento non riuscito. Controlla internet e riprova.'})});
 }
 function say(t,k){var m=$('msg');m.textContent=t||'';m.className='msg '+(k||'')}

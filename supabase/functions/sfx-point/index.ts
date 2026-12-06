@@ -1,0 +1,476 @@
+// Suprema Future X · motore dei Point (X-DISK, Alison dei Point, Suprema Academy Utenti, Dati ricevuti dai Point)
+// Gira su Supabase, quindi funziona senza dover pubblicare nuove versioni dello script Google.
+// La X-BOX resta protetta: ogni azione del CEO viene verificata con la sessione della X-BOX (motore Google).
+const SB = Deno.env.get("SUPABASE_URL")!;
+const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const GAS = "https://script.google.com/macros/s/AKfycbz5EzVDvJ_C7zhfxtm5I4oq3gTw3pn45pSwalxBHLBzts59oFbLy-RXuryUaCYQ0vk5wQ/exec";
+const TALLY_SECRET = Deno.env.get("TALLY_SIGNING_SECRET") || "";
+const ORIGINI = ["https://supremafuturex.com", "https://www.supremafuturex.com", "http://localhost:8765"];
+
+type J = Record<string, any>;
+class Err extends Error {}
+
+async function db(method: string, path: string, body?: unknown, prefer?: string): Promise<any> {
+  const h: Record<string, string> = { apikey: KEY, Authorization: "Bearer " + KEY };
+  if (body !== undefined) h["Content-Type"] = "application/json";
+  if (prefer) h["Prefer"] = prefer;
+  const r = await fetch(SB + "/rest/v1/" + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  const t = await r.text();
+  if (r.status >= 300) throw new Error("Database " + r.status + ": " + t.slice(0, 200));
+  return t ? JSON.parse(t) : null;
+}
+const enc = encodeURIComponent;
+const slug = (s: unknown) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+const oggi = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+const fraGiorni = (n: number) => new Date(Date.now() + n * 864e5).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+const iso = (msFa: number) => new Date(Date.now() - msFa).toISOString();
+const uuid = () => crypto.randomUUID().replace(/-/g, "");
+async function sha256(s: string) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join(""); }
+async function impostazione(k: string) { const r = (await db("GET", "impostazioni?select=valore&chiave=eq." + enc(k)))[0]; return r ? r.valore : null; }
+async function evento(pointId: string, tipo: string, dettaglio?: J) { try { await db("POST", "point_eventi", [{ point_id: pointId, tipo, dettaglio: dettaglio || null }], "return=minimal"); } catch (_) { /* non blocca */ } }
+async function avvisaCeo(testo: string) { try { await db("POST", "notifiche_coda", [{ testo }], "return=minimal"); } catch (_) { /* */ } }
+const escTg = (s: unknown) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" } as J)[c]);
+
+/* ---------------- voci, pacchetti, academy ---------------- */
+const VOCI = ["messaggi", "academy", "obiettivi", "contatti", "materiali", "pagina", "alison", "classe"];
+const METRICHE: J = { contatti: "Contatti ricevuti", crm: "Aggiornamenti nel CRM", iscritti: "Contatti segnati «iscritto»", conferenze: "Prenotazioni alla conferenza", accessi: "Accessi alla X-DISK", manuale: "Lo segna il corsista" };
+const TIPI: J = { CONFERENZA_GRATUITA: "Conferenza", CONFERENZA: "Conferenza", NEWSLETTER: "Newsletter", FEEDBACK: "Feedback", PROVA_GRATUITA: "Prova gratuita", CORSO_ACADEMY: "Corso Academy", PROMO_ECOMMERCE: "Promo e-commerce", GOLD_CARD_FEDELTA: "Gold Card" };
+const STATI = ["nuovo", "da_chiamare", "chiamato", "interessato", "non_interessato", "iscritto"];
+async function pacchetti(): Promise<J> { return (await impostazione("academy_pacchetti")) || { tutto: { nome: "Tutto aperto", voci: VOCI } }; }
+async function vociDaPacchetto(k: string) { const P = await pacchetti(); const p = P[k] || P.tutto || { voci: VOCI }; const v: J = {}; (p.voci || []).forEach((x: string) => v[x] = { on: true }); return v; }
+function vociAttive(l: J): J {
+  const v = l.voci || {}, g = oggi(), out: J = {};
+  VOCI.forEach((k) => { const x = v[k]; out[k] = !!(x && x.on && (!x.da || x.da <= g) && (!x.a || x.a >= g)); });
+  if (l.stato_percorso === "sospeso") VOCI.forEach((k) => out[k] = k === "messaggi");
+  if (l.stato_percorso === "chiuso") VOCI.forEach((k) => out[k] = false);
+  return out;
+}
+const COL_L = "id,nome,nome_point,stato,corsista_id,alison_num,pacchetto,voci,classe_id,stato_percorso,xdisk_hash,xdisk_ultimo_accesso,anthropic_key,anthropic_attiva_il,alison_istruzioni,titolo,bio,storia,foto_url,video_url,citta,whatsapp,email_pubblica,social,frase,orari,eventi,creato_il,nota_ceo";
+async function leader(id: string): Promise<J | null> { return (await db("GET", "leader?select=" + COL_L + "&id=eq." + enc(slug(id))))[0] || null; }
+function perPoint(el: J, l: J) {
+  const d = el.destinatari || {};
+  return !!(d.tutti || (d.point || []).includes(l.id) || (l.classe_id && (d.classi || []).map(Number).includes(Number(l.classe_id))) || (d.pacchetti || []).includes(l.pacchetto || "tutto"));
+}
+async function calcolaAcademy(L: J[]): Promise<J> {
+  if (!L.length) return {};
+  const f = L.length === 1 ? "&point_id=eq." + enc(L[0].id) : "";
+  const da = iso(180 * 864e5);
+  const [El, St, Ld, Ev] = await Promise.all([
+    db("GET", "academy_elementi?select=*&attivo=is.true&order=creato_il.desc&limit=1000"),
+    db("GET", "academy_stato?select=*" + f + "&limit=20000"),
+    db("GET", "point_lead?select=point_id,tipo,stato,creato_il&creato_il=gte." + enc(da) + f + "&limit=20000"),
+    db("GET", "point_eventi?select=point_id,tipo,il&tipo=in.(crm,xdisk_accesso)&il=gte." + enc(da) + f + "&limit=50000"),
+  ]);
+  const g = oggi(), tra7 = fraGiorni(7), out: J = {};
+  for (const l of L) {
+    const motivi: string[] = []; let liv = 0;
+    const elementi = El.filter((e: J) => perPoint(e, l) && (!e.da || e.da <= g)).map((e: J) => {
+      const s = St.find((x: J) => x.elemento_id === e.id && x.point_id === l.id) || {};
+      const dal = (e.da || String(e.creato_il).slice(0, 10)) + "T00:00:00";
+      let prog: number | null = null;
+      if (e.tipo === "obiettivo" && e.metrica && e.metrica !== "manuale") {
+        const ld = Ld.filter((x: J) => x.point_id === l.id && x.creato_il >= dal), ev = Ev.filter((x: J) => x.point_id === l.id && x.il >= dal);
+        prog = e.metrica === "contatti" ? ld.length : e.metrica === "iscritti" ? ld.filter((x: J) => x.stato === "iscritto").length : e.metrica === "conferenze" ? ld.filter((x: J) => /CONFERENZA/.test(x.tipo)).length : e.metrica === "crm" ? ev.filter((x: J) => x.tipo === "crm").length : ev.filter((x: J) => x.tipo === "xdisk_accesso").length;
+      }
+      const fatto = !!s.fatto_il || (prog !== null && !!e.soglia && prog >= e.soglia);
+      if ((e.tipo === "compito" || e.tipo === "obiettivo") && !fatto && e.scadenza) {
+        if (e.scadenza < g) { liv = 2; motivi.push("scaduto: " + e.titolo); } else if (e.scadenza <= tra7) { liv = Math.max(liv, 1); motivi.push("scade il " + e.scadenza + ": " + e.titolo); }
+      }
+      return { id: e.id, tipo: e.tipo, titolo: e.titolo, testo: e.testo, url: e.url, metrica: e.metrica, soglia: e.soglia, da: e.da, scadenza: e.scadenza, progresso: prog, fatto, fatto_il: s.fatto_il || null, aperto_il: s.aperto_il || null, aperture: s.aperture || 0, nota: s.nota || "" };
+    });
+    const base = l.xdisk_ultimo_accesso || l.creato_il || new Date().toISOString();
+    const gg = (Date.now() - new Date(base).getTime()) / 864e5;
+    if (gg > 14) { liv = 2; motivi.push(l.xdisk_ultimo_accesso ? "non entra nella X-DISK da " + Math.floor(gg) + " giorni" : "non è mai entrato nella X-DISK"); }
+    else if (gg > 7) { liv = Math.max(liv, 1); motivi.push("non entra nella X-DISK da " + Math.floor(gg) + " giorni"); }
+    if (l.stato_percorso && l.stato_percorso !== "attivo") motivi.unshift("percorso " + l.stato_percorso);
+    out[l.id] = { elementi, semaforo: ["verde", "giallo", "rosso"][liv], motivi };
+  }
+  return out;
+}
+
+/* ---------------- sessioni ---------------- */
+async function sessioneXd(token: unknown): Promise<J> {
+  const s = (await db("GET", "xdisk_sessioni?select=*&token=eq." + enc(String(token || "")) + "&scade=gt." + enc(new Date().toISOString())))[0];
+  if (!s) throw new Err("Sessione X-DISK scaduta: tocca tre volte il logo per rientrare.");
+  return { id: s.point_id, libero: s.libero, ceo: s.ceo, token: s.token };
+}
+/** Verifica la sessione della X-BOX chiedendo al motore Google (stessa password e PIN della X-BOX) */
+async function ceo(sessionToken: unknown) {
+  const t = String(sessionToken || "");
+  if (t.length < 10) throw new Err("Sessione scaduta: accedi di nuovo.");
+  const h = await sha256("xbox|" + t);
+  const ok = (await db("GET", "ceo_sessioni_ok?select=hash&hash=eq." + h + "&scade=gt." + enc(new Date().toISOString())))[0];
+  if (ok) return;
+  const r = await fetch(GAS, { method: "POST", body: JSON.stringify({ action: "get_approvazioni", stato: "in_attesa", sessionToken: t }), redirect: "follow" });
+  let j: J = {}; try { j = JSON.parse(await r.text()); } catch (_) { /* */ }
+  if (j.status !== "success") throw new Err("Sessione scaduta: accedi di nuovo.");
+  await db("POST", "ceo_sessioni_ok?on_conflict=hash", [{ hash: h, scade: new Date(Date.now() + 30 * 60e3).toISOString() }], "resolution=merge-duplicates,return=minimal");
+}
+async function hashPw(pw: string, sale: string) { return sale + "$" + await sha256(sale + "|" + pw + "|sfx-xdisk"); }
+async function pwOk(pw: string, h: string) { const s = String(h || "").split("$")[0]; return !!s && (await hashPw(pw, s)) === h; }
+const nascondi = (t: string, v: unknown) => {
+  const s = String(v || ""); if (!s) return "";
+  if (t === "nome") { const p = s.trim().split(/\s+/); return p[0] + (p[1] ? " " + p[1].charAt(0) + "." : ""); }
+  if (t === "tel") { const d = s.replace(/\D/g, ""); return d.length > 4 ? d.slice(0, 3) + " ••• ••" + d.slice(-2) : "•••"; }
+  const a = s.split("@"); return a.length === 2 ? a[0].charAt(0) + "•••@" + a[1] : "•••";
+};
+async function richiediVoce(s: J, voce: string) { if (s.ceo) return; const l = await leader(s.id); if (!l || !vociAttive(l)[voce]) throw new Err("Questa sezione non è attiva per il tuo Point."); }
+
+/* ---------------- Alison (chiave del corsista) ---------------- */
+async function claude(system: string, messaggi: J[], chiave: string) {
+  const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "content-type": "application/json", "x-api-key": chiave, "anthropic-version": "2026-10-21" }, body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 1500, system, messages: messaggi, output_config: { effort: "low" } }) });
+  let j: J = {}; try { j = await r.json(); } catch (_) { /* */ }
+  if (r.status >= 300) return { ok: false, errore: "Anthropic " + r.status + ": " + ((j.error && j.error.message) || "errore"), usage: {} as J };
+  if (j.stop_reason === "refusal") return { ok: false, errore: "Alison non può rispondere a questa richiesta.", usage: j.usage || {} };
+  return { ok: true, testo: (j.content || []).filter((c: J) => c.type === "text").map((c: J) => c.text).join("\n").trim(), usage: j.usage || {} };
+}
+async function addestramento(l: J, dove: string) {
+  const nb = String(l.nome || "").split(/\s*(?:&|\se\s)\s*/).map((x) => x.trim().split(" ")[0]).filter(Boolean).join(" & ");
+  const prezzi = await impostazione("prezzi");
+  const base = dove === "xdisk"
+    ? "Sei Alison, assistente IA di " + nb + " dentro la sua X-DISK, lo spazio di lavoro del suo Suprema Point di Suprema Future X. Aiuti " + nb + " a gestire i contatti arrivati dalla pagina: scrivere messaggi WhatsApp ed email cortesi, decidere chi richiamare, preparare la conferenza gratuita con il CEO, organizzare la settimana. Regole: mai pressioni, mai promesse di guadagno o di risultato, nessun premio o compenso legato ai contatti o alle iscrizioni di altre persone, rispetta chi dice no e non insistere. I dati delle persone servono solo per Suprema Future X. I corsi li tiene solo il CEO Giuliano Caratelli e si acquistano solo sul sito ufficiale."
+    : "Sei Alison, assistente IA del Suprema Point di " + nb + " (Suprema Future X). Rispondi ai visitatori della pagina. Dichiari sempre di essere un'assistente IA. Il tuo obiettivo è spiegare in modo semplice cos'è Suprema Future X e invitare alla conferenza gratuita su Google Meet con " + nb + " e il CEO Giuliano Caratelli (pulsante «Aderisci alla conferenza» sulla pagina). Non chiedere dati personali in chat: per essere ricontattati ci sono i moduli della pagina. Non promettere guadagni o risultati. Nessun compenso è legato all'iscrizione di altre persone. Se chiedono di rimborsi, contratti, recesso o avvocati, rispondi che se ne occupa direttamente il CEO. Rispondi in modo breve (massimo 5 frasi), nella lingua di chi scrive.";
+  const fatti = "\n\nCosa offre Suprema Future X (usa solo queste informazioni): Suprema Academy con percorsi tenuti dal vivo e one to one dal CEO: Prova gratuita 8 giorni, Suprema Base 40 giorni, Corso Gold 90 giorni (20 incontri one to one), Premium 120 giorni (30 incontri), Enterprise 150 giorni (50 incontri). Suprema Gold Card: personale, punti solo sugli acquisti personali, nessun bonus per inviti, punti non convertibili in denaro. Suprema E-commerce & Luxury Model e promozioni sul sito ufficiale supremafuturex.com. Pilastri: networking etico, community, formazione, crescita personale, leadership." + (prezzi ? "\nPrezzi ufficiali: " + JSON.stringify(prezzi) : "");
+  return base + fatti + (l.alison_istruzioni ? "\n\nIstruzioni aggiuntive della Presidenza (hanno la precedenza): " + String(l.alison_istruzioni).slice(0, 4000) : "");
+}
+async function alison(b: J, dove: string) {
+  const l = await leader(b.id);
+  if (!l || (dove === "pagina" && l.stato !== "attiva")) return { status: "error", message: "Point non trovato" };
+  if (!l.anthropic_key || !vociAttive(l).alison) return { status: "spenta", message: dove === "pagina" ? "Alison non è ancora attiva su questa pagina: prenota la conferenza gratuita per parlare con noi." : "Alison non è ancora attiva: segui i passaggi nella sezione «Alison»." };
+  const msg = String(b.messaggio || "").trim().slice(0, dove === "xdisk" ? 3000 : 600);
+  if (!msg) return { status: "error", message: "Scrivi una domanda." };
+  const tipo = "alison_" + dove, oggiIso = new Date(oggi() + "T00:00:00+01:00").toISOString();
+  const giorno = await db("GET", "point_eventi?select=id&point_id=eq." + enc(l.id) + "&tipo=eq." + tipo + "&il=gte." + enc(oggiIso) + "&limit=500");
+  if (giorno.length >= (dove === "xdisk" ? 400 : 300)) return { status: "limite", message: "Alison oggi ha già risposto moltissime volte: riprova domani." };
+  const vis = String(b.vis || "").slice(0, 40);
+  if (dove === "pagina") {
+    const ora = await db("GET", "point_eventi?select=id&point_id=eq." + enc(l.id) + "&tipo=eq.alison_pagina&il=gte." + enc(iso(3600e3)) + "&dettaglio->>vis=eq." + enc(vis) + "&limit=50");
+    if (ora.length >= 12) return { status: "limite", message: "Hai fatto molte domande: per continuare prenota la conferenza gratuita." };
+  }
+  let storia = (Array.isArray(b.storia) ? b.storia : []).slice(-8).map((m: J) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "").slice(0, 1500) })).filter((m: J) => m.content);
+  while (storia.length && storia[0].role !== "user") storia.shift();
+  const pul: J[] = []; storia.forEach((m: J) => { if (!pul.length || pul[pul.length - 1].role !== m.role) pul.push(m); });
+  if (pul.length && pul[pul.length - 1].role === "user") pul.pop();
+  let extra = "";
+  if (dove === "xdisk") { const A = (await calcolaAcademy([l]))[l.id]; const ob = (A.elementi || []).filter((e: J) => (e.tipo === "compito" || e.tipo === "obiettivo") && !e.fatto); if (ob.length) extra = "\n\nCompiti e obiettivi aperti di questo Point (ricordali con gentilezza, senza pressioni, se utile): " + ob.map((e: J) => e.titolo + (e.scadenza ? " (entro il " + e.scadenza + ")" : "") + (e.soglia ? " · " + (e.progresso || 0) + "/" + e.soglia : "")).join("; "); }
+  const out = await claude(await addestramento(l, dove) + extra, pul.concat([{ role: "user", content: msg }]), l.anthropic_key);
+  const u = out.usage || {};
+  await evento(l.id, tipo, { ok: out.ok, vis: dove === "pagina" ? vis : undefined, tin: u.input_tokens || 0, tout: u.output_tokens || 0, usd: Math.round(((u.input_tokens || 0) * 0.10 + (u.output_tokens || 0) * 0.50) / 1e6 * 1e5) / 1e5, errore: out.ok ? undefined : String(out.errore).slice(0, 200) });
+  if (!out.ok) {
+    if (/credit|billing|balance|401|403/i.test(String(out.errore))) await avvisaCeo("⚠️ <b>Alison-" + l.alison_num + "</b> (" + escTg(l.id) + ") ferma: " + escTg(String(out.errore).slice(0, 150)) + ". Il corsista deve ricaricare Anthropic.");
+    return { status: "error", message: dove === "pagina" ? "Alison non può rispondere ora: prenota la conferenza gratuita per parlare con noi." : "Alison non risponde: " + out.errore + ". Controlla il credito nella console di Anthropic." };
+  }
+  return { status: "success", risposta: String(out.testo || "").slice(0, 3000) };
+}
+
+/* ---------------- X-DISK (corsista) ---------------- */
+async function xdDati(s: J) {
+  const l = await leader(s.id); if (!l) return { status: "error", message: "Point non trovato" };
+  const v = vociAttive(l);
+  const [lead, ev, mod, campagna, A] = await Promise.all([
+    db("GET", "point_lead?select=*&point_id=eq." + enc(l.id) + "&order=creato_il.desc&limit=500"),
+    db("GET", "point_eventi?select=tipo,il&point_id=eq." + enc(l.id) + "&il=gte." + enc(iso(30 * 864e5)) + "&limit=20000"),
+    db("GET", "point_modifiche?select=id,campi,stato,creato_il,deciso_il&point_id=eq." + enc(l.id) + "&order=creato_il.desc&limit=20"),
+    impostazione("campagna"), calcolaAcademy([l]),
+  ]);
+  const da7 = iso(7 * 864e5), conta = (t: string, da?: string) => ev.filter((e: J) => e.tipo === t && (!da || e.il >= da)).length;
+  const msg = v.messaggi ? (await db("GET", "point_messaggi?select=id,da,testo,letto_il,creato_il&point_id=eq." + enc(l.id) + "&order=creato_il.desc&limit=100")).reverse() : [];
+  let classe = null;
+  if (v.classe && l.classe_id) {
+    const c = (await db("GET", "academy_classi?select=id,nome,descrizione&id=eq." + Number(l.classe_id)))[0];
+    if (c) classe = { nome: c.nome, descrizione: c.descrizione, compagni: (await db("GET", "leader?select=nome_point,nome&classe_id=eq." + Number(l.classe_id) + "&id=neq." + enc(l.id))).map((x: J) => x.nome_point || x.nome) };
+  }
+  const el = (A[l.id] || { elementi: [] }).elementi;
+  const ca = campagna && campagna.attivo; const g = oggi();
+  const cOk = ca && ca.attiva && (!ca.inizio || ca.inizio <= g) && (!ca.fine || ca.fine >= g);
+  return { status: "success", libero: !!s.libero, ceo: !!s.ceo,
+    academy: { voci: v, stato_percorso: l.stato_percorso || "attivo", messaggi: msg, nonLetti: msg.filter((m: J) => m.da === "ceo" && !m.letto_il).length,
+      academy: v.academy ? el.filter((e: J) => e.tipo !== "compito" && e.tipo !== "obiettivo") : [], obiettivi: v.obiettivi ? el.filter((e: J) => e.tipo === "compito" || e.tipo === "obiettivo") : [], classe, metriche: METRICHE },
+    point: { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + " Point"), stato: l.stato, titolo: l.titolo, bio: l.bio, storia: l.storia, foto_url: l.foto_url, video_url: l.video_url, citta: l.citta, whatsapp: l.whatsapp, email_pubblica: l.email_pubblica, social: l.social || {}, frase: l.frase, orari: l.orari, eventi: l.eventi },
+    alison: { attiva: !!l.anthropic_key, fine_chiave: l.anthropic_key ? String(l.anthropic_key).slice(-4) : "", attiva_il: l.anthropic_attiva_il, risposte30: conta("alison_pagina") + conta("alison_xdisk") },
+    numeri: { visite7: conta("visita", da7), visite30: conta("visita"), contatti: lead.length, nuovi: lead.filter((x: J) => x.stato === "nuovo").length, daChiamare: lead.filter((x: J) => x.stato === "da_chiamare").length, iscritti: lead.filter((x: J) => x.stato === "iscritto").length, promemoriaOggi: lead.filter((x: J) => x.promemoria && x.promemoria <= g).length },
+    contatti: v.contatti ? lead.map((x: J) => ({ id: x.id, tipo: TIPI[x.tipo] || x.tipo, nome: s.libero ? nascondi("nome", x.nome) : x.nome, email: s.libero ? nascondi("email", x.email) : x.email, telefono: s.libero ? nascondi("tel", x.telefono) : x.telefono, messaggio: x.messaggio, stato: x.stato, note: x.note, promemoria: x.promemoria, creato_il: x.creato_il })) : [],
+    modifiche: mod, campagna: cOk ? { slug: ca.slug, titolo: ca.titolo } : null };
+}
+async function leadAggiorna(pointId: string | null, b: J, chi: string) {
+  const id = Number(b.lead_id), x = (await db("GET", "point_lead?select=id,point_id,stato,nome&id=eq." + id))[0];
+  if (!x || (pointId && x.point_id !== pointId)) return { status: "error", message: "Contatto non trovato" };
+  const p: J = { aggiornato_il: new Date().toISOString(), aggiornato_da: chi };
+  if (b.stato !== undefined) { if (!STATI.includes(b.stato)) return { status: "error", message: "Stato non valido" }; p.stato = b.stato; }
+  if (b.note !== undefined) p.note = String(b.note || "").slice(0, 2000);
+  if (b.promemoria !== undefined) p.promemoria = /^\d{4}-\d{2}-\d{2}$/.test(String(b.promemoria || "")) ? b.promemoria : null;
+  await db("PATCH", "point_lead?id=eq." + id, p, "return=minimal");
+  await evento(x.point_id, "crm", { lead: id, da: x.stato, a: p.stato || x.stato, chi });
+  if (p.stato === "iscritto" && x.stato !== "iscritto") await avvisaCeo("🎉 <b>Point " + escTg(x.point_id) + "</b>: " + escTg(x.nome || "un contatto") + " segnato come «iscritto» nella X-DISK.");
+  return { status: "success" };
+}
+const CAMPI_PROPOSTA = ["bio", "storia", "foto_url", "video_url", "citta", "whatsapp", "email_pubblica", "social", "frase", "orari", "eventi"];
+
+async function routeXdisk(b: J): Promise<J> {
+  switch (b.action) {
+    case "xdisk_stato": { const l = await leader(b.id); if (!l) return { status: "error", message: "Point non trovato" }; return { status: "success", protetta: !!l.xdisk_hash, nome: l.nome_point || l.nome }; }
+    case "xdisk_entra": {
+      const l = await leader(b.id); if (!l) return { status: "error", message: "Point non trovato" };
+      if (b.sessionToken) {
+        await ceo(b.sessionToken); const t = uuid();
+        await db("POST", "xdisk_sessioni", [{ token: t, point_id: l.id, libero: false, ceo: true, scade: new Date(Date.now() + 3600e3).toISOString() }], "return=minimal");
+        return { status: "success", token: t, libero: false, ceo: true };
+      }
+      if (l.stato_percorso === "chiuso") return { status: "error", message: "Il tuo spazio X-DISK è chiuso. Per informazioni scrivi alla Presidenza di Suprema Future X." };
+      if (l.xdisk_hash) {
+        const err = await db("GET", "point_eventi?select=id&point_id=eq." + enc(l.id) + "&tipo=eq.xdisk_errore&il=gte." + enc(iso(15 * 60e3)) + "&limit=20");
+        if (err.length >= 8) return { status: "error", message: "Troppi tentativi: riprova tra 15 minuti." };
+        if (!(await pwOk(String(b.password || ""), l.xdisk_hash))) { await evento(l.id, "xdisk_errore"); return { status: "error", message: "Password non corretta." }; }
+      }
+      const t = uuid();
+      await db("POST", "xdisk_sessioni", [{ token: t, point_id: l.id, libero: !l.xdisk_hash, ceo: false, scade: new Date(Date.now() + 6 * 3600e3).toISOString() }], "return=minimal");
+      await db("PATCH", "leader?id=eq." + enc(l.id), { xdisk_ultimo_accesso: new Date().toISOString() }, "return=minimal");
+      await evento(l.id, "xdisk_accesso", { libero: !l.xdisk_hash });
+      return { status: "success", token: t, libero: !l.xdisk_hash };
+    }
+    case "point_alison": return alison(b, "pagina");
+    case "point_info": {
+      const l = await leader(b.id); if (!l || l.stato !== "attiva") return { status: "error" };
+      if (!b.anteprima) await evento(l.id, "visita");
+      return { status: "success", alison: !!l.anthropic_key && vociAttive(l).alison };
+    }
+  }
+  const s = await sessioneXd(b.token);
+  switch (b.action) {
+    case "xdisk_dati": return xdDati(s);
+    case "xdisk_lead": await richiediVoce(s, "contatti"); return leadAggiorna(s.id, b, s.ceo ? "CEO" : "corsista");
+    case "xdisk_password": {
+      const l = (await leader(s.id))!, nuova = String(b.nuova || "");
+      if (nuova.length < 8) return { status: "error", message: "La password deve avere almeno 8 caratteri." };
+      if (l.xdisk_hash && !(await pwOk(String(b.attuale || ""), l.xdisk_hash))) return { status: "error", message: "La password attuale non è corretta." };
+      await db("PATCH", "leader?id=eq." + enc(l.id), { xdisk_hash: await hashPw(nuova, uuid().slice(0, 16)), xdisk_impostata_il: new Date().toISOString() }, "return=minimal");
+      await db("PATCH", "xdisk_sessioni?token=eq." + enc(s.token), { libero: false }, "return=minimal");
+      await evento(l.id, "xdisk_password"); await avvisaCeo("🔒 <b>X-DISK</b> · " + escTg(l.nome_point || l.nome) + ": password impostata.");
+      return { status: "success" };
+    }
+    case "xdisk_proposta": {
+      await richiediVoce(s, "pagina");
+      const c: J = {}, r = b.campi || {};
+      CAMPI_PROPOSTA.forEach((k) => { if (r[k] !== undefined) c[k] = k === "social" ? r[k] : String(r[k] || "").slice(0, 4000); });
+      if (!Object.keys(c).length) return { status: "error", message: "Nessuna modifica da inviare." };
+      await db("POST", "point_modifiche", [{ point_id: s.id, campi: c }], "return=minimal");
+      await evento(s.id, "proposta", { campi: Object.keys(c) });
+      await avvisaCeo("📝 <b>X-DISK</b> · " + escTg(s.id) + " propone modifiche alla pagina (" + escTg(Object.keys(c).join(", ")) + ").\nX-BOX → Dati ricevuti dai Point → Approva.");
+      return { status: "success" };
+    }
+    case "xdisk_chiave": {
+      await richiediVoce(s, "alison");
+      if (b.rimuovi === true) { await db("PATCH", "leader?id=eq." + enc(s.id), { anthropic_key: null, anthropic_attiva_il: null }, "return=minimal"); await evento(s.id, "alison_chiave", { rimossa: true }); return { status: "success", attiva: false }; }
+      const k = String(b.chiave || "").trim();
+      if (!/^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(k)) return { status: "error", message: "La chiave non sembra giusta: deve iniziare con «sk-ant-». Copiala di nuovo dalla console di Anthropic." };
+      const p = await claude("Rispondi solo con la parola OK.", [{ role: "user", content: "Prova" }], k);
+      if (!p.ok) return { status: "error", message: "Anthropic non accetta la chiave: " + p.errore + ". Controlla di avere credito (Billing) e riprova." };
+      await db("PATCH", "leader?id=eq." + enc(s.id), { anthropic_key: k, anthropic_attiva_il: new Date().toISOString() }, "return=minimal");
+      await evento(s.id, "alison_chiave", { attiva: true }); await avvisaCeo("🤖 <b>Alison del Point " + escTg(s.id) + "</b> attivata con la chiave Anthropic del corsista.");
+      return { status: "success", attiva: true, fine_chiave: k.slice(-4) };
+    }
+    case "xdisk_alison": await richiediVoce(s, "alison"); return alison({ ...b, id: s.id }, "xdisk");
+    case "xdisk_esci": await db("DELETE", "xdisk_sessioni?token=eq." + enc(s.token), undefined, "return=minimal"); return { status: "success" };
+    case "xdisk_apri": {
+      if (s.ceo) return { status: "success" };
+      if (b.elemento_id) {
+        const id = Number(b.elemento_id), x = (await db("GET", "academy_stato?select=aperture,aperto_il&elemento_id=eq." + id + "&point_id=eq." + enc(s.id)))[0];
+        await db("POST", "academy_stato?on_conflict=elemento_id,point_id", [{ elemento_id: id, point_id: s.id, aperto_il: (x && x.aperto_il) || new Date().toISOString(), aperture: ((x && x.aperture) || 0) + 1 }], "resolution=merge-duplicates,return=minimal");
+        await evento(s.id, "apre", { elemento: id, titolo: String(b.titolo || "").slice(0, 120) });
+      } else if (VOCI.concat(["cruscotto", "accesso"]).includes(b.voce)) {
+        await evento(s.id, "apre", { voce: b.voce });
+        if (b.voce === "messaggi") await db("PATCH", "point_messaggi?point_id=eq." + enc(s.id) + "&da=eq.ceo&letto_il=is.null", { letto_il: new Date().toISOString() }, "return=minimal");
+      }
+      return { status: "success" };
+    }
+    case "xdisk_fatto": {
+      await richiediVoce(s, "obiettivi");
+      const id = Number(b.elemento_id), e = (await db("GET", "academy_elementi?select=id,titolo&id=eq." + id))[0];
+      if (!e) return { status: "error", message: "Compito non trovato" };
+      const fatto = b.fatto !== false;
+      await db("POST", "academy_stato?on_conflict=elemento_id,point_id", [{ elemento_id: id, point_id: s.id, fatto_il: fatto ? new Date().toISOString() : null, nota: String(b.nota || "").slice(0, 1000) || null }], "resolution=merge-duplicates,return=minimal");
+      if (!s.ceo) {
+        await evento(s.id, fatto ? "compito_fatto" : "compito_riaperto", { elemento: id, titolo: e.titolo });
+        if (fatto) { const l = (await leader(s.id))!; await avvisaCeo("✅ <b>Alison-" + l.alison_num + "</b> · " + escTg(l.nome_point || l.nome) + " ha segnato come fatto: «" + escTg(e.titolo) + "»" + (b.nota ? "\n📝 " + escTg(String(b.nota).slice(0, 300)) : "")); }
+      }
+      return { status: "success" };
+    }
+    case "xdisk_msg": {
+      await richiediVoce(s, "messaggi");
+      const t = String(b.testo || "").trim().slice(0, 2000); if (!t) return { status: "error", message: "Scrivi un messaggio." };
+      await db("POST", "point_messaggi", [{ point_id: s.id, da: s.ceo ? "ceo" : "corsista", testo: t }], "return=minimal");
+      if (!s.ceo) { await evento(s.id, "messaggio_al_ceo"); const l = (await leader(s.id))!; await avvisaCeo("📨 <b>Messaggio da " + escTg(l.nome_point || l.nome) + "</b> (Alison-" + l.alison_num + ")\n" + escTg(t.slice(0, 800)) + "\n\nRispondi da X-BOX → Suprema Academy Utenti → Messaggi."); }
+      return { status: "success" };
+    }
+  }
+  return { status: "error", message: "Azione non riconosciuta" };
+}
+
+/* ---------------- X-BOX (CEO) ---------------- */
+const listaPoint = () => db("GET", "leader?select=id,nome,nome_point,stato,alison_num,pacchetto,voci,classe_id,stato_percorso,nota_ceo,xdisk_ultimo_accesso,creato_il,xdisk_hash,anthropic_key,alison_istruzioni,citta&order=alison_num.asc");
+async function destinatariIds(d: J) { return (await listaPoint()).filter((l: J) => perPoint({ destinatari: d || {} }, l)).map((l: J) => l.id); }
+
+async function routeCeo(b: J): Promise<J> {
+  await ceo(b.sessionToken);
+  switch (b.action) {
+    case "point_panoramica": {
+      const L = await listaPoint();
+      const [lead, ev, mod] = await Promise.all([
+        db("GET", "point_lead?select=point_id,tipo,stato,creato_il&order=creato_il.desc&limit=20000"),
+        db("GET", "point_eventi?select=point_id,tipo,il,dettaglio&il=gte." + enc(iso(30 * 864e5)) + "&limit=50000"),
+        db("GET", "point_modifiche?select=point_id&stato=eq.in_attesa"),
+      ]);
+      const da7 = iso(7 * 864e5);
+      return { status: "success", point: L.map((l: J) => {
+        const ld = lead.filter((x: J) => x.point_id === l.id), e = ev.filter((x: J) => x.point_id === l.id);
+        const perTipo: J = {}; ld.forEach((x: J) => { const k = TIPI[x.tipo] || x.tipo; perTipo[k] = (perTipo[k] || 0) + 1; });
+        const perStato: J = {}; ld.forEach((x: J) => perStato[x.stato] = (perStato[x.stato] || 0) + 1);
+        const ali = e.filter((x: J) => /^alison_(pagina|xdisk)$/.test(x.tipo));
+        return { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + " Point"), stato: l.stato, alison: "Alison-" + l.alison_num, alison_attiva: !!l.anthropic_key, istruzioni: l.alison_istruzioni || "", protetta: !!l.xdisk_hash, ultimo_accesso: l.xdisk_ultimo_accesso, citta: l.citta,
+          visite7: e.filter((x: J) => x.tipo === "visita" && x.il >= da7).length, visite30: e.filter((x: J) => x.tipo === "visita").length,
+          contatti: ld.length, contatti7: ld.filter((x: J) => x.creato_il >= da7).length, perTipo, perStato,
+          alison30: ali.length, alisonUsd30: Math.round(ali.reduce((s: number, x: J) => s + (Number(x.dettaglio && x.dettaglio.usd) || 0), 0) * 100) / 100,
+          azioniCrm30: e.filter((x: J) => x.tipo === "crm").length, modificheInAttesa: mod.filter((x: J) => x.point_id === l.id).length };
+      }) };
+    }
+    case "point_dettaglio": {
+      const id = slug(b.id);
+      const [contatti, eventi, modifiche] = await Promise.all([
+        db("GET", "point_lead?select=*&point_id=eq." + enc(id) + "&order=creato_il.desc&limit=500"),
+        db("GET", "point_eventi?select=tipo,il,dettaglio&point_id=eq." + enc(id) + "&tipo=neq.visita&order=il.desc&limit=60"),
+        db("GET", "point_modifiche?select=*&point_id=eq." + enc(id) + "&order=creato_il.desc&limit=30"),
+      ]);
+      return { status: "success", contatti, eventi, modifiche };
+    }
+    case "point_istruzioni": await db("PATCH", "leader?id=eq." + enc(slug(b.id)), { alison_istruzioni: String(b.testo || "").slice(0, 4000) || null }, "return=minimal"); return { status: "success" };
+    case "point_reset_password": await db("PATCH", "leader?id=eq." + enc(slug(b.id)), { xdisk_hash: null, xdisk_impostata_il: null }, "return=minimal"); await db("DELETE", "xdisk_sessioni?point_id=eq." + enc(slug(b.id)), undefined, "return=minimal"); return { status: "success" };
+    case "point_lead_ceo": return leadAggiorna(null, b, "CEO");
+    case "point_modifica_esito": {
+      const m = (await db("GET", "point_modifiche?select=*&id=eq." + Number(b.mid)))[0];
+      if (!m || m.stato !== "in_attesa") return { status: "error", message: "Modifica non trovata o già decisa" };
+      if (b.esito === "approvata") {
+        const p: J = {}; CAMPI_PROPOSTA.forEach((k) => { if (m.campi[k] !== undefined) p[k] = m.campi[k] === "" ? null : m.campi[k]; });
+        if (p.video_url && !/^(https:\/\/|\/media\/)/.test(p.video_url)) delete p.video_url;
+        if (p.foto_url && !/^https:\/\//.test(p.foto_url)) delete p.foto_url;
+        if (p.social) { const so: J = {}; ["instagram", "facebook", "tiktok", "youtube", "linkedin"].forEach((k) => { const v = String((p.social || {})[k] || ""); if (/^https:\/\//.test(v)) so[k] = v; }); p.social = so; }
+        p.aggiornato_il = new Date().toISOString();
+        await db("PATCH", "leader?id=eq." + enc(m.point_id), p, "return=minimal");
+      }
+      await db("PATCH", "point_modifiche?id=eq." + m.id, { stato: b.esito === "approvata" ? "approvata" : "rifiutata", deciso_il: new Date().toISOString() }, "return=minimal");
+      await evento(m.point_id, "proposta_" + (b.esito === "approvata" ? "approvata" : "rifiutata"));
+      return { status: "success" };
+    }
+    case "acad_dati": {
+      const L = await listaPoint();
+      const [C, nl, ap, classi, elementi, P] = await Promise.all([
+        calcolaAcademy(L), db("GET", "point_messaggi?select=point_id&da=eq.corsista&letto_il=is.null&limit=5000"),
+        db("GET", "point_eventi?select=point_id,dettaglio,il&tipo=eq.apre&il=gte." + enc(iso(7 * 864e5)) + "&order=il.desc&limit=5000"),
+        db("GET", "academy_classi?select=*&order=nome.asc"), db("GET", "academy_elementi?select=*&order=creato_il.desc&limit=1000"), pacchetti(),
+      ]);
+      return { status: "success", voci: VOCI, metriche: METRICHE, pacchetti: P, classi, elementi, point: L.map((l: J) => {
+        const a = C[l.id] || {}, mie = ap.filter((x: J) => x.point_id === l.id);
+        return { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + " Point"), stato: l.stato, alison: "Alison-" + l.alison_num, pacchetto: l.pacchetto || "tutto", voci: l.voci || {}, vociOra: vociAttive(l), classe_id: l.classe_id, stato_percorso: l.stato_percorso || "attivo", nota_ceo: l.nota_ceo || "", ultimo_accesso: l.xdisk_ultimo_accesso,
+          semaforo: a.semaforo, motivi: a.motivi || [], elementi: a.elementi || [], nonLetti: nl.filter((x: J) => x.point_id === l.id).length, aperture7: mie.length,
+          ultimeAperture: mie.slice(0, 8).map((x: J) => ({ il: x.il, cosa: (x.dettaglio && (x.dettaglio.voce || x.dettaglio.titolo || ("materiale " + x.dettaglio.elemento))) || "" })) };
+      }) };
+    }
+    case "acad_point": {
+      const p: J = {}, P = await pacchetti();
+      if (b.pacchetto !== undefined) { if (!P[b.pacchetto]) return { status: "error", message: "Pacchetto non trovato" }; p.pacchetto = b.pacchetto; if (b.applica !== false) p.voci = await vociDaPacchetto(b.pacchetto); }
+      if (b.voci !== undefined) { const v: J = {}; VOCI.forEach((k) => { const x = b.voci[k] || {}; v[k] = { on: !!x.on }; if (/^\d{4}-\d{2}-\d{2}$/.test(x.da || "")) v[k].da = x.da; if (/^\d{4}-\d{2}-\d{2}$/.test(x.a || "")) v[k].a = x.a; }); p.voci = v; }
+      if (b.classe_id !== undefined) p.classe_id = b.classe_id ? Number(b.classe_id) : null;
+      if (b.stato_percorso !== undefined) { if (!["attivo", "sospeso", "chiuso"].includes(b.stato_percorso)) return { status: "error", message: "Stato non valido" }; p.stato_percorso = b.stato_percorso; }
+      if (b.nota_ceo !== undefined) p.nota_ceo = String(b.nota_ceo || "").slice(0, 2000) || null;
+      if (!Object.keys(p).length) return { status: "error", message: "Niente da salvare" };
+      for (const x of (Array.isArray(b.ids) ? b.ids : [b.id]).map(slug)) await db("PATCH", "leader?id=eq." + enc(x), p, "return=minimal");
+      return { status: "success" };
+    }
+    case "acad_classe": {
+      if (b.elimina) { await db("PATCH", "leader?classe_id=eq." + Number(b.id), { classe_id: null }, "return=minimal"); await db("DELETE", "academy_classi?id=eq." + Number(b.id), undefined, "return=minimal"); return { status: "success" }; }
+      const r = { nome: String(b.nome || "").trim().slice(0, 80), descrizione: String(b.descrizione || "").slice(0, 1000) || null };
+      if (r.nome.length < 2) return { status: "error", message: "Scrivi il nome della classe." };
+      let id = Number(b.id);
+      if (id) await db("PATCH", "academy_classi?id=eq." + id, r, "return=minimal"); else id = (await db("POST", "academy_classi", [r], "return=representation"))[0].id;
+      if (Array.isArray(b.membri)) { await db("PATCH", "leader?classe_id=eq." + id, { classe_id: null }, "return=minimal"); for (const x of b.membri.map(slug)) await db("PATCH", "leader?id=eq." + enc(x), { classe_id: id }, "return=minimal"); }
+      return { status: "success", id };
+    }
+    case "acad_elemento": {
+      const id = Number(b.id);
+      if (b.elimina) { await db("DELETE", "academy_elementi?id=eq." + id, undefined, "return=minimal"); return { status: "success" }; }
+      const tipi = ["documento", "modulo", "scheda", "invito", "link", "video", "compito", "obiettivo"];
+      const r: J = { tipo: String(b.tipo || ""), titolo: String(b.titolo || "").trim().slice(0, 160), testo: String(b.testo || "").slice(0, 5000) || null, url: String(b.url || "").trim() || null,
+        metrica: b.tipo === "obiettivo" ? (METRICHE[b.metrica] ? b.metrica : "manuale") : null, soglia: b.tipo === "obiettivo" && Number(b.soglia) > 0 ? Math.round(Number(b.soglia)) : null,
+        da: /^\d{4}-\d{2}-\d{2}$/.test(b.da || "") ? b.da : null, scadenza: /^\d{4}-\d{2}-\d{2}$/.test(b.scadenza || "") ? b.scadenza : null, attivo: b.attivo !== false };
+      if (!tipi.includes(r.tipo)) return { status: "error", message: "Tipo non valido" };
+      if (r.titolo.length < 2) return { status: "error", message: "Scrivi il titolo." };
+      if (r.url && !/^(https:\/\/|\/)/.test(r.url)) return { status: "error", message: "Il link deve iniziare con https:// oppure /" };
+      const d = b.destinatari || {};
+      r.destinatari = { tutti: !!d.tutti, point: (d.point || []).map(slug), classi: (d.classi || []).map(Number), pacchetti: (d.pacchetti || []).map(String) };
+      if (!r.destinatari.tutti && !r.destinatari.point.length && !r.destinatari.classi.length && !r.destinatari.pacchetti.length) return { status: "error", message: "Scegli a chi darlo (tutti, Point, classi o pacchetti)." };
+      if (id) await db("PATCH", "academy_elementi?id=eq." + id, r, "return=minimal"); else await db("POST", "academy_elementi", [r], "return=minimal");
+      return { status: "success" };
+    }
+    case "acad_pacchetti": {
+      const v = b.valore || {}; if (typeof v !== "object" || !Object.keys(v).length) return { status: "error", message: "Pacchetti non validi" };
+      await db("POST", "impostazioni?on_conflict=chiave", [{ chiave: "academy_pacchetti", valore: v, aggiornato_il: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal");
+      return { status: "success" };
+    }
+    case "acad_msg": {
+      const t = String(b.testo || "").trim().slice(0, 4000); if (!t) return { status: "error", message: "Scrivi il messaggio." };
+      const ids = await destinatariIds(b.destinatari); if (!ids.length) return { status: "error", message: "Nessun Point tra i destinatari." };
+      await db("POST", "point_messaggi", ids.map((x: string) => ({ point_id: x, da: "ceo", testo: t })), "return=minimal");
+      return { status: "success", inviati: ids.length };
+    }
+    case "acad_thread": {
+      const id = slug(b.id);
+      await db("PATCH", "point_messaggi?point_id=eq." + enc(id) + "&da=eq.corsista&letto_il=is.null", { letto_il: new Date().toISOString() }, "return=minimal");
+      return { status: "success", messaggi: (await db("GET", "point_messaggi?select=*&point_id=eq." + enc(id) + "&order=creato_il.desc&limit=200")).reverse() };
+    }
+  }
+  return { status: "error", message: "Azione non riconosciuta" };
+}
+
+/* ---------------- Tally → CRM del Point (contatti con utm_source=point) ---------------- */
+async function tally(req: Request, raw: string) {
+  if (!TALLY_SECRET) return new Response("no", { status: 403 });
+  const firma = req.headers.get("tally-signature") || "";
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(TALLY_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const atteso = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(raw)))));
+  if (firma !== atteso) return new Response("firma", { status: 401 });
+  const j = JSON.parse(raw), d = j.data || {}, F: J[] = d.fields || [];
+  const val = (x: J) => Array.isArray(x.value) ? x.value.map((v: unknown) => { const o = (x.options || []).find((p: J) => p.id === v); return o ? o.text : v; }).join(", ") : String(x.value ?? "");
+  const cerca = (re: RegExp, tipo?: string) => { const x = F.find((f) => (tipo && f.type === tipo) || re.test(String(f.label || ""))); return x ? val(x) : ""; };
+  const src = cerca(/^utm_source$/i), camp = cerca(/^utm_campaign$/i);
+  if (!/^point$/i.test(src) || !camp) return new Response(JSON.stringify({ ok: true, ignorato: true }), { headers: { "content-type": "application/json" } });
+  const pid = slug(camp.split("__")[0]); const l = await leader(pid);
+  if (!l) return new Response(JSON.stringify({ ok: true, ignorato: true }), { headers: { "content-type": "application/json" } });
+  const TF: J = { xVM4AJ: "CONFERENZA", yXJYE4: "NEWSLETTER", "9N7Q21": "FEEDBACK", rDPXQR: "PROVA_GRATUITA", gbdRgM: "GOLD_CARD_FEDELTA", J1z7BY: "PROMO_ECOMMERCE" };
+  const nome = [cerca(/^nome( e cognome)?\b|^name/i), cerca(/^cognome/i)].filter(Boolean).join(" ").trim() || cerca(/nome/i);
+  const altri = F.filter((f) => f.type !== "HIDDEN_FIELDS" && !/utm_|nome|cognome|email|telefono|whatsapp|cellulare|consenso|privacy/i.test(String(f.label || "")) && val(f)).map((f) => f.label + ": " + val(f)).join(" · ");
+  await db("POST", "point_lead", [{ point_id: l.id, tipo: TF[d.formId] || "CONFERENZA", nome: nome.slice(0, 120), email: cerca(/e-?mail/i, "INPUT_EMAIL").slice(0, 160), telefono: cerca(/telefono|whatsapp|cellulare/i, "INPUT_PHONE_NUMBER").slice(0, 30), messaggio: altri.slice(0, 500) }], "return=minimal");
+  return new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json" } });
+}
+
+/* ---------------- ingresso ---------------- */
+const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg"];
+const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread"];
+Deno.serve(async (req) => {
+  const o = req.headers.get("origin") || "";
+  const cors: Record<string, string> = { "Access-Control-Allow-Origin": ORIGINI.includes(o) ? o : ORIGINI[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "Vary": "Origin" };
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  const url = new URL(req.url);
+  const raw = await req.text();
+  if (url.searchParams.get("da") === "tally") { try { return await tally(req, raw); } catch (e) { return new Response(String(e), { status: 500 }); } }
+  if (req.method !== "POST") return new Response(JSON.stringify({ status: "ONLINE", motore: "sfx-point" }), { headers: { ...cors, "content-type": "application/json" } });
+  let b: J = {}; try { b = JSON.parse(raw); } catch (_) { /* */ }
+  let out: J;
+  try {
+    if (PUBBLICHE.includes(b.action)) out = await routeXdisk(b);
+    else if (CEO.includes(b.action)) out = await routeCeo(b);
+    else out = { status: "error", message: "Azione non riconosciuta" };
+  } catch (e) {
+    out = { status: "error", message: e instanceof Err ? e.message : "Errore del sistema: riprova tra poco." };
+    if (!(e instanceof Err)) console.error(e);
+  }
+  return new Response(JSON.stringify(out), { headers: { ...cors, "content-type": "application/json" } });
+});
