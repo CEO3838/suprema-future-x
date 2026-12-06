@@ -182,7 +182,7 @@ var pLeader=inAP?new Promise(function(ok2){window.addEventListener('message',fun
 var pLanding=fetch('/',{cache:'no-cache'}).then(function(r){return r.ok?r.text():''}).then(function(t){if(t)leggiLanding(t)}).catch(function(){});
 Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
  if(!r||r.status!=='success'){nonTrovata();return}
- var l=r.leader,nomeP=r.nomePagine||'Suprema Point',nome1=/&| e /.test(String(l.nome||''))?String(l.nome).trim():String(l.nome||'').split(' ')[0];
+ var l=r.leader,nomeP=r.nomePagine||'Suprema Point',nome1=String(l.nome||'').split(/\s*(?:&|\se\s)\s*/).map(function(x){return x.trim().split(' ')[0]}).filter(Boolean).join(' & ');
  var pp=(new URLSearchParams(location.search).get('p')||'').replace(/\D/g,'').slice(0,10);
  utm='?utm_source=point&utm_campaign='+encodeURIComponent(l.id+(pp?'__p'+pp:''));
  var T=function(id,c){return 'https://tally.so/r/'+id+utm+(c?'&utm_content='+encodeURIComponent(c):'')};
