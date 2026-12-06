@@ -82,7 +82,7 @@ function entraCeo(){var s='';try{s=sessionStorage.getItem('xbox_ses')||''}catch(
 
 function entra(){
  post({action:'xdisk_stato',id:id}).then(function(r){
-  if(!r||r.status!=='success'){app.innerHTML='<div class="mask"><h2>X-DISK non disponibile</h2><p class="mu">'+e(r&&r.message||'Point non trovato')+'</p></div>';return}
+  if(!r||r.status!=='success'){var vec=/non riconosciuta/i.test(r&&r.message||'');app.innerHTML='<div class="mask"><h2>X-DISK non disponibile</h2><p class="mu">'+(vec?'La X-DISK si accende appena la Presidenza aggiorna il sistema. Riprova più tardi.':e(r&&r.message||'Point non trovato'))+'</p></div>';return}
   $('tt').textContent='X-DISK · '+r.nome;document.title='X-DISK · '+r.nome;
   if(!r.protetta){post({action:'xdisk_entra',id:id}).then(dopoEntra).catch(function(){app.innerHTML='<div class="mask"><p class="mu">Connessione non riuscita: riprova.</p></div>'});return}
   app.innerHTML='<form class="mask" id="fp"><img src="/media/logo-sfx-tondo.png" alt=""><h2>X-DISK · '+e(r.nome)+'</h2><p class="mu">Inserisci la tua password per entrare.</p><input type="password" id="pw" autocomplete="current-password" aria-label="Password"><p><button class="btn" type="submit">Entra</button></p><div class="msg" id="pm" role="status"></div><p class="mu">Password dimenticata? Chiedi alla Presidenza di azzerarla.</p></form>';

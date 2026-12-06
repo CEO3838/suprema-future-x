@@ -302,7 +302,7 @@ Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
 
  /* X-DISK: tre tocchi sul logo (in alto, nella foto o nel piè di pagina) aprono la X-DISK sopra la pagina, stesso link */
  {var tc=0,tt=null;[].forEach.call(document.querySelectorAll('#brand,.hero .lg,.ft .lg'),function(x){x.addEventListener('click',function(ev){ev.preventDefault();tc++;clearTimeout(tt);
-  if(tc>=3){tc=0;apriXdisk();return}var dest=x.id==='brand'?x.href:null;tt=setTimeout(function(){tc=0;if(dest)location.href=dest},700)})})}
+  if(tc>=3){tc=0;apriXdisk();return}tt=setTimeout(function(){tc=0},1500)})})}
  function apriXdisk(){if($('xdk'))return;var f=document.createElement('iframe');f.id='xdk';f.title='X-DISK';f.src='/xdisk/?n='+encodeURIComponent(l.id)+(AP?'&anteprima=1':'');f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#0B192C';document.body.appendChild(f);document.body.style.overflow='hidden'}
  window.addEventListener('message',function(ev){if(ev.origin===location.origin&&ev.data&&ev.data.tipo==='chiudi_xdisk'&&$('xdk')){$('xdk').remove();document.body.style.overflow=''}});
  /* Alison del Point (dichiarata IA): attiva solo quando il corsista ha collegato la sua ricarica Anthropic */
