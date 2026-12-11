@@ -93,8 +93,8 @@ function entra(){
 function dopoEntra(x){if(!x||x.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(x&&x.message||'Accesso non riuscito')+'</p></div>';return}tok=x.token;try{sessionStorage.setItem(K,tok)}catch(_){}carica()}
 function carica(){api({action:'xdisk_dati'},function(r){if(r.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(r.message||'Errore')+'</p></div>';return}D=r;$('tt').textContent='X-DISK · '+D.point.nome_point;document.title='X-DISK · '+D.point.nome_point;disegna()})}
 
-var TABS=[['cruscotto','📊 Cruscotto'],['messaggi','📨 Dalla Presidenza'],['obiettivi','🎯 Obiettivi e compiti'],['academy','🎓 Academy'],['classe','👥 La mia classe'],['contatti','📇 CRM'],['pagina','📝 La mia pagina'],['alison','🤖 Alison'],['materiali','🔗 Materiali'],['accesso','🔒 Accesso']];
-function voceOn(k){if(k==='cruscotto'||k==='accesso'||!D.academy||!D.academy.voci)return true;return !!D.academy.voci[k]}
+var TABS=[['cruscotto','📊 Cruscotto'],['messaggi','📨 Dalla Presidenza'],['obiettivi','🎯 Obiettivi e compiti'],['academy','🎓 Academy'],['classe','👥 La mia classe'],['contatti','📇 CRM'],['agenda','📅 Agenda'],['pagina','📝 La mia pagina'],['alison','🤖 Alison'],['materiali','🔗 Materiali'],['accesso','🔒 Accesso']];
+function voceOn(k){if(k==='agenda')k='contatti';if(k==='cruscotto'||k==='accesso'||!D.academy||!D.academy.voci)return true;return !!D.academy.voci[k]}
 function disegna(){
  var h='',A=D.academy||{voci:{}};
  if(!voceOn(tab))tab=A.stato_percorso==='sospeso'?'messaggi':'cruscotto';
@@ -106,7 +106,7 @@ function disegna(){
  h+='<nav class="tabs">'+TABS.filter(function(t){return voceOn(t[0])}).map(function(t){return '<button type="button" data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+(t[0]==='messaggi'&&A.nonLetti?' <b style="background:#F07167;color:#fff;border-radius:10px;padding:0 6px">'+A.nonLetti+'</b>':'')+'</button>'}).join('')+'</nav><div id="corpo"></div>';
  app.innerHTML=h;
  [].forEach.call(app.querySelectorAll('[data-t]'),function(b){b.onclick=function(ev){ev.preventDefault();tab=b.dataset.t;disegna()}});
- ({cruscotto:cruscotto,messaggi:messaggi,obiettivi:obiettivi,academy:academy,classe:classe,contatti:contatti,pagina:pagina,alison:alison,materiali:materiali,accesso:accesso})[tab]($('corpo'));
+ ({cruscotto:cruscotto,messaggi:messaggi,obiettivi:obiettivi,academy:academy,classe:classe,contatti:contatti,agenda:agenda,pagina:pagina,alison:alison,materiali:materiali,accesso:accesso})[tab]($('corpo'));
 }
 
 function cruscotto(el){var n=D.numeri,a=D.alison,A=D.academy||{},g=new Date().toISOString().slice(0,10);
@@ -207,6 +207,51 @@ function contatti(el){var C=D.contatti||[],g=oggiS(),cnt={};Object.keys(ST).forE
    api(o,function(r){b.disabled=false;if(r.status==='success'){x.stato=o.stato;x.note=o.note;x.promemoria=o.promemoria||null;contatti(el)}else{m.textContent=r.message||'Errore';m.className='msg err'}})};
   var al=d.querySelector('.lal');if(al)al.onclick=function(){PREA='Scrivimi un messaggio WhatsApp breve e gentile per '+String(x.nome||'questa persona').split(' ')[0]+' ('+x.tipo+', stato: '+(ST[x.stato]||x.stato).replace(/^\S+\s/,'')+(x.note?', note: '+x.note:'')+'). Invitala alla conferenza gratuita, senza pressioni.';vai('alison')};
  });
+}
+
+/* ---------- Agenda personale ---------- */
+var AGM=null,AGG=null;
+function gIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function gCal(x){var p=(x.giorno||'').replace(/-/g,''),t;if(x.ora){var h=x.ora.replace(':','')+'00',f=new Date(x.giorno+'T'+x.ora+':00');f=new Date(f.getTime()+30*6e4);t=p+'T'+h+'/'+gIso(f).replace(/-/g,'')+'T'+String(f.getHours()).padStart(2,'0')+String(f.getMinutes()).padStart(2,'0')+'00'}else{var d=new Date(x.giorno+'T12:00');d.setDate(d.getDate()+1);t=p+'/'+gIso(d).replace(/-/g,'')}
+ return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(x.titolo)+'&dates='+t+'&details='+encodeURIComponent((x.nota||'')+'\n— dalla mia Agenda X-DISK')}
+function agenda(el){var C=D.contatti||[],AG=D.agenda||[],g=oggiS(),now=new Date();if(!AGM)AGM=new Date(now.getFullYear(),now.getMonth(),1);
+ var byId={};C.forEach(function(x){byId[x.id]=x});
+ var ev={};function add(k,o){(ev[k]=ev[k]||[]).push(o)}
+ AG.forEach(function(x){add(x.giorno,{k:'a',x:x})});
+ C.forEach(function(x){if(x.promemoria&&x.stato!=='non_interessato'&&x.stato!=='iscritto')add(x.promemoria,{k:'r',x:x});(x.diario||[]).forEach(function(a){if(a.tipo==='chiamata'||a.tipo==='whatsapp'||a.tipo==='incontro'){var d=a.il?gIso(new Date(a.il)):'';if(d)add(d,{k:'c',x:x,a:a})}})});
+ var tel=function(x){var t=String(x.telefono||'').replace(/[^\d+]/g,''),w=t.replace(/^\+/,'').replace(/^00/,'');if(w&&w.length<=10)w='39'+w;return D.libero||!t?'':' <a href="tel:'+e(t)+'" data-lc="chiamata" data-lid="'+x.id+'">📞</a> <a href="https://wa.me/'+e(w)+'" target="_blank" rel="noopener" data-lc="whatsapp" data-lid="'+x.id+'">💬</a>'};
+ var riga=function(o,giorno){if(o.k==='a'){var x=o.x;return '<div class="ag-r" style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #1d3352'+(x.fatto?';opacity:.55':'')+'"><span>'+(x.fatto?'✅':'🗓')+'</span><div style="flex:1"><b'+(x.fatto?' style="text-decoration:line-through"':'')+'>'+(x.ora?e(x.ora)+' · ':'')+e(x.titolo)+'</b>'+(giorno?' <span class="mu">'+dataIt(x.giorno)+'</span>':'')+(x.lead_id&&byId[x.lead_id]?' <span class="mu">· 👤 '+e(byId[x.lead_id].nome)+'</span>'+tel(byId[x.lead_id]):'')+(x.nota?'<div class="mu">'+e(x.nota)+'</div>':'')+
+   '<div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn g" type="button" data-af="'+x.id+'" style="padding:4px 10px">'+(x.fatto?'↩️ Da fare':'✓ Fatto')+'</button><a class="btn g" style="padding:4px 10px" href="'+e(gCal(x))+'" target="_blank" rel="noopener">📆 Google Calendar</a><button class="btn g" type="button" data-ae="'+x.id+'" style="padding:4px 10px">🗑</button></div></div></div>'}
+  if(o.k==='r')return '<div style="padding:7px 0;border-bottom:1px solid #1d3352">'+(o.x.promemoria<g?'🔴':'🔔')+' <b>Richiamare '+e(o.x.nome||'(senza nome)')+'</b>'+(giorno?' <span class="mu">'+dataIt(o.x.promemoria)+'</span>':'')+' <span class="pill">'+(ST[o.x.stato]||'')+'</span>'+tel(o.x)+(o.x.note?'<div class="mu">'+e(o.x.note)+'</div>':'')+'</div>';
+  return '<div class="mu" style="padding:5px 0">'+(ATT[o.a.tipo]||'')+' con <b>'+e(o.x.nome||'')+'</b> · '+quando(o.a.il)+(o.a.testo&&o.a.testo!=='Aperto da X-DISK'?' — '+e(o.a.testo):'')+'</div>'};
+ // calendario
+ var y=AGM.getFullYear(),m=AGM.getMonth(),primo=(new Date(y,m,1).getDay()+6)%7,nG=new Date(y,m+1,0).getDate(),cel='';
+ ['L','M','M','G','V','S','D'].forEach(function(d){cel+='<div class="mu" style="text-align:center;font-size:12px">'+d+'</div>'});
+ for(var i=0;i<primo;i++)cel+='<div></div>';
+ for(var d=1;d<=nG;d++){var k=gIso(new Date(y,m,d)),L=ev[k]||[],na=L.filter(function(o){return o.k==='a'&&!o.x.fatto}).length,nr=L.filter(function(o){return o.k==='r'}).length,nc=L.filter(function(o){return o.k==='c'}).length;
+  cel+='<button type="button" data-g="'+k+'" style="min-height:52px;border-radius:10px;border:1px solid '+(k===AGG?'#D4AF37':'#1d3352')+';background:'+(k===g?'#1d3352':'#0e1f35')+';color:var(--tx);cursor:pointer;padding:4px;text-align:left;font:inherit"><div style="font-weight:'+(k===g?'800':'500')+'">'+d+'</div><div style="font-size:11px;line-height:1.3">'+(na?'🗓'+na+' ':'')+(nr?'🔔'+nr+' ':'')+(nc?'☎️'+nc:'')+'</div></button>'}
+ var da=C.filter(function(x){return x.promemoria&&x.promemoria<=g&&x.stato!=='non_interessato'&&x.stato!=='iscritto'}).sort(function(a,b){return a.promemoria<b.promemoria?-1:1});
+ var prossimi=[];Object.keys(ev).sort().forEach(function(k){if(k>=g)ev[k].forEach(function(o){if(o.k!=='c'&&!(o.k==='r'&&k<=g)&&!(o.k==='a'&&o.x.fatto))prossimi.push(o)})});
+ var chiamati=[];Object.keys(ev).sort().reverse().forEach(function(k){if(k<=g)ev[k].forEach(function(o){if(o.k==='c')chiamati.push(o)})});
+ var mesi=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+ el.innerHTML='<div class="card"><h2>📅 La mia agenda</h2><p class="mu">Qui trovi chi devi richiamare (dai promemoria del CRM), chi hai già chiamato e i tuoi appuntamenti. Ogni impegno lo puoi anche aggiungere al tuo Google Calendar con un tocco.</p>'+
+  '<div class="kpi" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))"><div><b>'+da.length+'</b><span>🔔 Da richiamare oggi</span></div><div><b>'+AG.filter(function(x){return x.giorno===g&&!x.fatto}).length+'</b><span>🗓 Impegni di oggi</span></div><div><b>'+chiamati.filter(function(o){return Date.now()-new Date(o.a.il).getTime()<7*864e5}).length+'</b><span>☎️ Contatti negli ultimi 7 giorni</span></div></div>'+
+  '<p style="margin-top:12px"><button class="btn" type="button" id="agn">➕ Nuovo impegno</button></p>'+
+  '<div id="agf" hidden style="background:#0e1f35;border-radius:12px;padding:4px 12px 12px;margin-bottom:10px"><h3>➕ Nuovo impegno</h3><div class="row"><div><label for="agd">Giorno</label><input id="agd" type="date" value="'+(AGG||g)+'"></div><div><label for="ago">Ora (facoltativa)</label><input id="ago" type="time"></div><div><label for="agl">Contatto (facoltativo)</label><select id="agl"><option value="">— nessuno —</option>'+C.map(function(x){return '<option value="'+x.id+'">'+e(x.nome||'(senza nome)')+'</option>'}).join('')+'</select></div></div><label for="agt">Cosa devo fare</label><input id="agt" maxlength="160" placeholder="Es. Richiamare Maria per la conferenza"><label for="agno">Nota</label><textarea id="agno" style="min-height:50px" maxlength="1000"></textarea><p><button class="btn" type="button" id="ags">Salva</button></p><div class="msg" id="agm" role="status"></div></div></div>'+
+  '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button class="btn g" type="button" id="agp" aria-label="Mese precedente">‹</button><h2 style="margin:0">'+mesi[m]+' '+y+'</h2><button class="btn g" type="button" id="ags2" aria-label="Mese successivo">›</button></div><p class="mu" style="font-size:12px">🗓 impegni · 🔔 da richiamare · ☎️ contatti fatti — tocca un giorno per vederlo</p><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">'+cel+'</div>'+
+  (AGG?'<div style="margin-top:12px"><h3>'+new Date(AGG+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+'</h3>'+((ev[AGG]||[]).length?ev[AGG].map(function(o){return riga(o,false)}).join(''):'<p class="mu">Niente in questo giorno.</p>')+'</div>':'')+'</div>'+
+  '<div class="card"><h2>🔔 Da richiamare</h2>'+(da.length?da.map(function(x){return riga({k:'r',x:x},true)}).join(''):'<p class="mu">Nessuno da richiamare oggi. Metti un promemoria dal 📇 CRM.</p>')+'</div>'+
+  '<div class="card"><h2>⏭ Prossimi</h2>'+(prossimi.length?prossimi.slice(0,30).map(function(o){return riga(o,true)}).join(''):'<p class="mu">Nessun impegno in programma.</p>')+'</div>'+
+  '<div class="card"><h2>☎️ Già contattati</h2>'+(chiamati.length?chiamati.slice(0,40).map(function(o){return riga(o,true)}).join(''):'<p class="mu">Quando chiami o scrivi da 📇 CRM, il contatto compare qui.</p>')+'</div>';
+ $('agp').onclick=function(){AGM=new Date(y,m-1,1);agenda(el)};$('ags2').onclick=function(){AGM=new Date(y,m+1,1);agenda(el)};
+ [].forEach.call(el.querySelectorAll('[data-g]'),function(b){b.onclick=function(){AGG=AGG===b.dataset.g?null:b.dataset.g;agenda(el)}});
+ $('agn').onclick=function(){$('agf').hidden=!$('agf').hidden;if(!$('agf').hidden)$('agt').focus()};
+ $('ags').onclick=function(){var b=this,o={action:'xdisk_agenda',giorno:$('agd').value,ora:$('ago').value,titolo:$('agt').value.trim(),nota:$('agno').value.trim(),lead_id:$('agl').value?Number($('agl').value):null};
+  if(!o.giorno||o.titolo.length<2){msg('agm','Scrivi il giorno e cosa devi fare.','err');return}b.disabled=true;msg('agm','Salvo…');
+  api(o,function(r){b.disabled=false;if(r.status==='success'){D.agenda=(D.agenda||[]).concat([r.voce]);AGG=o.giorno;var p=o.giorno.split('-');AGM=new Date(+p[0],+p[1]-1,1);agenda(el)}else msg('agm',r.message||'Errore','err')})};
+ [].forEach.call(el.querySelectorAll('[data-af]'),function(b){b.onclick=function(){var id=Number(b.dataset.af),x=AG.filter(function(z){return z.id===id})[0];b.disabled=true;api({action:'xdisk_agenda',op:'fatto',id:id,fatto:!x.fatto},function(r){if(r.status==='success'){x.fatto=!x.fatto;agenda(el)}else{b.disabled=false;alert(r.message||'Errore')}})}});
+ [].forEach.call(el.querySelectorAll('[data-ae]'),function(b){b.onclick=function(){if(!confirm('Eliminare questo impegno?'))return;var id=Number(b.dataset.ae);api({action:'xdisk_agenda',op:'elimina',id:id},function(r){if(r.status==='success'){D.agenda=AG.filter(function(z){return z.id!==id});agenda(el)}else alert(r.message||'Errore')})}});
+ [].forEach.call(el.querySelectorAll('[data-lc]'),function(a){a.addEventListener('click',function(){var lid=Number(a.dataset.lid),x=byId[lid];api({action:'xdisk_lead_attivita',lead_id:lid,tipo:a.dataset.lc,testo:'Dall\'agenda'},function(r){if(r.status==='success'&&x)x.diario=[r.attivita].concat(x.diario||[])})})});
 }
 
 /* ---------- La mia pagina: dati definitivi ---------- */

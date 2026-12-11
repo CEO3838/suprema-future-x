@@ -177,13 +177,14 @@ async function alison(b: J, dove: string) {
 async function xdDati(s: J) {
   const l = await leader(s.id); if (!l) return { status: "error", message: "Point non trovato" };
   const v = vociAttive(l);
-  const [lead, ev, mod, campagna, A, sch, att] = await Promise.all([
+  const [lead, ev, mod, campagna, A, sch, att, ag] = await Promise.all([
     db("GET", "point_lead?select=*&point_id=eq." + enc(l.id) + "&order=creato_il.desc&limit=500"),
     db("GET", "point_eventi?select=tipo,il&point_id=eq." + enc(l.id) + "&il=gte." + enc(iso(30 * 864e5)) + "&limit=20000"),
     db("GET", "point_modifiche?select=id,campi,stato,creato_il,deciso_il&point_id=eq." + enc(l.id) + "&order=creato_il.desc&limit=20"),
     impostazione("campagna"), calcolaAcademy([l]),
     db("GET", "point_scheda?select=*&point_id=eq." + enc(l.id)),
     db("GET", "point_lead_attivita?select=id,lead_id,tipo,testo,chi,il&point_id=eq." + enc(l.id) + "&order=il.desc&limit=1000"),
+    db("GET", "point_agenda?select=id,giorno,ora,titolo,nota,lead_id,fatto&point_id=eq." + enc(l.id) + "&giorno=gte." + enc(iso(60 * 864e5).slice(0, 10)) + "&order=giorno.asc,ora.asc.nullsfirst&limit=1000"),
   ]);
   const da7 = iso(7 * 864e5), conta = (t: string, da?: string) => ev.filter((e: J) => e.tipo === t && (!da || e.il >= da)).length;
   const msg = v.messaggi ? (await db("GET", "point_messaggi?select=id,da,testo,letto_il,creato_il&point_id=eq." + enc(l.id) + "&order=creato_il.desc&limit=100")).reverse() : [];
@@ -203,6 +204,7 @@ async function xdDati(s: J) {
     alison: { attiva: !!l.anthropic_key, fine_chiave: l.anthropic_key ? String(l.anthropic_key).slice(-4) : "", attiva_il: l.anthropic_attiva_il, risposte30: conta("alison_pagina") + conta("alison_xdisk") },
     numeri: { visite7: conta("visita", da7), visite30: conta("visita"), contatti: lead.length, nuovi: lead.filter((x: J) => x.stato === "nuovo").length, daChiamare: lead.filter((x: J) => x.stato === "da_chiamare").length, iscritti: lead.filter((x: J) => x.stato === "iscritto").length, promemoriaOggi: lead.filter((x: J) => x.promemoria && x.promemoria <= g).length },
     contatti: v.contatti ? lead.map((x: J) => ({ id: x.id, tipo: TIPI[x.tipo] || x.tipo, nome: s.libero ? nascondi("nome", x.nome) : x.nome, email: s.libero ? nascondi("email", x.email) : x.email, telefono: s.libero ? nascondi("tel", x.telefono) : x.telefono, messaggio: x.messaggio, stato: x.stato, note: x.note, promemoria: x.promemoria, creato_il: x.creato_il, fonte: x.fonte || null, tipoCod: x.tipo, diario: att.filter((a: J) => a.lead_id === x.id).slice(0, 30) })) : [],
+    agenda: v.contatti ? ag.map((x: J) => ({ ...x, ora: x.ora ? String(x.ora).slice(0, 5) : null, titolo: s.libero && x.lead_id ? x.titolo.split(" ")[0] + " …" : x.titolo })) : [],
     modifiche: mod, campagna: cOk ? { slug: ca.slug, titolo: ca.titolo } : null };
 }
 async function leadAggiorna(pointId: string | null, b: J, chi: string) {
@@ -349,6 +351,23 @@ async function routeXdisk(b: J): Promise<J> {
       const r = await db("POST", "point_lead_attivita", [{ lead_id: lid, point_id: s.id, tipo, testo: t || null, chi: s.ceo ? "CEO" : "corsista" }], "return=representation");
       await evento(s.id, "crm", { lead: lid, attivita: tipo, chi: s.ceo ? "CEO" : "corsista" });
       return { status: "success", attivita: r[0] };
+    }
+    case "xdisk_agenda": {
+      await richiediVoce(s, "contatti");
+      const id = Number(b.id) || 0;
+      if (id) { const x = (await db("GET", "point_agenda?select=id,point_id&id=eq." + id))[0]; if (!x || x.point_id !== s.id) return { status: "error", message: "Appuntamento non trovato" }; }
+      if (b.op === "elimina") { if (!id) return { status: "error", message: "Appuntamento non trovato" }; await db("DELETE", "point_agenda?id=eq." + id, undefined, "return=minimal"); return { status: "success" }; }
+      if (b.op === "fatto") { if (!id) return { status: "error", message: "Appuntamento non trovato" }; await db("PATCH", "point_agenda?id=eq." + id, { fatto: b.fatto !== false }, "return=minimal"); return { status: "success" }; }
+      const giorno = String(b.giorno || ""), ora = String(b.ora || ""), titolo = String(b.titolo || "").trim().slice(0, 160);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(giorno)) return { status: "error", message: "Scegli il giorno." };
+      if (ora && !/^\d{2}:\d{2}$/.test(ora)) return { status: "error", message: "Ora non valida." };
+      if (titolo.length < 2) return { status: "error", message: "Scrivi cosa devi fare." };
+      let lead_id: number | null = Number(b.lead_id) || null;
+      if (lead_id) { const x = (await db("GET", "point_lead?select=id,point_id&id=eq." + lead_id))[0]; if (!x || x.point_id !== s.id) lead_id = null; }
+      const r: J = { point_id: s.id, giorno, ora: ora || null, titolo, nota: String(b.nota || "").slice(0, 1000) || null, lead_id };
+      if (!id) { const n = await db("GET", "point_agenda?select=id&point_id=eq." + enc(s.id) + "&creato_il=gte." + enc(iso(864e5))); if (n.length >= 200) return { status: "error", message: "Hai già inserito molti appuntamenti oggi: riprova domani." }; }
+      const out = id ? await db("PATCH", "point_agenda?id=eq." + id, r, "return=representation") : await db("POST", "point_agenda", [r], "return=representation");
+      return { status: "success", voce: { ...out[0], ora: out[0].ora ? String(out[0].ora).slice(0, 5) : null } };
     }
     case "xdisk_scheda": {
       await richiediVoce(s, "pagina");
@@ -642,7 +661,7 @@ async function tally(req: Request, raw: string) {
 }
 
 /* ---------------- ingresso ---------------- */
-const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta"];
+const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda"];
 const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "acad_doc_carica", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia"];
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";
