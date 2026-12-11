@@ -501,6 +501,19 @@ async function routeCeo(b: J): Promise<J> {
       if (Array.isArray(b.membri)) { await db("PATCH", "leader?classe_id=eq." + id, { classe_id: null }, "return=minimal"); for (const x of b.membri.map(slug)) await db("PATCH", "leader?id=eq." + enc(x), { classe_id: id }, "return=minimal"); }
       return { status: "success", id };
     }
+    case "acad_doc_carica": {
+      const TIPI_DOC: J = { "application/pdf": "pdf", "application/msword": "doc", "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx", "application/vnd.ms-powerpoint": "ppt", "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx", "application/vnd.ms-excel": "xls", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "audio/mpeg": "mp3", "video/mp4": "mp4", "text/plain": "txt" };
+      const mime = String(b.mime || ""), ext = TIPI_DOC[mime];
+      if (!ext) return { status: "error", message: "Formato non accettato: usa PDF, Word, PowerPoint, Excel, immagini, MP3 o MP4." };
+      let bin: Uint8Array;
+      try { const raw = atob(String(b.dati || "")); bin = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i); } catch (_) { return { status: "error", message: "File non leggibile." }; }
+      if (bin.length < 10 || bin.length > 25e6) return { status: "error", message: "Il file deve pesare meno di 25 MB." };
+      const base = String(b.nome || "documento").replace(/\.[^.]+$/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "documento";
+      const nomeF = "kit/" + uuid().slice(0, 12) + "-" + base + "." + ext;
+      const up = await fetch(SB + "/storage/v1/object/academy-doc/" + nomeF, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "content-type": mime }, body: bin });
+      if (up.status >= 300) return { status: "error", message: "Caricamento non riuscito: riprova." };
+      return { status: "success", url: SB + "/storage/v1/object/public/academy-doc/" + nomeF };
+    }
     case "acad_elemento": {
       const id = Number(b.id);
       if (b.elimina) { await db("DELETE", "academy_elementi?id=eq." + id, undefined, "return=minimal"); return { status: "success" }; }
@@ -630,7 +643,7 @@ async function tally(req: Request, raw: string) {
 
 /* ---------------- ingresso ---------------- */
 const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta"];
-const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia"];
+const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "acad_doc_carica", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia"];
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";
   const cors: Record<string, string> = { "Access-Control-Allow-Origin": ORIGINI.includes(o) ? o : ORIGINI[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "Vary": "Origin" };
