@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Abbonamento X-DISK · Suprema Future X</title>
-<meta name="description" content="L'abbonamento per i corsisti di Suprema Future X: pagina Point, CRM, Agenda, Academy e classe in un'unica X-DISK. 34 € al mese, prova gratuita di 8 giorni.">
+<title>Abbonamento Enterprise · Suprema Future X</title>
+<meta name="description" content="Abbonamento Enterprise X-DISK di Suprema Future X: pagina Point, CRM, Agenda, Primi passi, strumenti Enterprise e posta con la Presidenza. 34 € al mese.">
 <meta name="theme-color" content="#0a1628"><link rel="icon" href="/media/app-icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -76,40 +76,40 @@ h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 18px;color:var(--gold2)}
 .sub a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:8px 14px}
 .sub a.on{background:var(--gold);color:#1b1404;border-color:var(--gold)}
 html{scroll-padding-top:64px;scroll-behavior:smooth}
+.cd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 6px}
+.cd div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center}
+.cd b{display:block;font-family:Cinzel,Georgia,serif;font-size:clamp(26px,5vw,36px);color:var(--gold2);line-height:1.1;font-variant-numeric:tabular-nums}
+.cd span{font-size:12px;color:var(--mu)}
+.cdt{font-weight:700;color:var(--gold2);margin:12px 0 0}
+.cond{color:var(--mu);font-size:14px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.posti{display:inline-block;background:var(--gold);color:#1b1404;font-weight:800;border-radius:999px;padding:6px 14px;font-size:14px;margin-bottom:8px}
 footer{color:var(--mu);font-size:14px;border-top:1px solid var(--line)}
 @media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}.tel{width:min(290px,100%)}}
 @media(max-width:600px){.tab{font-size:13px}.tab th,.tab td{padding:9px 5px}}
 </style>
 </head><body>
-<nav class="sub"><a href="/">← Suprema Future X</a><a href="#include">Cosa include</a><a href="#prezzi">Prezzi</a><a href="#faq">Domande</a><a href="https://tally.so/r/xVM4AJ" target="_blank" rel="noopener" class="on">Prova gratuita</a></nav>
-
+<nav class="sub"><a href="/#SEC-05">← Suprema Academy</a><a href="#include">Cosa include</a><a href="/abbonamento/lancio/">⭐ Promo 29,90 €</a><a href="https://tally.so/r/xVM4AJ" target="_blank" rel="noopener" class="on">Richiedi informazioni</a></nav>
 
 <section class="band"><div class="wrap">
- <h1>Il tuo spazio di lavoro Suprema Future X</h1>
- <p class="lead">Pagina Point personale, CRM, Agenda, Academy e la tua classe, tutto in un'unica X-DISK. Un solo abbonamento, disdici quando vuoi.</p>
-
+ <h1>Abbonamento Enterprise</h1>
+ <p class="lead">Il tuo spazio di lavoro Suprema Future X, riservato al percorso Enterprise: pagina Point, CRM, Agenda, Primi passi, strumenti Enterprise e posta con la Presidenza in un'unica X-DISK.</p>
  <div class="top">
   <div class="card">
-   <div class="sw" role="group" aria-label="Durata">
-    <button type="button" id="bm" class="on">Mensile</button>
-    <button type="button" id="ba">Annuale <small>2 mesi in regalo</small></button>
-   </div>
-   <div class="prezzo" id="pz"></div>
-   <p class="nota" id="pn"></p>
-   <div class="lancio" id="lan"><b>Offerta di lancio:</b> per i primi corsisti <b>29 €/mese</b> invece di 34 €, bloccato per 6 mesi.</div>
-   <a class="cta" href="https://tally.so/r/xVM4AJ" target="_blank" rel="noopener" data-umami-event="Abbonamento prova">Richiedi la prova gratuita di 8 giorni</a>
+   <div class="prezzo"><b>34 €</b><span>al mese</span></div>
+   <p class="nota">Abbonamento Enterprise. Rinnovo mensile, disdici quando vuoi.</p>
+   <a class="lancio" id="pon" href="/abbonamento/lancio/" style="display:block;color:inherit;text-decoration:none"><b>⭐ Promo di lancio: 29,90 €/mese</b> per i primi 30 corsisti, dal 1° gennaio al 30 marzo 2027, prezzo bloccato per tutto il 2027. <span id="cdl" style="display:block;margin-top:4px;font-weight:700"></span><span style="text-decoration:underline">Scopri la promo →</span></a>
+   <a class="cta" href="https://tally.so/r/xVM4AJ" target="_blank" rel="noopener" data-umami-event="Abbonamento richiesta">Richiedi l'abbonamento Enterprise</a>
    <a class="cta2" href="/#SEC-05">← Torna alla Suprema Academy</a>
-   <p class="nota" style="margin:10px 0 0">Nessun pagamento durante la prova. Disdetta in qualsiasi momento dalla tua X-DISK.</p>
+   <p class="cond">Riservato al percorso Enterprise. 34 € al mese, IVA inclusa, rinnovo mensile. Disdici quando vuoi dalla X-DISK. Recesso entro 14 giorni per i consumatori. L'abbonamento è uno strumento di lavoro e formazione: nessun guadagno è promesso o garantito.</p>
   </div>
-
   <div class="fig" aria-label="Anteprima della X-DISK sul telefono">
    <div class="tel"><div class="scr">
     <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
     <div class="xh">X-DISK · Il tuo Point</div>
-    <div class="tb"><span>📊 Cruscotto</span><span>📇 CRM</span><span class="on">📅 Agenda</span><span>🎓 Academy</span></div>
+    <div class="tb"><span>🚀 Primi passi</span><span>📇 CRM</span><span class="on">📅 Agenda</span><span>📨 Posta</span></div>
     <div class="cal" id="cal"></div>
     <div class="it"><b>🔔 Richiamare Maria R.</b><em>Oggi · interessata alla conferenza</em></div>
-    <div class="it"><b>🗓 15:00 · Lezione della classe</b><em>Oggi · Google Classroom</em></div>
+    <div class="it"><b>🗓 18:00 · Incontro leader del venerdì</b><em>Oggi · online con il CEO</em></div>
     <div class="it"><b>☎️ Chiamata con Luca V.</b><em>Ieri · richiamare martedì</em></div>
    </div></div>
   </div>
@@ -117,65 +117,37 @@ footer{color:var(--mu);font-size:14px;border-top:1px solid var(--line)}
 </div></section>
 
 <section class="band" id="include" style="background:#0c1a2e"><div class="wrap">
- <h2>Cosa c'è nell'abbonamento</h2>
+ <h2>Cosa c'è nell'abbonamento Enterprise</h2>
  <div class="inc">
-  <div><span class="ic">P</span><b>La tua pagina Point</b><p>Pagina personale con foto, storia, video e contatti, approvata dalla Presidenza.</p></div>
+  <div><span class="ic">P</span><b>La tua pagina Point</b><p>Pagina personale con foto, storia, video e contatti, controllata e pubblicata dalla Presidenza.</p></div>
+  <div><span class="ic">🚀</span><b>Primi passi già pronti</b><p>Guide passo passo per email, Claude, account Anthropic e Alison, con la lista delle cose da fare.</p></div>
   <div><span class="ic">C</span><b>CRM personale</b><p>Contatti dalla tua pagina, stati, promemoria, diario delle chiamate, esportazione.</p></div>
   <div><span class="ic">A</span><b>Agenda e calendario</b><p>Chi richiamare oggi, chi hai già sentito, impegni da mandare al tuo Google Calendar.</p></div>
-  <div><span class="ic">🎓</span><b>Academy e classe</b><p>Percorso formativo, obiettivi, la tua classe su Google Classroom.</p></div>
-  <div><span class="ic">K</span><b>Kit e materiali</b><p>Guide passo passo, modelli e documenti inviati dalla Presidenza.</p></div>
-  <div><span class="ic">✉</span><b>Filo diretto con la Presidenza</b><p>Messaggi e aggiornamenti dentro la tua X-DISK.</p></div>
-  <div><span class="ic">AI</span><b>Guida per Alison</b><p>Come collegare l'assistente AI alla tua pagina. L'uso di Alison si paga a parte con il tuo account Anthropic. I contenuti creati con l'AI sono dichiarati.</p></div>
+  <div><span class="ic">🧰</span><b>Strumenti Enterprise</b><p>CRM su Google Fogli, calcolatore prezzi, planner 150 giorni, business plan, modelli di comunicazione, profilo professionale, kit e-commerce.</p></div>
+  <div><span class="ic">✉</span><b>Posta con la Presidenza</b><p>Scrivi al CEO e ricevi messaggi e documenti direttamente nella tua X-DISK.</p></div>
+  <div><span class="ic">AI</span><b>Alison sulla tua pagina</b><p>La guida per collegarla. L'uso dell'intelligenza artificiale si paga a parte con il tuo account Anthropic. I contenuti fatti con l'IA si dichiarano sempre.</p></div>
  </div>
 </div></section>
-
-<section class="band" id="prezzi"><div class="wrap">
- <h2>Quanto costa, in chiaro</h2>
- <div class="scroll"><table class="tab">
-  <thead><tr><th>Formula</th><th>Al mese</th><th>All'anno</th></tr></thead>
-  <tbody>
-   <tr><td>Prova gratuita</td><td>0 €</td><td>8 giorni</td></tr>
-   <tr><td>Mensile</td><td class="hi">34 €</td><td>408 €</td></tr>
-   <tr><td>Annuale (2 mesi in regalo)</td><td>28,33 €</td><td class="hi">340 €</td></tr>
-   <tr><td>Lancio, primi corsisti (6 mesi)</td><td class="hi">29 €</td><td>poi 34 €</td></tr>
-  </tbody>
- </table></div>
- <p class="nota" style="margin-top:10px">Prezzi IVA inclusa (da confermare con il commercialista).</p>
-</div></section>
-
-<section class="band" id="faq" style="background:#0c1a2e"><div class="wrap">
- <h2>Domande frequenti</h2>
- <div class="faq">
-  <div><b>Posso disdire quando voglio?</b><p>Sì. Disdici dalla X-DISK e l'abbonamento non si rinnova. Resti attivo fino alla fine del periodo pagato.</p></div>
-  <div><b>Ho un diritto di recesso?</b><p>Sì, 14 giorni dall'acquisto online, come previsto dalla legge per i consumatori.</p></div>
-  <div><b>Cosa succede ai miei contatti se smetto?</b><p>La X-DISK va in pausa. Puoi scaricare il tuo CRM prima della scadenza.</p></div>
-  <div><b>L'abbonamento mi fa guadagnare?</b><p>No. È uno strumento di lavoro e formazione: non promette guadagni e non prevede premi per chi porta altri iscritti.</p></div>
-  <div><b>Come pago?</b><p>Con carta, tramite il sistema di pagamento della Presidenza. Ricevi la ricevuta via email.</p></div>
-  <div><b>Alison è compresa?</b><p>La guida e il collegamento sì. L'uso dell'AI si paga a parte, direttamente ad Anthropic, con la tua chiave.</p></div>
- </div>
-</div></section>
-
 
 <footer class="band"><div class="wrap">Suprema Future X · info@supremafuturex.com · <a href="/documenti.html" style="color:var(--gold2)">Documenti legali: regolamento, privacy, recesso</a> · <a href="/" style="color:var(--gold2)">Torna al sito</a></div></footer>
-
 <script>
 {
 const $=id=>document.getElementById(id);
-let annuale=false;
-function prezzo(){
- $('bm').classList.toggle('on',!annuale);$('ba').classList.toggle('on',annuale);
- $('pz').innerHTML=annuale?'<b>340 €</b><span>all\'anno</span><s>408 €</s>':'<b>34 €</b><span>al mese</span>';
- $('pn').textContent=annuale?'Pari a 28,33 € al mese. Un solo pagamento, 2 mesi in regalo.':'Rinnovo mensile, disdici quando vuoi.';
- $('lan').hidden=annuale;
-}
-$('bm').onclick=()=>{annuale=false;prezzo()};
-$('ba').onclick=()=>{annuale=true;prezzo()};
-prezzo();
 const g=['L','M','M','G','V','S','D'].map(d=>'<i class="h">'+d+'</i>').join('');
 const segni={8:'🔔',11:'🗓',12:'🔔🗓',15:'☎️',18:'🗓',22:'🔔'};
-let c='';for(let i=0;i<1;i++)c+='<i class="h"></i>';
+let c='<i class="h"></i>';
 for(let d=1;d<=28;d++)c+='<i'+(d===12?' class="o"':'')+'>'+d+(segni[d]?'<u>'+segni[d]+'</u>':'')+'</i>';
 $('cal').innerHTML=g+c;
+const INIZIO=new Date('2027-01-01T00:00:00+01:00').getTime(),FINE=new Date('2027-03-30T23:59:59+02:00').getTime();
+function tic(){const n=Date.now();let t,lab;
+ if(n<INIZIO){t=INIZIO-n;lab='La promo di lancio parte il 1° gennaio 2027 tra:'}else if(n<=FINE){t=FINE-n;lab='La promo di lancio termina il 30 marzo 2027 tra:'}else{t=0;lab=''}
+ if($('cdl'))$('cdl').textContent=lab;
+ const box=$('cd');if(!box){if($('cdl'))$('cdl').textContent=t?(n<INIZIO?'⏳ Parte tra ':'⏳ Termina tra ')+Math.ceil(t/864e5)+' giorni':'';return}
+ if(!t){box.hidden=true;['pfin'].forEach(i=>{if($(i))$(i).hidden=false});['pon'].forEach(i=>{if($(i))$(i).hidden=true});return}
+ const gg=Math.floor(t/864e5),hh=Math.floor(t%864e5/36e5),mm=Math.floor(t%36e5/6e4),ss=Math.floor(t%6e4/1e3);
+ box.innerHTML=[[gg,'giorni'],[hh,'ore'],[mm,'minuti'],[ss,'secondi']].map(x=>'<div><b>'+String(x[0]).padStart(2,'0')+'</b><span>'+x[1]+'</span></div>').join('')}
+tic();setInterval(tic,1000);
+if(Date.now()>FINE){$('pon').hidden=true}
 }
 </script>
 </body></html>
