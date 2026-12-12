@@ -90,6 +90,10 @@ body{overflow-x:hidden}
 .s5-abb .ab-l{font-size:13.5px;color:#0E5F58}
 .s5-abb .ab-go{align-self:flex-start;margin-top:4px;background:linear-gradient(90deg,#FF9A1F,#F25C00);color:#fff;font-weight:800;border-radius:999px;padding:12px 22px;font-size:15px;box-shadow:0 6px 16px rgba(242,92,0,.35)}
 .s5-abb:hover .ab-go{filter:brightness(1.08)}
+.s5-abb .ab-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.s5-abb .ab-btns .ab-go{margin-top:0;text-decoration:none}
+.s5-abb .ab-conf{border-radius:999px;padding:11px 20px;font-size:15px;font-weight:800;text-decoration:none;color:#0B4F4A;background:rgba(255,255,255,.75);border:2px solid #FF7A00}
+.s5-abb .ab-go:hover,.s5-abb .ab-conf:hover{filter:brightness(1.08)}
 </style>
 </head>
 <body>
@@ -251,9 +255,9 @@ Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
 
  /* Abbonamento Enterprise · Speciale Capodanno: il modulo va alla Presidenza (CEO), non al CRM del corsista */
  var abbBox=function(){var n=Date.now(),I=new Date('2027-01-01T00:00:00+01:00').getTime(),F=new Date('2027-03-30T23:59:59+02:00').getTime(),promo=n<=F;
-  return '<a class="s5-abb" href="/abbonamento/'+(promo?'lancio/':'')+'" target="_blank" rel="noopener"><span class="ab-eye">'+(promo?'🎆 SPECIALE CAPODANNO · ENTERPRISE':'SUPREMA ACADEMY · ENTERPRISE')+'</span><b class="ab-t">Abbonamento Enterprise</b><span class="ab-p"><b>'+(promo?'29,90 €':'34 €')+'</b><small>'+(promo?'al mese · promo di lancio<br>poi 34 €':'al mese<br>rinnovo mensile')+'</small></span>'+
+  return '<div class="s5-abb"><span class="ab-eye">'+(promo?'🎆 SPECIALE CAPODANNO · ENTERPRISE':'SUPREMA ACADEMY · ENTERPRISE')+'</span><b class="ab-t">Abbonamento Enterprise</b><span class="ab-p"><b>'+(promo?'29,90 €':'34 €')+'</b><small>'+(promo?'al mese · promo di lancio<br>poi 34 €':'al mese<br>rinnovo mensile')+'</small></span>'+
    (promo?'<span class="ab-c">⭐ Primi 30 corsisti · dal 1° gennaio al 30 marzo 2027 · prezzo bloccato per tutto il 2027</span><span class="ab-cd">⏳ La promo '+(n<I?'parte tra '+Math.ceil((I-n)/864e5):'termina tra '+Math.ceil((F-n)/864e5))+' giorni</span>':'')+
-   '<span class="ab-l">Pagina Point · CRM · Agenda · Primi passi · Strumenti Enterprise · Posta con la Presidenza</span><span class="ab-go">Scopri l\'abbonamento →</span></a>'};
+   '<span class="ab-l">Pagina Point · CRM · Agenda · Primi passi · Strumenti Enterprise · Posta con la Presidenza</span><span class="ab-btns"><a class="ab-go" href="/abbonamento/'+(promo?'lancio/':'')+'" target="_blank" rel="noopener">Scopri l\'abbonamento →</a><a class="ab-conf" href="https://tally.so/r/xVM4AJ" target="_blank" rel="noopener">🎤 Aderisci alla conferenza con il CEO</a></span></div>'};
  /* 6. Suprema Academy (SEC-05) con moduli Tally */
  var TID={'c-prova':'rDPXQR','c-base':'WJzypN','c-gold':'je658E','c-prem':'xVMez9','c-ent':'Ge92bQ'};
  var cards=D?[].map.call(D.querySelectorAll('#SEC-05 .s5-card'),function(c){var cl=[].filter.call(c.classList,function(x){return TID[x]})[0],sk=(c.querySelector('[data-sheet]')||{}).dataset;sk=sk&&sk.sheet;
