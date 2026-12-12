@@ -45,7 +45,7 @@ function vociAttive(l: J): J {
   if (l.stato_percorso === "chiuso") VOCI.forEach((k) => out[k] = false);
   return out;
 }
-const COL_L = "id,nome,nome_point,stato,corsista_id,alison_num,pacchetto,voci,classe_id,stato_percorso,xdisk_hash,xdisk_ultimo_accesso,anthropic_key,anthropic_attiva_il,alison_istruzioni,titolo,bio,storia,foto_url,video_url,citta,whatsapp,email_pubblica,social,frase,orari,eventi,creato_il,nota_ceo,ruolo,abbonamento,passi,passi_fatti";
+const COL_L = "id,nome,nome_point,stato,corsista_id,alison_num,pacchetto,voci,classe_id,stato_percorso,xdisk_hash,xdisk_ultimo_accesso,anthropic_key,anthropic_attiva_il,alison_istruzioni,titolo,bio,storia,foto_url,video_url,luxury_url,citta,whatsapp,email_pubblica,social,frase,orari,eventi,creato_il,nota_ceo,ruolo,abbonamento,passi,passi_fatti";
 async function leader(id: string): Promise<J | null> { return (await db("GET", "leader?select=" + COL_L + "&id=eq." + enc(slug(id))))[0] || null; }
 function perPoint(el: J, l: J) {
   const d = el.destinatari || {};
@@ -201,7 +201,7 @@ async function xdDati(s: J) {
       academy: v.academy ? el.filter((e: J) => e.kit || (e.tipo !== "compito" && e.tipo !== "obiettivo")) : [], obiettivi: v.obiettivi ? el.filter((e: J) => (e.tipo === "compito" || e.tipo === "obiettivo") && !e.bloccato) : [], classe, metriche: METRICHE },
     primi: { ruolo: l.ruolo || "corsista", abbonamento: l.abbonamento || null, passi: Array.isArray(l.passi) ? l.passi : null, fatti: l.passi_fatti || {} },
     scheda: sch[0] || null, campiScheda: CAMPI_SCHEDA,
-    point: { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + " Point"), stato: l.stato, titolo: l.titolo, bio: l.bio, storia: l.storia, foto_url: l.foto_url, video_url: l.video_url, citta: l.citta, whatsapp: l.whatsapp, email_pubblica: l.email_pubblica, social: l.social || {}, frase: l.frase, orari: l.orari, eventi: l.eventi },
+    point: { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + " Point"), stato: l.stato, titolo: l.titolo, bio: l.bio, storia: l.storia, foto_url: l.foto_url, video_url: l.video_url, luxury_url: l.luxury_url || null, citta: l.citta, whatsapp: l.whatsapp, email_pubblica: l.email_pubblica, social: l.social || {}, frase: l.frase, orari: l.orari, eventi: l.eventi },
     alison: { attiva: !!l.anthropic_key, fine_chiave: l.anthropic_key ? String(l.anthropic_key).slice(-4) : "", attiva_il: l.anthropic_attiva_il, risposte30: conta("alison_pagina") + conta("alison_xdisk") },
     numeri: { visite7: conta("visita", da7), visite30: conta("visita"), contatti: lead.length, nuovi: lead.filter((x: J) => x.stato === "nuovo").length, daChiamare: lead.filter((x: J) => x.stato === "da_chiamare").length, iscritti: lead.filter((x: J) => x.stato === "iscritto").length, promemoriaOggi: lead.filter((x: J) => x.promemoria && x.promemoria <= g).length },
     contatti: v.contatti ? lead.map((x: J) => ({ id: x.id, tipo: TIPI[x.tipo] || x.tipo, nome: s.libero ? nascondi("nome", x.nome) : x.nome, email: s.libero ? nascondi("email", x.email) : x.email, telefono: s.libero ? nascondi("tel", x.telefono) : x.telefono, messaggio: x.messaggio, stato: x.stato, note: x.note, promemoria: x.promemoria, creato_il: x.creato_il, fonte: x.fonte || null, tipoCod: x.tipo, diario: att.filter((a: J) => a.lead_id === x.id).slice(0, 30) })) : [],
@@ -220,7 +220,7 @@ async function leadAggiorna(pointId: string | null, b: J, chi: string) {
   if (p.stato === "iscritto" && x.stato !== "iscritto") await avvisaCeo("🎉 <b>Point " + escTg(x.point_id) + "</b>: " + escTg(x.nome || "un contatto") + " segnato come «iscritto» nella X-DISK.");
   return { status: "success" };
 }
-const CAMPI_SCHEDA = ["nome_point", "titolo", "frase", "bio", "storia", "citta", "whatsapp", "email_pubblica", "foto_url", "video_url", "orari", "eventi", "social", "codice_accettato", "consenso_pubblicazione"];
+const CAMPI_SCHEDA = ["nome_point", "titolo", "frase", "bio", "storia", "citta", "whatsapp", "email_pubblica", "foto_url", "video_url", "luxury_url", "orari", "eventi", "social", "codice_accettato", "consenso_pubblicazione"];
 function pulisciScheda(r: J) {
   const c: J = {};
   CAMPI_SCHEDA.forEach((k) => {
@@ -236,6 +236,7 @@ function schedaInLeader(c: J) {
   const p: J = {};
   ["nome_point", "titolo", "frase", "bio", "storia", "citta", "whatsapp", "email_pubblica", "orari", "eventi"].forEach((k) => { if (c[k] !== undefined) p[k] = String(c[k] || "").trim() || null; });
   if (c.foto_url !== undefined) p.foto_url = /^https:\/\//.test(String(c.foto_url || "")) ? c.foto_url : null;
+  if (c.luxury_url !== undefined) p.luxury_url = /^https:\/\//.test(String(c.luxury_url || "")) ? String(c.luxury_url).trim() : null;
   if (c.video_url !== undefined) p.video_url = /^(https:\/\/|\/media\/)/.test(String(c.video_url || "")) ? c.video_url : null;
   if (c.social) { const so: J = {}; Object.keys(c.social).forEach((k) => { if (/^https:\/\//.test(c.social[k])) so[k] = c.social[k]; }); p.social = so; }
   return p;
@@ -268,7 +269,7 @@ async function routeXdisk(b: J): Promise<J> {
     case "point_info": {
       const l = await leader(b.id); if (!l || l.stato !== "attiva") return { status: "error" };
       if (!b.anteprima) await evento(l.id, "visita");
-      return { status: "success", alison: !!l.anthropic_key && vociAttive(l).alison };
+      return { status: "success", alison: !!l.anthropic_key && vociAttive(l).alison, luxury_url: l.luxury_url || null };
     }
   }
   const s = await sessioneXd(b.token);
@@ -489,7 +490,7 @@ async function routeCeo(b: J): Promise<J> {
       const [scheda, diario, leaderRiga] = await Promise.all([
         db("GET", "point_scheda?select=*&point_id=eq." + enc(id)),
         db("GET", "point_lead_attivita?select=*&point_id=eq." + enc(id) + "&order=il.desc&limit=300"),
-        db("GET", "leader?select=id,nome,nome_point,stato,titolo,bio,storia,foto_url,video_url,citta,whatsapp,email_pubblica,social,frase,orari,eventi,galleria,accento,testo_conferenza,codice_accettato_il&id=eq." + enc(id)),
+        db("GET", "leader?select=id,nome,nome_point,stato,titolo,bio,storia,foto_url,video_url,luxury_url,citta,whatsapp,email_pubblica,social,frase,orari,eventi,galleria,accento,testo_conferenza,codice_accettato_il&id=eq." + enc(id)),
       ]);
       return { status: "success", contatti, eventi, modifiche, scheda: scheda[0] || null, diario, leader: leaderRiga[0] || null };
     }

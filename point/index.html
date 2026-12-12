@@ -191,7 +191,14 @@ function righeLi(sel){var u=L(sel);if(!u)return '';return '<ul class="rows">'+[]
 /* ---------- Schede (stesse della landing) ---------- */
 function apriScheda(k){var d=SH[k];if(!d){location.href='/'+utm+'#SEC-05';return}
  $('shE').textContent=d.eye||'';$('shT').textContent=d.title||'';
- var b=fixPath(d.body||'').replace(/<div class="sheet-cta">[\s\S]*$/,'');$('shB').innerHTML=b;
+ var b=fixPath(d.body||'');if(!/^ecom/.test(k))b=b.replace(/<div class="sheet-cta">[\s\S]*$/,'');$('shB').innerHTML=b;
+ if(/^ecom/.test(k)){var B=$('shB');/* schede E-commerce: stessa struttura della landing, ma link del Point (mai quelli del CEO) */
+  [].forEach.call(B.querySelectorAll('a[href*="tally.so/r/J1z7BY"]'),function(a){if(ok(window.LUXU)){a.href=window.LUXU;a.target='_blank'}else a.remove()});
+  [].forEach.call(B.querySelectorAll('a[href*="wa.me/393474429091"]'),function(a){if(window.WAP)a.href='https://wa.me/'+window.WAP;else{var im=a.querySelector('img');if(im)a.replaceWith(im);else a.remove()}});
+  [].forEach.call(B.querySelectorAll('[data-sheet="ecom-promo"],img[src*="promo-sfx365"]'),function(x){x.remove()});
+  [].forEach.call(B.querySelectorAll('p,li'),function(x){if(/Giuliano Caratelli[^.]*referente/.test(x.innerHTML))x.innerHTML=x.innerHTML.replace(/\s*Giuliano Caratelli[^.]*\./,'')});
+  [].forEach.call(B.querySelectorAll('.sheet-cta'),function(x){x.className='btns';if(!x.children.length)x.remove()});
+  [].forEach.call(B.querySelectorAll('.btns .btn'),function(x){x.className='cm-btn'+(/\bsolid\b/.test(x.className)?' solid':'')})}
  [].forEach.call($('shB').querySelectorAll('a[href*="tally.so/r/"]'),function(a){if(a.href.indexOf('?')<0)a.href+=utm});
  $('shC').innerHTML=(k==='formazione'?'<a class="cm-btn" href="#academy">🎓 Vedi i corsi</a>':'')+'<a class="cm-btn solid" href="'+CONF+utm+'&utm_content='+encodeURIComponent(k)+'" target="_blank" rel="noopener">🎙️ Aderisci alla conferenza</a>';
  $('sh').hidden=false;apriMenu(false);$('shX').focus({preventScroll:true})}
@@ -281,10 +288,12 @@ Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
   '<div>'+righeLi('#SEC-06 ul.s1-name')+'<div class="btns"><a class="cm-btn solid" href="'+T('gbdRgM','goldcard')+'" target="_blank" rel="noopener">'+e(LT('#SEC-06 .s6-cta a.btn','Richiedi la Suprema Gold Card'))+'</a><button class="cm-btn" type="button" data-sheet="goldcard">Come funziona</button></div></div></div>');
 
  /* 8. E-commerce & Luxury Model (SEC-07) + campagna attiva */
- h+=S('luxury','💎 Luxury Model','<div id="cmpS"><div class="cm-eye">Suprema Future X</div><h2 class="cm-h2">'+e(LT('#SEC-07 .s1-claim','Suprema E-commerce & Luxury Model'))+'</h2>'+
+ h+=S('luxury','💎 Luxury Model','<div><div class="cm-eye">Suprema Future X</div><h2 class="cm-h2">'+e(LT('#SEC-07 .s1-claim','Suprema E-commerce & Luxury Model'))+'</h2>'+
   '<div class="two"><video class="vid" src="'+e(LA('#s7Vid','src','/media/black365-video.mp4'))+'" poster="'+e(LA('#s7Vid','poster','/media/black365-video-poster.jpg'))+'" controls playsinline preload="metadata"></video>'+
   '<div><p style="margin-top:0">'+e(LT('#SEC-07 .s7-lead','Lo stile, l\'immagine e il commercio digitale di alto livello: il nuovo capitolo di Suprema Future X.'))+'</p>'+righeLi('#SEC-07 ul.s1-name')+
-  '<div class="btns"><a class="cm-btn solid" href="'+T('J1z7BY','luxury')+'" target="_blank" rel="noopener">'+e(LT('#SEC-07 .s6-cta a.btn','Scopri la promo'))+'</a><button class="cm-btn" type="button" data-sheet="ecommerce">Scopri di più</button>'+bConf('luxury','Aderisci alla conferenza')+'</div></div></div></div>');
+  '<div class="btns"><span class="luxBtn"></span><button class="cm-btn" type="button" data-sheet="ecommerce">Scopri di più</button>'+bConf('luxury','Aderisci alla conferenza')+'</div></div></div></div><div id="cmpS"></div>');
+ var LUXT=LT('#SEC-07 .s6-cta a.btn','Ottieni il 25% · account gratuito');
+ window.WAP=wa.length>=8?wa:'';window.luxFill=function(u){if(!ok(u))return;window.LUXU=u;[].forEach.call(document.querySelectorAll('.luxBtn'),function(x){x.outerHTML='<a class="cm-btn solid" href="'+e(u)+'" target="_blank" rel="noopener">'+e(LUXT)+'</a>'})};
 
  /* 9. Promozioni (SEC-PROMO) */
  h+=S('promo','🎁 Promozioni','<div class="cm-eye">Promozioni Suprema</div><h2 class="cm-h2" id="prT">'+e(LT('#prTitolo','Promozioni Suprema'))+'</h2><div class="two"><div id="prM"><img src="'+e(LA('#prFoto','src','/media/gold-card.webp'))+'" alt="Promozioni Suprema Future X" style="width:100%;border-radius:16px;display:block"></div>'+
@@ -319,7 +328,7 @@ Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
  var im=[].slice.call(document.querySelectorAll('#loop2 img')),ix=0;if(im.length){im[0].classList.add('on');if(im.length>1)setInterval(function(){im[ix].classList.remove('on');ix=(ix+1)%im.length;im[ix].classList.add('on')},4000)}
  // campagna attiva (stessa della landing)
  post({action:'get_campagna'}).then(function(k){var c=k&&k.status==='success'&&k.campagna,Sx=$('cmpS');if(!c||!Sx)return;var cu='/campagna/?c='+encodeURIComponent(c.slug)+'&da='+encodeURIComponent(l.id);
-  Sx.innerHTML='<div class="cm-eye">'+e(c.occhiello||'Suprema Future X · Campagna')+'</div><h2 class="cm-h2">'+e(c.titolo)+'</h2><div class="two">'+(okm(c.video)?'<video class="vid" src="'+e(c.video)+'"'+(okm(c.poster)?' poster="'+e(c.poster)+'"':'')+' controls playsinline preload="metadata"></video>':(okm(c.foto)?'<img src="'+e(c.foto)+'" alt="" style="width:100%;border-radius:16px;display:block">':''))+'<div>'+(c.sottotitolo?'<p style="margin-top:0">'+e(c.sottotitolo)+'</p>':'')+'<ul class="rows">'+(c.punti||[]).map(function(x){return '<li><b>'+e(String(x.t||'').toUpperCase())+'</b>'+e(x.d)+'</li>'}).join('')+'</ul><div class="btns"><a class="cm-btn solid" href="'+cu+'">'+e(c.cta_testo||'Scopri la campagna')+'</a><button class="cm-btn" type="button" data-sheet="ecommerce">Scopri di più</button>'+bConf(c.slug,'Aderisci alla conferenza')+'</div></div></div>'}).catch(function(){});
+  Sx.style.cssText='margin-top:22px;padding-top:18px;border-top:1px solid rgba(212,175,55,.45)';Sx.innerHTML='<div class="cm-eye">'+e(c.occhiello||'Suprema Future X · Campagna')+'</div><h2 class="cm-h2">'+e(c.titolo)+'</h2><div class="two">'+(okm(c.video)?'<video class="vid" src="'+e(c.video)+'"'+(okm(c.poster)?' poster="'+e(c.poster)+'"':'')+' controls playsinline preload="metadata"></video>':(okm(c.foto)?'<img src="'+e(c.foto)+'" alt="" style="width:100%;border-radius:16px;display:block">':''))+'<div>'+(c.sottotitolo?'<p style="margin-top:0">'+e(c.sottotitolo)+'</p>':'')+'<ul class="rows">'+(c.punti||[]).map(function(x){return '<li><b>'+e(String(x.t||'').toUpperCase())+'</b>'+e(x.d)+'</li>'}).join('')+'</ul><div class="btns"><a class="cm-btn solid" href="'+cu+'">'+e(c.cta_testo||'Scopri la campagna')+'</a><button class="cm-btn" type="button" data-sheet="ecommerce">Scopri di più</button>'+bConf(c.slug,'Aderisci alla conferenza')+'</div></div></div>'}).catch(function(){});
  // promozione in corso (stessa della landing)
  post({action:'get_promozioni_pubbliche'}).then(function(k){var p=k&&k.status==='success'&&(k.promozioni||[])[0];if(!p)return;
   $('prT').textContent=p.titolo||'Promozioni Suprema';if(p.sottotitolo)$('prS').textContent=p.sottotitolo;if(p.descrizione)$('prD').innerHTML=par(p.descrizione);
@@ -337,7 +346,8 @@ Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
  function apriXdisk(){if($('xdk'))return;var f=document.createElement('iframe');f.id='xdk';f.title='X-DISK';f.src='/xdisk/?n='+encodeURIComponent(l.id)+(AP?'&anteprima=1':'');f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#0B192C';document.body.appendChild(f);document.body.style.overflow='hidden'}
  window.addEventListener('message',function(ev){if(ev.origin===location.origin&&ev.data&&ev.data.tipo==='chiudi_xdisk'&&$('xdk')){$('xdk').remove();document.body.style.overflow=''}});
  /* Alison del Point (dichiarata IA): attiva solo quando il corsista ha collegato la sua ricarica Anthropic */
- post({action:'point_info',id:l.id,anteprima:AP?1:0}).then(function(pi){if(!AP&&pi&&pi.alison)alisonBolla()}).catch(function(){});
+ if(l.luxury_url)window.luxFill(l.luxury_url);
+ post({action:'point_info',id:l.id,anteprima:AP?1:0}).then(function(pi){if(pi&&pi.luxury_url)window.luxFill(pi.luxury_url);if(!AP&&pi&&pi.alison)alisonBolla()}).catch(function(){});
  function alisonBolla(){var vis='';try{vis=localStorage.getItem('sfx_vis')||'';if(!vis){vis=Math.random().toString(36).slice(2,12);localStorage.setItem('sfx_vis',vis)}}catch(_){vis=Math.random().toString(36).slice(2,12)}
   var cs=[],bo=document.createElement('div');bo.innerHTML='<button type="button" id="aliB" aria-label="Parla con Alison" style="position:fixed;right:16px;bottom:16px;z-index:50;border:2px solid #D4AF37;background:#0B192C;color:#fff;border-radius:28px;padding:10px 16px;font:600 15px Inter,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">🤖 Chiedi ad Alison</button>'+
    '<div id="aliP" hidden role="dialog" aria-label="Alison" style="position:fixed;right:16px;bottom:76px;z-index:51;width:min(360px,calc(100vw - 32px));background:#fff;border:2px solid #D4AF37;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:12px;font:14px/1.45 Inter,sans-serif;color:#0B192C">'+
