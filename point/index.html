@@ -143,6 +143,11 @@ var app=document.getElementById('app'),$=function(i){return document.getElementB
 function e(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function ok(u){return /^https:\/\//.test(u||'')}
 function okm(u){return ok(u)||/^\/[\w.\-\/]+$/.test(u||'')&&!/^\/\//.test(u||'')}
+function vidHtml(u){var m,ifr=function(src){return '<div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000"><iframe src="'+e(src)+'" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen loading="lazy" title="Video di presentazione"></iframe></div>'};
+ if(m=/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/.exec(u))return ifr('https://www.youtube-nocookie.com/embed/'+m[1]);
+ if(m=/drive\.google\.com\/file\/d\/([\w-]+)/.exec(u))return ifr('https://drive.google.com/file/d/'+m[1]+'/preview');
+ if(/^https:\/\/docs\.google\.com\/videos\//.test(u))return '<a href="'+e(u)+'" target="_blank" rel="noopener" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;aspect-ratio:16/9;border-radius:16px;text-decoration:none;color:#fff;background:linear-gradient(140deg,#0B192C,#14385a 55%,#D4AF37)"><span style="width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.95);color:#0B192C;display:flex;align-items:center;justify-content:center;font-size:34px;padding-left:6px">▶</span><b style="font-size:1.15em">Guarda il video di presentazione</b><span style="opacity:.85;font-size:.9em">si apre in una nuova scheda</span></a>';
+ return '<video class="vid" src="'+e(u)+'" controls playsinline preload="metadata"></video>'}
 var XAPI='https://evqtdeuunzdywpbynvwb.supabase.co/functions/v1/sfx-point';
 function post(b){return fetch(/^(point_|xdisk_)/.test(b.action||'')?XAPI:API,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json()})}
 function par(t){return String(t||'').split(/\n{2,}/).map(function(x){return '<p>'+e(x).replace(/\n/g,'<br>')+'</p>'}).join('')}
@@ -219,7 +224,7 @@ Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
   '<div class="ttl">SUPREMA FUTURE X / POINT</div><h1 class="cm-h1">'+e(l.nome)+'</h1>'+
   '<p class="cm-sub" style="margin:0">'+e(l.titolo||('Leader Suprema'+(l.percorso&&l.percorso!=='senza'?' · '+(PERC[l.percorso]||l.percorso)+' completato':'')))+(l.citta?' · '+e(l.citta):'')+'</p>'+
   (l.frase?'<p style="font-style:italic;margin:8px 0 0">“'+e(l.frase)+'”</p>':'')+
-  '<div id="video" style="margin-top:16px">'+(vOk?'<video class="vid" src="'+e(l.video_url)+'" controls playsinline preload="metadata"></video>':(AP?'<div class="bgl"><b>🎬 Video di presentazione</b><p class="cm-sub" style="margin:6px 0 0">Qui va il video di presentazione: inserisci il link nella X-BOX (campo «Video di presentazione»).</p></div>':''))+'</div>'+
+  '<div id="video" style="margin-top:16px">'+(vOk?vidHtml(l.video_url):(AP?'<div class="bgl"><b>🎬 Video di presentazione</b><p class="cm-sub" style="margin:6px 0 0">Qui va il video di presentazione: inserisci il link nella X-BOX (campo «Video di presentazione»).</p></div>':''))+'</div>'+
   '<div class="btns">'+bConf('apertura')+'</div><p class="cm-sub" style="margin-top:8px">Conferenza gratuita su Google Meet con '+e(nome1)+' e il CEO di Suprema Future X.</p></div>');
 
  /* 2. Biglietto elettronico (spazio pronto) */
