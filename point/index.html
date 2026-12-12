@@ -77,6 +77,19 @@ body{overflow-x:hidden}
 .sh details{margin:8px 0}
 .ai{font-size:12px;color:var(--muted)}
 @media(max-width:640px){.pt-head .cm-brand small{font-size:9px}}
+.s5-abb{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:10px;margin:16px 0 0;padding:26px 24px;border-radius:24px;text-decoration:none;color:#0B4F4A;border:3px solid #FF7A00;background:radial-gradient(circle at 100% 0,rgba(255,122,0,.55),transparent 45%),linear-gradient(140deg,#5FF2D6 0%,#9FF7E3 38%,#FFF07A 72%,#FFD23F 100%);box-shadow:0 14px 40px rgba(255,122,0,.35)}
+.s5-abb::after{content:'';position:absolute;inset:auto -50px -70px auto;width:230px;height:230px;border-radius:50%;background:rgba(255,122,0,.22);z-index:-1}
+.s5-abb .ab-eye{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.18em;color:#0B6B63;font-weight:700}
+.s5-abb .ab-t{font-family:Cinzel,Georgia,serif;font-size:clamp(26px,3vw,34px);line-height:1.1;color:#0B4F4A}
+.s5-abb .ab-p{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.s5-abb .ab-p b{font-family:Cinzel,Georgia,serif;font-size:clamp(42px,5vw,58px);line-height:1;color:#F25C00;white-space:nowrap;text-shadow:0 2px 0 rgba(255,255,255,.6)}
+.s5-abb .ab-p small{font-size:13px;color:#0B4F4A;line-height:1.3;font-weight:600}
+.s5-abb .ab-c{font-size:14.5px;color:#0B4F4A;font-weight:700}
+.s5-abb .ab-cd{display:inline-block;align-self:flex-start;background:#FF7A00;color:#fff;font-weight:800;border-radius:999px;padding:6px 14px;font-size:14px}
+.s5-abb .ab-cd:empty{display:none}
+.s5-abb .ab-l{font-size:13.5px;color:#0E5F58}
+.s5-abb .ab-go{align-self:flex-start;margin-top:4px;background:linear-gradient(90deg,#FF9A1F,#F25C00);color:#fff;font-weight:800;border-radius:999px;padding:12px 22px;font-size:15px;box-shadow:0 6px 16px rgba(242,92,0,.35)}
+.s5-abb:hover .ab-go{filter:brightness(1.08)}
 </style>
 </head>
 <body>
@@ -235,6 +248,12 @@ Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
   '<div><p>'+e(LT('#SEC-03 .s3-media .tag','Alison è un\'assistente IA e lo dichiara sempre. Risponde a qualsiasi ora; le decisioni restano al CEO.'))+'</p><p>Alison spiega cos\'è Suprema Future X, come funzionano i percorsi della Suprema Academy, la conferenza con il CEO e la Suprema Gold Card.</p>'+
   '<div class="btns"><a class="cm-btn solid" href="/'+utm+'#SEC-03">💬 Fai una domanda ad Alison</a><button class="cm-btn" type="button" data-sheet="alison">La storia di Alison</button></div></div></div>');
 
+
+ /* Abbonamento Enterprise · Speciale Capodanno: il modulo va alla Presidenza (CEO), non al CRM del corsista */
+ var abbBox=function(){var n=Date.now(),I=new Date('2027-01-01T00:00:00+01:00').getTime(),F=new Date('2027-03-30T23:59:59+02:00').getTime(),promo=n<=F;
+  return '<a class="s5-abb" href="/abbonamento/'+(promo?'lancio/':'')+'" target="_blank" rel="noopener"><span class="ab-eye">'+(promo?'🎆 SPECIALE CAPODANNO · ENTERPRISE':'SUPREMA ACADEMY · ENTERPRISE')+'</span><b class="ab-t">Abbonamento Enterprise</b><span class="ab-p"><b>'+(promo?'29,90 €':'34 €')+'</b><small>'+(promo?'al mese · promo di lancio<br>poi 34 €':'al mese<br>rinnovo mensile')+'</small></span>'+
+   (promo?'<span class="ab-c">⭐ Primi 30 corsisti · dal 1° gennaio al 30 marzo 2027 · prezzo bloccato per tutto il 2027</span><span class="ab-cd">⏳ La promo '+(n<I?'parte tra '+Math.ceil((I-n)/864e5):'termina tra '+Math.ceil((F-n)/864e5))+' giorni</span>':'')+
+   '<span class="ab-l">Pagina Point · CRM · Agenda · Primi passi · Strumenti Enterprise · Posta con la Presidenza</span><span class="ab-go">Scopri l\'abbonamento →</span></a>'};
  /* 6. Suprema Academy (SEC-05) con moduli Tally */
  var TID={'c-prova':'rDPXQR','c-base':'WJzypN','c-gold':'je658E','c-prem':'xVMez9','c-ent':'Ge92bQ'};
  var cards=D?[].map.call(D.querySelectorAll('#SEC-05 .s5-card'),function(c){var cl=[].filter.call(c.classList,function(x){return TID[x]})[0],sk=(c.querySelector('[data-sheet]')||{}).dataset;sk=sk&&sk.sheet;
@@ -243,7 +262,7 @@ Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
  h+=S('academy','🎓 Academy','<div class="cm-eye">Suprema Academy</div><h2 class="cm-h2">'+e(LT('#SEC-05 .s1-claim','L\'Academy non forma numeri: forma leader.'))+'</h2>'+
   '<div class="two"><video class="vid" src="'+e(LA('#s5Vid','src','/media/academy-video.mp4'))+'" poster="'+e(LA('#s5Vid','poster','/media/academy-video-poster.jpg'))+'" controls playsinline preload="metadata" aria-label="Video della Suprema Academy"></video>'+
   '<div>'+righeLi('#SEC-05 ul.s5-facts')+'<p class="cm-sub">I percorsi sono tenuti solo dal CEO Giuliano Caratelli. Ogni modulo di iscrizione porta alla Presidenza, che conferma l\'iscrizione.</p></div></div>'+
-  (cards?'<div class="cards">'+cards+'</div>':'<div class="btns"><a class="cm-btn solid" href="/'+utm+'#SEC-05">Scopri i percorsi</a></div>'));
+  abbBox()+(cards?'<div class="cards">'+cards+'</div>':'<div class="btns"><a class="cm-btn solid" href="/'+utm+'#SEC-05">Scopri i percorsi</a></div>'));
 
  /* 7. Suprema Gold Card (SEC-06) */
  h+=S('goldcard','💳 Gold Card','<div class="cm-eye">Suprema Gold Card</div><h2 class="cm-h2">'+e(LT('#SEC-06 .s1-claim','La Suprema Gold Card'))+'</h2>'+
@@ -259,7 +278,7 @@ Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
  /* 9. Promozioni (SEC-PROMO) */
  h+=S('promo','🎁 Promozioni','<div class="cm-eye">Promozioni Suprema</div><h2 class="cm-h2" id="prT">'+e(LT('#prTitolo','Promozioni Suprema'))+'</h2><div class="two"><div id="prM"><img src="'+e(LA('#prFoto','src','/media/gold-card.webp'))+'" alt="Promozioni Suprema Future X" style="width:100%;border-radius:16px;display:block"></div>'+
   '<div><p style="margin-top:0;font-weight:700" id="prS">'+e(LT('#prSotto','Le offerte riservate della Presidenza di Suprema Future X.'))+'</p><div id="prD">'+(L('#prTesto')?L('#prTesto').innerHTML:'')+'</div><details id="prCB" hidden><summary>Condizioni della promozione</summary><div id="prC"></div></details><p class="cm-sub" id="prF" hidden></p>'+
-  '<div class="btns"><a class="cm-btn solid" id="prA" href="'+T('yXJYE4','promo')+'" target="_blank" rel="noopener">Avvisami della prossima promozione</a></div></div></div>');
+  '<div class="btns"><a class="cm-btn solid" id="prA" href="'+T('yXJYE4','promo')+'" target="_blank" rel="noopener">Avvisami della prossima promozione</a></div></div></div>'+abbBox());
 
  /* 10. Social di Suprema e del corsista */
  var So=l.social||{},N={instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube',linkedin:'LinkedIn'},ks=Object.keys(N).filter(function(x){return ok(So[x])});
