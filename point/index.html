@@ -195,6 +195,7 @@ function apriScheda(k){var d=SH[k];if(!d){location.href='/'+utm+'#SEC-05';return
  if(/^ecom/.test(k)){var B=$('shB');/* schede E-commerce: stessa struttura della landing, ma link del Point (mai quelli del CEO) */
   [].forEach.call(B.querySelectorAll('a[href*="tally.so/r/J1z7BY"]'),function(a){if(ok(window.LUXU)){a.href=window.LUXU;a.target='_blank'}else a.remove()});
   [].forEach.call(B.querySelectorAll('a[href*="wa.me/393474429091"]'),function(a){if(window.WAP)a.href='https://wa.me/'+window.WAP;else{var im=a.querySelector('img');if(im)a.replaceWith(im);else a.remove()}});
+  [].forEach.call(B.querySelectorAll('a[href*="/vetrina/"]'),function(a){if(ok(window.VETU)){a.href=window.VETU;a.target='_blank'}});
   [].forEach.call(B.querySelectorAll('[data-sheet="ecom-promo"],img[src*="promo-sfx365"]'),function(x){x.remove()});
   [].forEach.call(B.querySelectorAll('p,li'),function(x){if(/Giuliano Caratelli[^.]*referente/.test(x.innerHTML))x.innerHTML=x.innerHTML.replace(/\s*Giuliano Caratelli[^.]*\./,'')});
   [].forEach.call(B.querySelectorAll('.sheet-cta'),function(x){x.className='btns';if(!x.children.length)x.remove()});
@@ -291,9 +292,9 @@ Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
  h+=S('luxury','💎 Luxury Model','<div><div class="cm-eye">Suprema Future X</div><h2 class="cm-h2">'+e(LT('#SEC-07 .s1-claim','Suprema E-commerce & Luxury Model'))+'</h2>'+
   '<div class="two"><video class="vid" src="'+e(LA('#s7Vid','src','/media/black365-video.mp4'))+'" poster="'+e(LA('#s7Vid','poster','/media/black365-video-poster.jpg'))+'" controls playsinline preload="metadata"></video>'+
   '<div><p style="margin-top:0">'+e(LT('#SEC-07 .s7-lead','Lo stile, l\'immagine e il commercio digitale di alto livello: il nuovo capitolo di Suprema Future X.'))+'</p>'+righeLi('#SEC-07 ul.s1-name')+
-  '<div class="btns"><span class="luxBtn"></span><button class="cm-btn" type="button" data-sheet="ecommerce">Scopri di più</button>'+bConf('luxury','Aderisci alla conferenza')+'</div></div></div></div><div id="cmpS"></div>');
+  '<div class="btns"><span class="vetBtn"></span><span class="luxBtn"></span><button class="cm-btn" type="button" data-sheet="ecommerce">Scopri di più</button>'+bConf('luxury','Aderisci alla conferenza')+'</div></div></div></div><div id="cmpS"></div>');
  var LUXT=LT('#SEC-07 .s6-cta a.btn','Ottieni il 25% · account gratuito');
- window.WAP=wa.length>=8?wa:'';window.luxFill=function(u){if(!ok(u))return;window.LUXU=u;[].forEach.call(document.querySelectorAll('.luxBtn'),function(x){x.outerHTML='<a class="cm-btn solid" href="'+e(u)+'" target="_blank" rel="noopener">'+e(LUXT)+'</a>'})};
+ window.WAP=wa.length>=8?wa:'';window.vetFill=function(u){if(!ok(u))return;window.VETU=u;[].forEach.call(document.querySelectorAll('.vetBtn'),function(x){x.outerHTML='<a class="cm-btn solid" href="'+e(u)+'" target="_blank" rel="noopener">🛍️ Luxury Model · Vai al negozio</a>'})};window.luxFill=function(u){if(!ok(u))return;window.LUXU=u;[].forEach.call(document.querySelectorAll('.luxBtn'),function(x){x.outerHTML='<a class="cm-btn solid" href="'+e(u)+'" target="_blank" rel="noopener">'+e(LUXT)+'</a>'})};
 
  /* 9. Promozioni (SEC-PROMO) */
  h+=S('promo','🎁 Promozioni','<div class="cm-eye">Promozioni Suprema</div><h2 class="cm-h2" id="prT">'+e(LT('#prTitolo','Promozioni Suprema'))+'</h2><div class="two"><div id="prM"><img src="'+e(LA('#prFoto','src','/media/gold-card.webp'))+'" alt="Promozioni Suprema Future X" style="width:100%;border-radius:16px;display:block"></div>'+
@@ -346,8 +347,8 @@ Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
  function apriXdisk(){if($('xdk'))return;var f=document.createElement('iframe');f.id='xdk';f.title='X-DISK';f.src='/xdisk/?n='+encodeURIComponent(l.id)+(AP?'&anteprima=1':'');f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#0B192C';document.body.appendChild(f);document.body.style.overflow='hidden'}
  window.addEventListener('message',function(ev){if(ev.origin===location.origin&&ev.data&&ev.data.tipo==='chiudi_xdisk'&&$('xdk')){$('xdk').remove();document.body.style.overflow=''}});
  /* Alison del Point (dichiarata IA): attiva solo quando il corsista ha collegato la sua ricarica Anthropic */
- if(l.luxury_url)window.luxFill(l.luxury_url);
- post({action:'point_info',id:l.id,anteprima:AP?1:0}).then(function(pi){if(pi&&pi.luxury_url)window.luxFill(pi.luxury_url);if(!AP&&pi&&pi.alison)alisonBolla()}).catch(function(){});
+ if(l.luxury_url)window.luxFill(l.luxury_url);if(l.vetrina_url)window.vetFill(l.vetrina_url);
+ post({action:'point_info',id:l.id,anteprima:AP?1:0}).then(function(pi){if(pi&&pi.luxury_url)window.luxFill(pi.luxury_url);if(pi&&pi.vetrina_url)window.vetFill(pi.vetrina_url);if(!AP&&pi&&pi.alison)alisonBolla()}).catch(function(){});
  function alisonBolla(){var vis='';try{vis=localStorage.getItem('sfx_vis')||'';if(!vis){vis=Math.random().toString(36).slice(2,12);localStorage.setItem('sfx_vis',vis)}}catch(_){vis=Math.random().toString(36).slice(2,12)}
   var cs=[],bo=document.createElement('div');bo.innerHTML='<button type="button" id="aliB" aria-label="Parla con Alison" style="position:fixed;right:16px;bottom:16px;z-index:50;border:2px solid #D4AF37;background:#0B192C;color:#fff;border-radius:28px;padding:10px 16px;font:600 15px Inter,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">🤖 Chiedi ad Alison</button>'+
    '<div id="aliP" hidden role="dialog" aria-label="Alison" style="position:fixed;right:16px;bottom:76px;z-index:51;width:min(360px,calc(100vw - 32px));background:#fff;border:2px solid #D4AF37;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:12px;font:14px/1.45 Inter,sans-serif;color:#0B192C">'+
