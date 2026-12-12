@@ -147,7 +147,8 @@ function vidHtml(u){var m,ifr=function(src){return '<div style="position:relativ
  if(m=/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/.exec(u))return ifr('https://www.youtube-nocookie.com/embed/'+m[1]);
  if(m=/drive\.google\.com\/file\/d\/([\w-]+)/.exec(u))return ifr('https://drive.google.com/file/d/'+m[1]+'/preview');
  if(/^https:\/\/docs\.google\.com\/videos\//.test(u))return '<a href="'+e(u)+'" target="_blank" rel="noopener" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;aspect-ratio:16/9;border-radius:16px;text-decoration:none;color:#fff;background:linear-gradient(140deg,#0B192C,#14385a 55%,#D4AF37)"><span style="width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.95);color:#0B192C;display:flex;align-items:center;justify-content:center;font-size:34px;padding-left:6px">▶</span><b style="font-size:1.15em">Guarda il video di presentazione</b><span style="opacity:.85;font-size:.9em">si apre in una nuova scheda</span></a>';
- return '<video class="vid" src="'+e(u)+'" controls playsinline preload="metadata"></video>'}
+ var po=/^\/media\/point\/[\w-]+\.mp4$/.test(u)?u.replace(/\.mp4$/,'.jpg'):'';
+ return '<video class="vid" src="'+e(u)+'"'+(po?' poster="'+e(po)+'"':'')+' controls playsinline preload="metadata"></video>'}
 var XAPI='https://evqtdeuunzdywpbynvwb.supabase.co/functions/v1/sfx-point';
 function post(b){return fetch(/^(point_|xdisk_)/.test(b.action||'')?XAPI:API,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json()})}
 function par(t){return String(t||'').split(/\n{2,}/).map(function(x){return '<p>'+e(x).replace(/\n/g,'<br>')+'</p>'}).join('')}
