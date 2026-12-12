@@ -57,6 +57,7 @@ textarea{min-height:90px;resize:vertical}
 <body>
 <header class="top"><img src="/media/logo-sfx-tondo.png" alt=""><div><b id="tt">X-DISK</b><small>Il tuo spazio di lavoro · collegato alla sede centrale</small></div><span class="sp"></span><button class="x" id="chiudi" type="button" aria-label="Chiudi la X-DISK">✕ Chiudi</button></header>
 <main class="wrap" id="app"><p class="mu" style="text-align:center;margin-top:12vh">Caricamento…</p></main>
+<script src="/xdisk/passi.js"></script>
 <script>
 (function(){
 var API='https://evqtdeuunzdywpbynvwb.supabase.co/functions/v1/sfx-point'; // motore dei Point su Supabase
@@ -93,8 +94,8 @@ function entra(){
 function dopoEntra(x){if(!x||x.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(x&&x.message||'Accesso non riuscito')+'</p></div>';return}tok=x.token;try{sessionStorage.setItem(K,tok)}catch(_){}carica()}
 function carica(){api({action:'xdisk_dati'},function(r){if(r.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(r.message||'Errore')+'</p></div>';return}D=r;$('tt').textContent='X-DISK · '+D.point.nome_point;document.title='X-DISK · '+D.point.nome_point;disegna()})}
 
-var TABS=[['cruscotto','📊 Cruscotto'],['messaggi','📨 Dalla Presidenza'],['obiettivi','🎯 Obiettivi e compiti'],['academy','🎓 Academy'],['classe','👥 La mia classe'],['contatti','📇 CRM'],['agenda','📅 Agenda'],['pagina','📝 La mia pagina'],['alison','🤖 Alison'],['materiali','🔗 Materiali'],['accesso','🔒 Accesso']];
-function voceOn(k){if(k==='agenda')k='contatti';if(k==='cruscotto'||k==='accesso'||!D.academy||!D.academy.voci)return true;return !!D.academy.voci[k]}
+var TABS=[['cruscotto','📊 Cruscotto'],['passi','🚀 Primi passi'],['messaggi','📨 Posta Presidenza'],['obiettivi','🎯 Obiettivi e compiti'],['academy','🎓 Academy'],['classe','👥 La mia classe'],['contatti','📇 CRM'],['agenda','📅 Agenda'],['pagina','📝 La mia pagina'],['alison','🤖 Alison'],['materiali','🔗 Materiali'],['accesso','🔒 Accesso']];
+function voceOn(k){if(k==='agenda')k='contatti';if(k==='passi')return !!window.SFX_PASSI;if(k==='cruscotto'||k==='accesso'||!D.academy||!D.academy.voci)return true;return !!D.academy.voci[k]}
 function disegna(){
  var h='',A=D.academy||{voci:{}};
  if(!voceOn(tab))tab=A.stato_percorso==='sospeso'?'messaggi':'cruscotto';
@@ -106,12 +107,13 @@ function disegna(){
  h+='<nav class="tabs">'+TABS.filter(function(t){return voceOn(t[0])}).map(function(t){return '<button type="button" data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+(t[0]==='messaggi'&&A.nonLetti?' <b style="background:#F07167;color:#fff;border-radius:10px;padding:0 6px">'+A.nonLetti+'</b>':'')+'</button>'}).join('')+'</nav><div id="corpo"></div>';
  app.innerHTML=h;
  [].forEach.call(app.querySelectorAll('[data-t]'),function(b){b.onclick=function(ev){ev.preventDefault();tab=b.dataset.t;disegna()}});
- ({cruscotto:cruscotto,messaggi:messaggi,obiettivi:obiettivi,academy:academy,classe:classe,contatti:contatti,agenda:agenda,pagina:pagina,alison:alison,materiali:materiali,accesso:accesso})[tab]($('corpo'));
+ ({cruscotto:cruscotto,passi:passi,messaggi:messaggi,obiettivi:obiettivi,academy:academy,classe:classe,contatti:contatti,agenda:agenda,pagina:pagina,alison:alison,materiali:materiali,accesso:accesso})[tab]($('corpo'));
 }
 
 function cruscotto(el){var n=D.numeri,a=D.alison,A=D.academy||{},g=new Date().toISOString().slice(0,10);
  var ap=(A.obiettivi||[]).filter(function(x){return !x.fatto}).sort(function(x,y){return String(x.scadenza||'9').localeCompare(String(y.scadenza||'9'))});
- var top=(A.nonLetti?'<div class="banner">📨 Hai <b>'+A.nonLetti+'</b> '+(A.nonLetti===1?'messaggio nuovo':'messaggi nuovi')+' dalla Presidenza. <a href="#" data-t="messaggi">Leggi</a></div>':'')+
+ var PP=D.primi&&window.SFX_PASSI?window.SFX_PASSI_DI(D.primi.ruolo,D.primi.passi):[],PF=(D.primi||{}).fatti||{},PN=PP.filter(function(x){return PF[x.k]}).length;
+ var top=(PP.length&&PN<PP.length?'<div class="banner">🚀 <b>I tuoi primi passi:</b> '+PN+' di '+PP.length+' completati. <a href="#" data-t="passi">Continua</a></div>':'')+(A.nonLetti?'<div class="banner">📨 Hai <b>'+A.nonLetti+'</b> '+(A.nonLetti===1?'messaggio nuovo':'messaggi nuovi')+' nella Posta Presidenza. <a href="#" data-t="messaggi">Leggi</a></div>':'')+
   (ap.length?'<div class="card"><h2>🎯 Da fare</h2>'+ap.slice(0,4).map(function(x){return '<div style="padding:6px 0">'+(x.scadenza&&x.scadenza<g?'🔴':x.scadenza?'🗓':'•')+' <b>'+e(x.titolo)+'</b>'+(x.scadenza?' <span class="mu">entro il '+new Date(x.scadenza+'T12:00').toLocaleDateString('it-IT')+'</span>':'')+(x.soglia?' <span class="mu">· '+(x.progresso||0)+'/'+x.soglia+'</span>':'')+'</div>'}).join('')+'<p><button class="btn g" type="button" data-t="obiettivi">Vedi tutti</button></p></div>':'');
  el.innerHTML=top+'<div class="card"><h2>Ciao '+e(String(D.point.nome).split(/\s*(?:&|\se\s)\s*/).map(function(x){return x.trim().split(' ')[0]}).join(' & '))+' 👋</h2><p class="mu">Qui vedi cosa succede nella tua pagina. Tutti i dati arrivano anche alla sede centrale di Suprema Future X.</p>'+
  '<div class="kpi"><div><b>'+n.visite7+'</b><span>visite in 7 giorni</span></div><div><b>'+n.visite30+'</b><span>visite in 30 giorni</span></div><div><b>'+n.contatti+'</b><span>contatti ricevuti</span></div><div><b>'+n.nuovi+'</b><span>da guardare</span></div><div><b>'+n.daChiamare+'</b><span>da chiamare</span></div><div><b>'+n.promemoriaOggi+'</b><span>promemoria per oggi</span></div></div></div>'+
@@ -120,11 +122,33 @@ function cruscotto(el){var n=D.numeri,a=D.alison,A=D.academy||{},g=new Date().to
  [].forEach.call(el.querySelectorAll('[data-t]'),function(b){b.onclick=function(ev){ev.preventDefault();tab=b.dataset.t;disegna()}});
 }
 
-function messaggi(el){var M=(D.academy||{}).messaggi||[];
- el.innerHTML='<div class="card"><h2>📨 Dalla Presidenza</h2><p class="mu">Qui ricevi i messaggi della Presidenza di Suprema Future X e puoi rispondere o chiedere supporto quando vuoi.</p><div class="chat" id="mc">'+(M.length?M.map(function(m){return '<p class="'+(m.da==='ceo'?'a':'u')+'"><b style="font-size:12px;display:block;opacity:.8">'+(m.da==='ceo'?'Presidenza':'Tu')+' · '+quando(m.creato_il)+'</b>'+e(m.testo)+'</p>'}).join(''):'<p class="a">Nessun messaggio per ora.</p>')+'</div>'+
- '<textarea id="mt" placeholder="Scrivi alla Presidenza…" style="min-height:70px"></textarea><p><button class="btn" type="button" id="ms">Invia</button></p><div class="msg" id="mm" role="status"></div></div>';
+function messaggi(el){var M=(D.academy||{}).messaggi||[],FILE=null;
+ el.innerHTML='<div class="card"><h2>📨 Posta con la Presidenza</h2><p class="mu">Qui scrivi al CEO e ricevi messaggi e documenti dalla Presidenza di Suprema Future X. Puoi allegare un file (PDF, Word, foto… fino a 25 MB).</p><div class="chat" id="mc">'+(M.length?M.map(function(m){return '<p class="'+(m.da==='ceo'?'a':'u')+'"><b style="font-size:12px;display:block;opacity:.8">'+(m.da==='ceo'?'Presidenza':'Tu')+' · '+quando(m.creato_il)+'</b>'+e(m.testo)+(m.allegato&&m.allegato.url?'<br><a class="btn g" style="display:inline-block;margin-top:6px;padding:5px 12px" href="'+e(m.allegato.url)+'" target="_blank" rel="noopener">📎 Apri il file · '+e(m.allegato.nome||'documento')+'</a>':'')+'</p>'}).join(''):'<p class="a">Nessun messaggio per ora.</p>')+'</div>'+
+ '<textarea id="mt" placeholder="Scrivi alla Presidenza…" style="min-height:70px"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><label class="btn g" style="cursor:pointer;margin:0">📎 Allega un file<input type="file" id="mf" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,.mp3,.mp4,.txt"></label><span class="mu" id="mfn"></span></div><p><button class="btn" type="button" id="ms">Invia</button></p><div class="msg" id="mm" role="status"></div></div>';
  var c=$('mc');c.scrollTop=c.scrollHeight;
- $('ms').onclick=function(){var t=$('mt').value.trim(),b=this;if(!t)return;b.disabled=true;api({action:'xdisk_msg',testo:t},function(r){b.disabled=false;if(r.status==='success'){M.push({da:D.ceo?'ceo':'corsista',testo:t,creato_il:new Date().toISOString()});messaggi(el);msg('mm','✓ Inviato','ok')}else msg('mm',r.message||'Errore','err')})};
+ $('mf').onchange=function(){FILE=this.files[0]||null;$('mfn').textContent=FILE?'📎 '+FILE.name+(FILE.size>25e6?' · troppo grande (max 25 MB)':''):''};
+ $('ms').onclick=function(){var t=$('mt').value.trim(),b=this;if(!t&&!FILE)return;if(FILE&&FILE.size>25e6){msg('mm','Il file supera 25 MB.','err');return}b.disabled=true;
+  var manda=function(x){api(Object.assign({action:'xdisk_msg',testo:t},x||{}),function(r){b.disabled=false;if(r.status==='success'){M.push({da:D.ceo?'ceo':'corsista',testo:r.testo||t,allegato:r.allegato||null,creato_il:new Date().toISOString()});messaggi(el);msg('mm','✓ Inviato','ok')}else msg('mm',r.message||'Errore','err')})};
+  if(!FILE){manda();return}msg('mm','Carico il file…');var rd=new FileReader();rd.onload=function(){manda({nome:FILE.name,mime:FILE.type,dati:String(rd.result).split(',')[1]})};rd.onerror=function(){b.disabled=false;msg('mm','File non leggibile','err')};rd.readAsDataURL(FILE)};
+}
+/* ---------- Primi passi ---------- */
+var PAP={};
+function passi(el){var P=D.primi||{ruolo:'corsista',fatti:{}},F=P.fatti||{},L=window.SFX_PASSI_DI(P.ruolo,P.passi),fatti=L.filter(function(x){return F[x.k]}).length,pc=L.length?Math.round(fatti/L.length*100):0,ab=P.abbonamento;
+ var gr=[];L.forEach(function(x){if(gr.indexOf(x.g)<0)gr.push(x.g)});
+ var prossimo=L.filter(function(x){return !F[x.k]})[0];
+ el.innerHTML='<div class="card"><h2>🚀 I tuoi primi passi</h2><p class="mu">Tutto quello che ti serve per partire è già qui: guide, istruzioni e strumenti. Segui le voci in ordine e premi «✓ Fatto» quando hai finito. La Presidenza vede i tuoi progressi.</p>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><span class="pill">👤 '+e((window.SFX_RUOLI||{})[P.ruolo]||P.ruolo)+'</span>'+(ab?'<span class="pill n">⭐ Abbonamento Enterprise · '+(ab.piano==='lancio'?'29,90':'34')+' €/mese'+(ab.al?' · fino al '+dataIt(ab.al):'')+'</span>':'')+'</div>'+
+  '<div class="mu">Completati <b>'+fatti+' di '+L.length+'</b></div><div style="height:10px;background:#0e1f35;border-radius:6px;overflow:hidden;margin:6px 0 4px"><div style="height:100%;width:'+pc+'%;background:#D4AF37"></div></div>'+
+  (prossimo?'<p style="margin:10px 0 0">👉 Prossimo passo: <a href="#" data-pk="'+prossimo.k+'"><b>'+e(prossimo.t)+'</b></a></p>':'<p style="margin:10px 0 0">🎉 Hai completato tutti i primi passi. Bravo!</p>')+'</div>'+
+  gr.map(function(g){var V=L.filter(function(x){return x.g===g});return '<div class="card"><h2>'+e(g)+' <span class="mu" style="font-size:14px;font-weight:500">· '+V.filter(function(x){return F[x.k]}).length+'/'+V.length+'</span></h2>'+V.map(function(x){var ok=!!F[x.k],int=/^#/.test(x.url||'');
+   return '<details class="lead" id="pp-'+x.k+'"'+(PAP[x.k]?' open':'')+' data-pp="'+x.k+'"><summary style="cursor:pointer;list-style:none"><div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:none">'+(ok?'✅':x.tipo==='link'?'🧰':x.tipo==='leggi'?'📖':'⬜')+'</span><b'+(ok?' style="opacity:.6"':'')+'>'+e(x.t)+'</b></div></summary>'+
+    '<div style="white-space:pre-line;margin:8px 0">'+e(x.testo)+'</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+(x.url?(int?'<button class="btn g" type="button" data-vai="'+x.url.slice(1)+'">Apri «'+e(x.url.slice(1))+'»</button>':'<a class="btn g" href="'+e(x.url)+'" target="_blank" rel="noopener">'+(x.tipo==='link'?'📄 Apri e crea la tua copia':'🔗 Apri il sito')+'</a>'):'')+
+    '<button class="btn'+(ok?' g':'')+'" type="button" data-pf="'+x.k+'">'+(ok?'↩️ Segna da fare':'✓ Fatto')+'</button></div></details>'}).join('')+'</div>'}).join('')+
+  (L.length?'':'<div class="card"><p class="mu">La Presidenza sta preparando i tuoi primi passi.</p></div>');
+ [].forEach.call(el.querySelectorAll('details[data-pp]'),function(d){d.addEventListener('toggle',function(){if(d.open)PAP[d.dataset.pp]=1;else delete PAP[d.dataset.pp]})});
+ [].forEach.call(el.querySelectorAll('[data-pk]'),function(a){a.onclick=function(ev){ev.preventDefault();PAP[a.dataset.pk]=1;passi(el);var d=$('pp-'+a.dataset.pk);if(d)d.scrollIntoView({behavior:'smooth',block:'center'})}});
+ [].forEach.call(el.querySelectorAll('[data-vai]'),function(b){b.onclick=function(){if(voceOn(b.dataset.vai))vai(b.dataset.vai);else alert('Questa sezione non è ancora attiva: la apre la Presidenza.')}});
+ [].forEach.call(el.querySelectorAll('[data-pf]'),function(b){b.onclick=function(){var k=b.dataset.pf,ok=!F[k];b.disabled=true;api({action:'xdisk_passo',chiave:k,fatto:ok},function(r){if(r.status==='success'){P.fatti=r.fatti;D.primi=P;if(ok)delete PAP[k];passi(el)}else{b.disabled=false;alert(r.message||'Errore')}})}});
 }
 var ICO={documento:'📄',modulo:'📝',scheda:'🗂',invito:'✉️',link:'🔗',video:'🎬',compito:'✅',obiettivo:'🎯'},LETTURA=['documento','video','link','invito'];
 function oggiS(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}

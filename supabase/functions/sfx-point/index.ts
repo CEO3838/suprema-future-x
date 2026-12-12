@@ -45,7 +45,7 @@ function vociAttive(l: J): J {
   if (l.stato_percorso === "chiuso") VOCI.forEach((k) => out[k] = false);
   return out;
 }
-const COL_L = "id,nome,nome_point,stato,corsista_id,alison_num,pacchetto,voci,classe_id,stato_percorso,xdisk_hash,xdisk_ultimo_accesso,anthropic_key,anthropic_attiva_il,alison_istruzioni,titolo,bio,storia,foto_url,video_url,citta,whatsapp,email_pubblica,social,frase,orari,eventi,creato_il,nota_ceo";
+const COL_L = "id,nome,nome_point,stato,corsista_id,alison_num,pacchetto,voci,classe_id,stato_percorso,xdisk_hash,xdisk_ultimo_accesso,anthropic_key,anthropic_attiva_il,alison_istruzioni,titolo,bio,storia,foto_url,video_url,citta,whatsapp,email_pubblica,social,frase,orari,eventi,creato_il,nota_ceo,ruolo,abbonamento,passi,passi_fatti";
 async function leader(id: string): Promise<J | null> { return (await db("GET", "leader?select=" + COL_L + "&id=eq." + enc(slug(id))))[0] || null; }
 function perPoint(el: J, l: J) {
   const d = el.destinatari || {};
@@ -187,7 +187,7 @@ async function xdDati(s: J) {
     db("GET", "point_agenda?select=id,giorno,ora,titolo,nota,lead_id,fatto&point_id=eq." + enc(l.id) + "&giorno=gte." + enc(iso(60 * 864e5).slice(0, 10)) + "&order=giorno.asc,ora.asc.nullsfirst&limit=1000"),
   ]);
   const da7 = iso(7 * 864e5), conta = (t: string, da?: string) => ev.filter((e: J) => e.tipo === t && (!da || e.il >= da)).length;
-  const msg = v.messaggi ? (await db("GET", "point_messaggi?select=id,da,testo,letto_il,creato_il&point_id=eq." + enc(l.id) + "&order=creato_il.desc&limit=100")).reverse() : [];
+  const msg = v.messaggi ? (await db("GET", "point_messaggi?select=id,da,testo,allegato,letto_il,creato_il&point_id=eq." + enc(l.id) + "&order=creato_il.desc&limit=100")).reverse() : [];
   let classe = null;
   if (v.classe && l.classe_id) {
     const c = (await db("GET", "academy_classi?select=id,nome,descrizione&id=eq." + Number(l.classe_id)))[0];
@@ -199,6 +199,7 @@ async function xdDati(s: J) {
   return { status: "success", libero: !!s.libero, ceo: !!s.ceo,
     academy: { voci: v, stato_percorso: l.stato_percorso || "attivo", messaggi: msg, nonLetti: msg.filter((m: J) => m.da === "ceo" && !m.letto_il).length,
       academy: v.academy ? el.filter((e: J) => e.kit || (e.tipo !== "compito" && e.tipo !== "obiettivo")) : [], obiettivi: v.obiettivi ? el.filter((e: J) => (e.tipo === "compito" || e.tipo === "obiettivo") && !e.bloccato) : [], classe, metriche: METRICHE },
+    primi: { ruolo: l.ruolo || "corsista", abbonamento: l.abbonamento || null, passi: Array.isArray(l.passi) ? l.passi : null, fatti: l.passi_fatti || {} },
     scheda: sch[0] || null, campiScheda: CAMPI_SCHEDA,
     point: { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + " Point"), stato: l.stato, titolo: l.titolo, bio: l.bio, storia: l.storia, foto_url: l.foto_url, video_url: l.video_url, citta: l.citta, whatsapp: l.whatsapp, email_pubblica: l.email_pubblica, social: l.social || {}, frase: l.frase, orari: l.orari, eventi: l.eventi },
     alison: { attiva: !!l.anthropic_key, fine_chiave: l.anthropic_key ? String(l.anthropic_key).slice(-4) : "", attiva_il: l.anthropic_attiva_il, risposte30: conta("alison_pagina") + conta("alison_xdisk") },
@@ -416,17 +417,41 @@ async function routeXdisk(b: J): Promise<J> {
     }
     case "xdisk_msg": {
       await richiediVoce(s, "messaggi");
-      const t = String(b.testo || "").trim().slice(0, 2000); if (!t) return { status: "error", message: "Scrivi un messaggio." };
-      await db("POST", "point_messaggi", [{ point_id: s.id, da: s.ceo ? "ceo" : "corsista", testo: t }], "return=minimal");
+      let t = String(b.testo || "").trim().slice(0, 2000), allegato: J | null = null;
+      if (b.dati) { const u = await caricaDoc(b, "posta/" + s.id); if (u.status !== "success") return u; allegato = { nome: String(b.nome || u.nome).slice(0, 120), url: u.url }; if (!t) t = "📎 Ti mando un documento."; }
+      if (!t) return { status: "error", message: "Scrivi un messaggio." };
+      await db("POST", "point_messaggi", [{ point_id: s.id, da: s.ceo ? "ceo" : "corsista", testo: t, allegato }], "return=minimal");
       if (!s.ceo) { await evento(s.id, "messaggio_al_ceo"); const l = (await leader(s.id))!; await avvisaCeo("📨 <b>Messaggio da " + escTg(l.nome_point || l.nome) + "</b> (Alison-" + l.alison_num + ")\n" + escTg(t.slice(0, 800)) + "\n\nRispondi da X-BOX → Suprema Academy Utenti → Messaggi."); }
-      return { status: "success" };
+      return { status: "success", allegato, testo: t };
+    }
+    case "xdisk_passo": {
+      const k = String(b.chiave || "").replace(/[^a-z0-9_]/g, "").slice(0, 40); if (!k) return { status: "error", message: "Passo non valido" };
+      const l = (await leader(s.id))!; const f: J = { ...(l.passi_fatti || {}) };
+      if (b.fatto === false) delete f[k]; else f[k] = new Date().toISOString();
+      await db("PATCH", "leader?id=eq." + enc(s.id), { passi_fatti: f }, "return=minimal");
+      if (!s.ceo) await evento(s.id, "passo_fatto", { chiave: k });
+      return { status: "success", fatti: f };
     }
   }
   return { status: "error", message: "Azione non riconosciuta" };
 }
 
 /* ---------------- X-BOX (CEO) ---------------- */
-const listaPoint = () => db("GET", "leader?select=id,nome,nome_point,stato,alison_num,pacchetto,voci,classe_id,stato_percorso,nota_ceo,xdisk_ultimo_accesso,creato_il,xdisk_hash,anthropic_key,alison_istruzioni,citta&order=alison_num.asc");
+const listaPoint = () => db("GET", "leader?select=id,nome,nome_point,stato,alison_num,pacchetto,voci,classe_id,stato_percorso,nota_ceo,xdisk_ultimo_accesso,creato_il,xdisk_hash,anthropic_key,alison_istruzioni,citta,ruolo,abbonamento,passi,passi_fatti&order=alison_num.asc");
+const TIPI_DOC: J = { "application/pdf": "pdf", "application/msword": "doc", "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx", "application/vnd.ms-powerpoint": "ppt", "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx", "application/vnd.ms-excel": "xls", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "audio/mpeg": "mp3", "video/mp4": "mp4", "text/plain": "txt" };
+async function caricaDoc(b: J, cartella: string): Promise<J> {
+  const mime = String(b.mime || ""), ext = TIPI_DOC[mime];
+  if (!ext) return { status: "error", message: "Formato non accettato: usa PDF, Word, PowerPoint, Excel, immagini, MP3 o MP4." };
+  let bin: Uint8Array;
+  try { const raw = atob(String(b.dati || "")); bin = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i); } catch (_) { return { status: "error", message: "File non leggibile." }; }
+  if (bin.length < 10 || bin.length > 25e6) return { status: "error", message: "Il file deve pesare meno di 25 MB." };
+  const base = String(b.nome || "documento").replace(/\.[^.]+$/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "documento";
+  const nomeF = cartella + "/" + uuid().slice(0, 12) + "-" + base + "." + ext;
+  const up = await fetch(SB + "/storage/v1/object/academy-doc/" + nomeF, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "content-type": mime }, body: bin });
+  if (up.status >= 300) return { status: "error", message: "Caricamento non riuscito: riprova." };
+  return { status: "success", url: SB + "/storage/v1/object/public/academy-doc/" + nomeF, nome: base + "." + ext };
+}
+function allegatoOk(a: J) { return a && typeof a.url === "string" && a.url.startsWith(SB + "/storage/v1/object/public/academy-doc/") ? { nome: String(a.nome || "documento").slice(0, 120), url: a.url } : null; }
 async function destinatariIds(d: J) { return (await listaPoint()).filter((l: J) => perPoint({ destinatari: d || {} }, l)).map((l: J) => l.id); }
 
 async function routeCeo(b: J): Promise<J> {
@@ -495,7 +520,7 @@ async function routeCeo(b: J): Promise<J> {
       ]);
       return { status: "success", voci: VOCI, metriche: METRICHE, pacchetti: P, classi, elementi, point: L.map((l: J) => {
         const a = C[l.id] || {}, mie = ap.filter((x: J) => x.point_id === l.id);
-        return { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + " Point"), stato: l.stato, alison: "Alison-" + l.alison_num, pacchetto: l.pacchetto || "tutto", voci: l.voci || {}, vociOra: vociAttive(l), classe_id: l.classe_id, stato_percorso: l.stato_percorso || "attivo", nota_ceo: l.nota_ceo || "", ultimo_accesso: l.xdisk_ultimo_accesso,
+        return { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + " Point"), stato: l.stato, alison: "Alison-" + l.alison_num, pacchetto: l.pacchetto || "tutto", voci: l.voci || {}, vociOra: vociAttive(l), classe_id: l.classe_id, stato_percorso: l.stato_percorso || "attivo", nota_ceo: l.nota_ceo || "", ultimo_accesso: l.xdisk_ultimo_accesso, ruolo: l.ruolo || "corsista", abbonamento: l.abbonamento || null, passi: Array.isArray(l.passi) ? l.passi : null, passi_fatti: l.passi_fatti || {},
           semaforo: a.semaforo, motivi: a.motivi || [], elementi: a.elementi || [], nonLetti: nl.filter((x: J) => x.point_id === l.id).length, aperture7: mie.length,
           ultimeAperture: mie.slice(0, 8).map((x: J) => ({ il: x.il, cosa: (x.dettaglio && (x.dettaglio.voce || x.dettaglio.titolo || ("materiale " + x.dettaglio.elemento))) || "" })) };
       }) };
@@ -507,8 +532,13 @@ async function routeCeo(b: J): Promise<J> {
       if (b.classe_id !== undefined) p.classe_id = b.classe_id ? Number(b.classe_id) : null;
       if (b.stato_percorso !== undefined) { if (!["attivo", "sospeso", "chiuso"].includes(b.stato_percorso)) return { status: "error", message: "Stato non valido" }; p.stato_percorso = b.stato_percorso; }
       if (b.nota_ceo !== undefined) p.nota_ceo = String(b.nota_ceo || "").slice(0, 2000) || null;
+      if (b.ruolo !== undefined) { if (!["corsista", "aspirante", "leader"].includes(b.ruolo)) return { status: "error", message: "Ruolo non valido" }; p.ruolo = b.ruolo; }
+      if (b.abbonamento !== undefined) { const a = b.abbonamento; p.abbonamento = a && ["lancio", "enterprise"].includes(a.piano) ? { piano: a.piano, prezzo: a.piano === "lancio" ? 29.9 : 34, dal: /^\d{4}-\d{2}-\d{2}$/.test(a.dal || "") ? a.dal : oggi(), al: /^\d{4}-\d{2}-\d{2}$/.test(a.al || "") ? a.al : null } : null; }
+      if (b.passi !== undefined) p.passi = Array.isArray(b.passi) ? b.passi.map((x: unknown) => String(x).replace(/[^a-z0-9_]/g, "").slice(0, 40)).filter(Boolean).slice(0, 100) : null;
       if (!Object.keys(p).length) return { status: "error", message: "Niente da salvare" };
-      for (const x of (Array.isArray(b.ids) ? b.ids : [b.id]).map(slug)) await db("PATCH", "leader?id=eq." + enc(x), p, "return=minimal");
+      const ids = (Array.isArray(b.ids) ? b.ids : [b.id]).map(slug);
+      for (const x of ids) await db("PATCH", "leader?id=eq." + enc(x), p, "return=minimal");
+      if (b.avvisa && (p.passi !== undefined || p.ruolo || p.abbonamento !== undefined)) await db("POST", "point_messaggi", ids.map((x: string) => ({ point_id: x, da: "ceo", testo: String(b.avvisa_testo || "🚀 Nella tua X-DISK sono pronti i tuoi «Primi passi»: aprili dal menu e segui le voci in ordine.").slice(0, 2000) })), "return=minimal");
       return { status: "success" };
     }
     case "acad_classe": {
@@ -520,19 +550,7 @@ async function routeCeo(b: J): Promise<J> {
       if (Array.isArray(b.membri)) { await db("PATCH", "leader?classe_id=eq." + id, { classe_id: null }, "return=minimal"); for (const x of b.membri.map(slug)) await db("PATCH", "leader?id=eq." + enc(x), { classe_id: id }, "return=minimal"); }
       return { status: "success", id };
     }
-    case "acad_doc_carica": {
-      const TIPI_DOC: J = { "application/pdf": "pdf", "application/msword": "doc", "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx", "application/vnd.ms-powerpoint": "ppt", "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx", "application/vnd.ms-excel": "xls", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "audio/mpeg": "mp3", "video/mp4": "mp4", "text/plain": "txt" };
-      const mime = String(b.mime || ""), ext = TIPI_DOC[mime];
-      if (!ext) return { status: "error", message: "Formato non accettato: usa PDF, Word, PowerPoint, Excel, immagini, MP3 o MP4." };
-      let bin: Uint8Array;
-      try { const raw = atob(String(b.dati || "")); bin = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i); } catch (_) { return { status: "error", message: "File non leggibile." }; }
-      if (bin.length < 10 || bin.length > 25e6) return { status: "error", message: "Il file deve pesare meno di 25 MB." };
-      const base = String(b.nome || "documento").replace(/\.[^.]+$/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "documento";
-      const nomeF = "kit/" + uuid().slice(0, 12) + "-" + base + "." + ext;
-      const up = await fetch(SB + "/storage/v1/object/academy-doc/" + nomeF, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "content-type": mime }, body: bin });
-      if (up.status >= 300) return { status: "error", message: "Caricamento non riuscito: riprova." };
-      return { status: "success", url: SB + "/storage/v1/object/public/academy-doc/" + nomeF };
-    }
+    case "acad_doc_carica": return caricaDoc(b, "kit");
     case "acad_elemento": {
       const id = Number(b.id);
       if (b.elimina) { await db("DELETE", "academy_elementi?id=eq." + id, undefined, "return=minimal"); return { status: "success" }; }
@@ -561,7 +579,8 @@ async function routeCeo(b: J): Promise<J> {
     case "acad_msg": {
       const t = String(b.testo || "").trim().slice(0, 4000); if (!t) return { status: "error", message: "Scrivi il messaggio." };
       const ids = await destinatariIds(b.destinatari); if (!ids.length) return { status: "error", message: "Nessun Point tra i destinatari." };
-      await db("POST", "point_messaggi", ids.map((x: string) => ({ point_id: x, da: "ceo", testo: t })), "return=minimal");
+      const allegato = allegatoOk(b.allegato);
+      await db("POST", "point_messaggi", ids.map((x: string) => ({ point_id: x, da: "ceo", testo: t, allegato })), "return=minimal");
       return { status: "success", inviati: ids.length };
     }
     case "point_crea": {
@@ -661,7 +680,7 @@ async function tally(req: Request, raw: string) {
 }
 
 /* ---------------- ingresso ---------------- */
-const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda"];
+const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo"];
 const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "acad_doc_carica", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia"];
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";
