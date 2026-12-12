@@ -94,7 +94,7 @@ body{overflow-x:hidden}
 .s5-abb .ab-btns .ab-go{margin-top:0;text-decoration:none}
 .s5-abb .ab-conf{border-radius:999px;padding:11px 20px;font-size:15px;font-weight:800;text-decoration:none;color:#0B4F4A;background:rgba(255,255,255,.75);border:2px solid #FF7A00}
 .s5-abb .ab-go:hover,.s5-abb .ab-conf:hover{filter:brightness(1.08)}
-</style>
+.shnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;position:sticky;top:0;z-index:3;background:inherit;padding:6px 0}.shnav button{flex:1 1 auto;padding:8px 10px;border-radius:12px;border:1px solid rgba(212,175,55,.6);background:#fff;color:#0B192C;font:700 13px Inter,system-ui,sans-serif;cursor:pointer}.shnav button:disabled{opacity:.4;cursor:default}.shnav .h{background:#D4AF37;border-color:#D4AF37}#tfx{position:fixed;inset:0;z-index:9998;background:#F5F5DC;display:flex;flex-direction:column}#tfx .tb{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;background:#0B192C}#tfx .tb button{flex:1 1 auto;padding:10px;border-radius:12px;border:1px solid #D4AF37;background:#fff;color:#0B192C;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}#tfx .tb .h{background:#D4AF37}#tfx iframe{flex:1;width:100%;border:0;background:#F5F5DC}</style>
 </head>
 <body>
 <div class="pt-head">
@@ -132,7 +132,7 @@ body{overflow-x:hidden}
  <a href="/" id="menuSito">🌐 supremafuturex.com</a>
 </nav></div>
 <main class="cm-wrap" id="app"><p class="cm-sub" style="text-align:center;margin-top:12vh">Caricamento…</p></main>
-<div class="sh" id="sh" hidden role="dialog" aria-modal="true" aria-labelledby="shT"><div><button class="pt-x" type="button" id="shX" aria-label="Chiudi">✕</button><div class="cm-eye" id="shE"></div><h2 class="cm-h2" id="shT"></h2><div id="shB"></div><div class="btns" id="shC"></div></div></div>
+<div class="sh" id="sh" hidden role="dialog" aria-modal="true" aria-labelledby="shT"><div><button class="pt-x" type="button" id="shX" aria-label="Chiudi">✕</button><div class="shnav" id="shN"></div><div class="cm-eye" id="shE"></div><h2 class="cm-h2" id="shT"></h2><div id="shB"></div><div class="btns" id="shC"></div></div></div>
 <script src="/media/qrcode.min.js"></script>
 <script>
 (function(){
@@ -189,7 +189,10 @@ function LA(sel,attr,def){var n=L(sel);return n&&n.getAttribute(attr)||def}
 function righeLi(sel){var u=L(sel);if(!u)return '';return '<ul class="rows">'+[].map.call(u.querySelectorAll('li'),function(li){var b=li.querySelector('b'),s=li.querySelector('span');return '<li><b>'+e(b?b.textContent:'')+'</b>'+e(s?s.textContent:'')+'</li>'}).join('')+'</ul>'}
 
 /* ---------- Schede (stesse della landing) ---------- */
+var SHH=[],SHP=-1,SHF=false;
+function shNav(){$('shN').innerHTML='<button type="button" data-shn="back"'+(SHP>0?'':' disabled')+'>← Indietro</button><button type="button" data-shn="fwd"'+(SHP<SHH.length-1?'':' disabled')+'>Avanti →</button><button type="button" class="h" data-shn="home">🏠 Torna al Point</button><button type="button" data-shn="esci">✕ Esci</button>'}
 function apriScheda(k){var d=SH[k];if(!d){location.href='/'+utm+'#SEC-05';return}
+ if(!SHF&&SHH[SHP]!==k){SHH=SHH.slice(0,SHP+1);SHH.push(k);SHP=SHH.length-1}SHF=false;shNav();
  $('shE').textContent=d.eye||'';$('shT').textContent=d.title||'';
  var b=fixPath(d.body||'');if(!/^ecom/.test(k))b=b.replace(/<div class="sheet-cta">[\s\S]*$/,'');$('shB').innerHTML=b;
  if(/^ecom/.test(k)){var B=$('shB');/* schede E-commerce: stessa struttura della landing, ma link del Point (mai quelli del CEO) */
@@ -203,10 +206,24 @@ function apriScheda(k){var d=SH[k];if(!d){location.href='/'+utm+'#SEC-05';return
  [].forEach.call($('shB').querySelectorAll('a[href*="tally.so/r/"]'),function(a){if(a.href.indexOf('?')<0)a.href+=utm});
  $('shC').innerHTML=(k==='formazione'?'<a class="cm-btn" href="#academy">🎓 Vedi i corsi</a>':'')+'<a class="cm-btn solid" href="'+CONF+utm+'&utm_content='+encodeURIComponent(k)+'" target="_blank" rel="noopener">🎙️ Aderisci alla conferenza</a>';
  $('sh').hidden=false;apriMenu(false);$('shX').focus({preventScroll:true})}
-function chiudiScheda(){$('sh').hidden=true}
+function chiudiScheda(){$('sh').hidden=true;SHH=[];SHP=-1}
+$('shN').addEventListener('click',function(ev){var b=ev.target.closest('[data-shn]');if(!b)return;var n=b.dataset.shn;
+ if(n==='back'&&SHP>0){SHP--;SHF=true;apriScheda(SHH[SHP])}else if(n==='fwd'&&SHP<SHH.length-1){SHP++;SHF=true;apriScheda(SHH[SHP])}
+ else if(n==='home'){chiudiScheda();try{window.scrollTo({top:0,behavior:'smooth'})}catch(_){window.scrollTo(0,0)}}else if(n==='esci')chiudiScheda()});
 $('shX').onclick=chiudiScheda;$('sh').addEventListener('click',function(ev){if(ev.target===$('sh')||ev.target.closest('#shC a[href^="#"]'))chiudiScheda()});
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){chiudiScheda();apriMenu(false)}});
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-sheet]');if(b){ev.preventDefault();apriScheda(b.dataset.sheet)}});
+/* Schede Tally: aperte dentro il Point, con «Torna al Point»; la Presidenza vede da quale Point arriva la richiesta */
+function tallyUrl(h){if(!window.PT_ID)return h;try{var u=new URL(h);if(!u.searchParams.get('provenienza'))u.searchParams.set('provenienza',(window.PT_NOME||'Point')+' · codice '+window.PT_ID);u.searchParams.set('ritorno','point/'+window.PT_ID);return u.toString()}catch(_){return h}}
+function apriTally(h){var u=new URL(tallyUrl(h)),m=u.pathname.match(/\/r\/([\w-]+)/);if(!m){window.open(u.toString(),'_blank','noopener');return}
+ var src='https://tally.so/embed/'+m[1]+'?'+u.searchParams.toString()+'&alignLeft=1&dynamicHeight=0';
+ var x=$('tfx');if(x)x.remove();x=document.createElement('div');x.id='tfx';x.setAttribute('role','dialog');x.setAttribute('aria-label','Scheda');
+ x.innerHTML='<div class="tb"><button type="button" data-tf="back">← Indietro</button><button type="button" class="h" data-tf="home">🏠 Torna al Point</button><button type="button" data-tf="esci">✕ Esci senza inviare</button></div><iframe title="Scheda" src="'+e(src)+'" allow="clipboard-write"></iframe>';
+ document.body.appendChild(x);document.body.style.overflow='hidden';
+ x.querySelector('.tb').onclick=function(ev){var b=ev.target.closest('[data-tf]');if(!b)return;if(b.dataset.tf==='back'){try{x.querySelector('iframe').contentWindow.history.back()}catch(_){chiudiTally()}}else chiudiTally()}}
+function chiudiTally(){var x=$('tfx');if(x)x.remove();document.body.style.overflow=''}
+window.addEventListener('message',function(ev){if(ev.origin!=='https://tally.so')return;var d=ev.data;try{if(typeof d==='string')d=JSON.parse(d)}catch(_){return}if(d&&d.event==='Tally.FormSubmitted'){setTimeout(function(){chiudiTally();alert('✅ Richiesta inviata. Grazie!')},1200)}});
+document.addEventListener('click',function(ev){var a=ev.target.closest('a[href*="tally.so/r/"]');if(!a||ev.ctrlKey||ev.metaKey)return;ev.preventDefault();chiudiScheda();apriTally(a.href)},true);
 
 if(!q){nonTrovata();return}
 var AP=null,inAP=new URLSearchParams(location.search).get('anteprima')==='1'&&window.parent!==window;
@@ -214,7 +231,7 @@ var pLeader=inAP?new Promise(function(ok2){window.addEventListener('message',fun
 var pLanding=fetch('/',{cache:'no-cache'}).then(function(r){return r.ok?r.text():''}).then(function(t){if(t)leggiLanding(t)}).catch(function(){});
 Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
  if(!r||r.status!=='success'){nonTrovata();return}
- var l=r.leader,nomeP=r.nomePagine||'Suprema Point',nome1=String(l.nome||'').split(/\s*(?:&|\se\s)\s*/).map(function(x){return x.trim().split(' ')[0]}).filter(Boolean).join(' & ');
+ var l=r.leader;window.PT_ID=l.id;window.PT_NOME=l.nome_point||((l.nome||'')+' Point');var _=0,nomeP=r.nomePagine||'Suprema Point',nome1=String(l.nome||'').split(/\s*(?:&|\se\s)\s*/).map(function(x){return x.trim().split(' ')[0]}).filter(Boolean).join(' & ');
  var pp=(new URLSearchParams(location.search).get('p')||'').replace(/\D/g,'').slice(0,10);
  utm='?utm_source=point&utm_campaign='+encodeURIComponent(l.id+(pp?'__p'+pp:''));
  var T=function(id,c){return 'https://tally.so/r/'+id+utm+(c?'&utm_content='+encodeURIComponent(c):'')};

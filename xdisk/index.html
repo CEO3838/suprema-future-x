@@ -52,7 +52,7 @@ textarea{min-height:90px;resize:vertical}
 .mask img{width:80px;border-radius:50%}
 .flt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.flt select,.flt input{width:auto;flex:1;min-width:140px}
 #qr canvas,#qr img{background:#fff;padding:8px;border-radius:10px}
-</style>
+.xnav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.xnav button{flex:1 1 auto;min-width:0;padding:9px 10px;border-radius:12px;border:1px solid rgba(212,175,55,.6);background:rgba(255,255,255,.9);color:#0B192C;font:700 13.5px Inter,system-ui,sans-serif;cursor:pointer}.xnav button:disabled{opacity:.4;cursor:default}.xnav .xh{background:#D4AF37;border-color:#D4AF37}</style>
 </head>
 <body>
 <header class="top"><img src="/media/logo-sfx-tondo.png" alt=""><div><b id="tt">X-DISK</b><small>Il tuo spazio di lavoro · collegato alla sede centrale</small></div><span class="sp"></span><button class="x" id="chiudi" type="button" aria-label="Chiudi la X-DISK">✕ Chiudi</button></header>
@@ -70,6 +70,11 @@ function post(b){return fetch(API,{method:'POST',body:JSON.stringify(b)}).then(f
 function api(b,cb){b.token=tok;post(b).then(function(r){if(r&&r.status==='error'&&/Sessione X-DISK scaduta/.test(r.message||'')){esci(true);return}cb(r||{})}).catch(function(){cb({status:'error',message:'Connessione non riuscita: riprova.'})})}
 function msg(i,t,k){var m=$(i);if(m){m.textContent=t;m.className='msg'+(k?' '+k:'')}}
 function quando(s){if(!s)return '';var d=new Date(s);return d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}
+app.addEventListener('click',function(ev){var b=ev.target.closest('[data-nav]');if(!b)return;var n=b.dataset.nav;
+ if(n==='back'&&HP>0){HP--;NAVF=true;tab=HIS[HP];disegna();try{window.scrollTo(0,0)}catch(_){}}
+ else if(n==='fwd'&&HP<HIS.length-1){HP++;NAVF=true;tab=HIS[HP];disegna();try{window.scrollTo(0,0)}catch(_){}}
+ else if(n==='point')$('chiudi').click();
+ else if(n==='esci'){if(confirm('Vuoi uscire dalla X-DISK?')){HIS=[];HP=-1;esci()}}});
 $('chiudi').onclick=function(){if(window.parent!==window)window.parent.postMessage({tipo:'chiudi_xdisk'},location.origin);else location.href='/point/'+id};
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape')$('chiudi').click()});
 function esci(scaduta){if(AN){try{sessionStorage.removeItem(K)}catch(_){}tok='';entraCeo();return}try{sessionStorage.removeItem(K)}catch(_){}if(tok&&!scaduta)post({action:'xdisk_esci',token:tok}).catch(function(){});tok='';D=null;entra()}
@@ -96,15 +101,18 @@ function carica(){api({action:'xdisk_dati'},function(r){if(r.status!=='success')
 
 var TABS=[['cruscotto','📊 Cruscotto'],['passi','🚀 Primi passi'],['messaggi','📨 Posta Presidenza'],['obiettivi','🎯 Obiettivi e compiti'],['academy','🎓 Academy'],['classe','👥 La mia classe'],['contatti','📇 CRM'],['agenda','📅 Agenda'],['pagina','📝 La mia pagina'],['alison','🤖 Alison'],['materiali','🔗 Materiali'],['accesso','🔒 Accesso']];
 function voceOn(k){if(k==='agenda')k='contatti';if(k==='passi')return !!window.SFX_PASSI;if(k==='cruscotto'||k==='accesso'||!D.academy||!D.academy.voci)return true;return !!D.academy.voci[k]}
+var HIS=[],HP=-1,NAVF=false;
+function navBar(){return '<div class="xnav" role="navigation" aria-label="Navigazione"><button type="button" data-nav="back"'+(HP>0?'':' disabled')+'>← Indietro</button><button type="button" data-nav="fwd"'+(HP<HIS.length-1?'':' disabled')+'>Avanti →</button><button type="button" class="xh" data-nav="point">🏠 Torna al Point</button><button type="button" data-nav="esci">🚪 Esci</button></div>'}
 function disegna(){
  var h='',A=D.academy||{voci:{}};
  if(!voceOn(tab))tab=A.stato_percorso==='sospeso'?'messaggi':'cruscotto';
+ if(!NAVF&&HIS[HP]!==tab){HIS=HIS.slice(0,HP+1);HIS.push(tab);HP=HIS.length-1}NAVF=false;
  if(!D.ceo)api({action:'xdisk_apri',voce:tab},function(){});
  if(tab==='messaggi'&&A.nonLetti){A.nonLetti=0}
  if(A.stato_percorso==='sospeso')h+='<div class="banner">⏸ <b>Il tuo spazio è in pausa.</b> Per riprendere il percorso scrivi alla Presidenza qui in «Dalla Presidenza».</div>';
  if(D.ceo)h+='<div class="banner">👁 <b>ANTEPRIMA CEO.</b> Vedi la X-DISK come la vedrà il corsista, ma con i dati completi. Questo accesso non viene contato come accesso del corsista.</div>';
  if(D.libero)h+='<div class="banner">🔓 <b>Accesso libero.</b> Nomi e numeri dei contatti si vedono abbreviati, per proteggere le persone. Imposta la tua password in <a href="#" data-t="accesso">🔒 Accesso</a> per vederli per intero.</div>';
- h+='<nav class="tabs">'+TABS.filter(function(t){return voceOn(t[0])}).map(function(t){return '<button type="button" data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+(t[0]==='messaggi'&&A.nonLetti?' <b style="background:#F07167;color:#fff;border-radius:10px;padding:0 6px">'+A.nonLetti+'</b>':'')+'</button>'}).join('')+'</nav><div id="corpo"></div>';
+ h+='<nav class="tabs">'+TABS.filter(function(t){return voceOn(t[0])}).map(function(t){return '<button type="button" data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+(t[0]==='messaggi'&&A.nonLetti?' <b style="background:#F07167;color:#fff;border-radius:10px;padding:0 6px">'+A.nonLetti+'</b>':'')+'</button>'}).join('')+'</nav>'+navBar()+'<div id="corpo"></div>'+navBar();
  app.innerHTML=h;
  [].forEach.call(app.querySelectorAll('[data-t]'),function(b){b.onclick=function(ev){ev.preventDefault();tab=b.dataset.t;disegna()}});
  ({cruscotto:cruscotto,passi:passi,messaggi:messaggi,obiettivi:obiettivi,academy:academy,classe:classe,contatti:contatti,agenda:agenda,pagina:pagina,alison:alison,materiali:materiali,accesso:accesso})[tab]($('corpo'));

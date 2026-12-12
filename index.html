@@ -1527,5 +1527,7 @@ fetch(API,{method:'POST',body:JSON.stringify({action:'get_campagna'})}).then(fun
 if(n<I)c.textContent='⏳ La promo parte tra '+Math.ceil((I-n)/864e5)+' giorni';
 else if(n<=F)c.textContent='⏳ La promo termina tra '+Math.ceil((F-n)/864e5)+' giorni';
 else{document.getElementById('abbEye').textContent='SUPREMA ACADEMY · ENTERPRISE';document.getElementById('abbPz').textContent='34 €';document.getElementById('abbPs').innerHTML='al mese<br>rinnovo mensile';a.textContent='Riservato al percorso Enterprise · disdici quando vuoi';c.textContent='';g.href='/abbonamento/'}})();</script>
+<script>/* Provenienza nelle schede Tally: la Presidenza vede che la richiesta arriva dalla landing principale */
+document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href*="tally.so/r/"]');if(!a)return;try{var u=new URL(a.href);if(!u.searchParams.get('provenienza')){u.searchParams.set('provenienza','Landing principale');a.href=u.toString()}}catch(_){}},true);</script>
 </body>
 </html>
