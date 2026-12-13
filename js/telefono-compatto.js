@@ -1,4 +1,5 @@
-/* Suprema Future X · versione compatta della landing SOLO sul telefono (schermi fino a 760 px).
+/* Suprema Future X · versione compatta della landing, SOLO sul telefono (schermi fino a 760 px) e SOLO su richiesta del visitatore.
+   Di base il telefono mostra la landing completa; il pulsante «Versione compatta» la accorcia, «Torna alla versione completa» la ripristina.
    Sul computer e sul tablet non cambia nulla. Nessun contenuto viene eliminato:
    le parti lunghe si chiudono in schede che si aprono con un tocco, le parti vuote restano nascoste. */
 (function () {
@@ -15,7 +16,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var nascosti = [], schede = [], attivo = false;
-  /* scelta del visitatore: «completa» = versione da computer anche sul telefono (ricordata su questo telefono) */
+  /* scelta del visitatore: di base il telefono mostra la versione completa; «compatta» solo se il visitatore la chiede (ricordata su questo telefono) */
   var KEY = 'sfx_vista';
   function scelta() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
   function salva(v) { try { if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) {} }
@@ -100,16 +101,16 @@
   function pulsanti() {
     sw.forEach(function (b) { b.remove(); }); sw = [];
     if (!MQ.matches) return;
-    var compatta = scelta() !== 'completa';
+    var compatta = scelta() === 'compatta';
     var posti = [[$('#SEC-00 .hb-cta'), 'after'], [$('#SEC-13'), 'before']];
     posti.forEach(function (p) {
       if (!p[0]) return;
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'mzT mzSw';
       b.style.cssText = 'max-width:340px;margin:14px auto;font-size:14px';
-      b.textContent = compatta ? '🖥️ Passa alla versione completa (da computer)' : '📱 Passa alla versione compatta per telefono';
+      b.textContent = compatta ? '🖥️ Torna alla versione completa' : '📱 Versione compatta per telefono (più corta)';
       b.addEventListener('click', function () {
-        salva(compatta ? 'completa' : '');
+        salva(compatta ? '' : 'compatta');
         aggiorna();
         var top = $('#SEC-00'); if (top) top.scrollIntoView({ behavior: 'smooth' });
       });
@@ -119,7 +120,7 @@
   }
   function aggiorna() {
     spegni();
-    if (MQ.matches && scelta() !== 'completa') accendi();
+    if (MQ.matches && scelta() === 'compatta') accendi();
     pulsanti();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aggiorna); else aggiorna();
