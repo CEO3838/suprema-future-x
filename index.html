@@ -1520,7 +1520,7 @@ fetch(API,{method:'POST',body:JSON.stringify({action:'get_campagna'})}).then(fun
  var h=S.querySelector('.s1-claim'),l=S.querySelector('.s7-lead'),u=S.querySelector('ul.s1-name'),a=S.querySelector('.s6-cta a.btn.solid'),v=document.getElementById('s7Vid');
  if(h)h.textContent=c.titolo;if(l&&c.sottotitolo)l.textContent=c.sottotitolo;
  if(u&&(c.punti||[]).length)u.innerHTML=c.punti.map(function(p){return '<li><b>'+e(String(p.t||'').toUpperCase())+'</b><span>'+e(p.d)+'</span></li>'}).join('');
- if(a){a.href='/campagna/?c='+encodeURIComponent(c.slug);a.removeAttribute('target');a.textContent=c.cta_testo||'Scopri la campagna'}
+ if(a){if(ok(c.cta_link)&&/^https:\/\//.test(c.cta_link))a.href=c.cta_link;if(c.cta_testo)a.textContent=c.cta_testo;var cb=document.createElement('a');cb.className='btn';cb.href='/campagna/?c='+encodeURIComponent(c.slug);cb.textContent='Scopri la campagna';a.parentNode.insertBefore(cb,a.nextSibling)}
  if(v&&ok(c.video)&&/\.(mp4|webm|mov)(\?|$)/i.test(c.video)){v.src=c.video;if(ok(c.poster))v.poster=c.poster}}).catch(function(){})})();
 </script>
 <script>(function(){var a=document.getElementById('abbCm');if(!a)return;var n=Date.now(),I=new Date('2027-01-01T00:00:00+01:00').getTime(),F=new Date('2027-03-30T23:59:59+02:00').getTime(),c=document.getElementById('abbCd'),g=document.getElementById('abbGo');
