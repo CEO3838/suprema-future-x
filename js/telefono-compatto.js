@@ -14,7 +14,11 @@
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
-  var nascosti = [], schede = [];
+  var nascosti = [], schede = [], attivo = false;
+  /* scelta del visitatore: «completa» = versione da computer anche sul telefono (ricordata su questo telefono) */
+  var KEY = 'sfx_vista';
+  function scelta() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function salva(v) { try { if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) {} }
 
   function nascondi(el) { if (el && nascosti.indexOf(el) < 0) { el.classList.add('mzH'); nascosti.push(el); } }
 
@@ -50,12 +54,13 @@
 
   function vuota(sez, prova) {
     var S = document.getElementById(sez); if (!S) return;
-    var controlla = function () { if (!MQ.matches) return; S.classList.toggle('mzH', !!prova(S)); };
+    var controlla = function () { if (!attivo) return; S.classList.toggle('mzH', !!prova(S)); };
     controlla();
     new MutationObserver(controlla).observe(S, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'href'] });
   }
 
   function accendi() {
+    attivo = true;
     document.body.classList.add('mzOn');
     /* 1. Apertura: video del CEO, promessa e pulsanti subito; il QR da inquadrare non serve sul telefono */
     nascondi($('#SEC-00 .hb-right .hb-qr'));
@@ -83,13 +88,40 @@
   }
 
   function spegni() {
+    attivo = false;
     document.body.classList.remove('mzOn');
     nascosti.forEach(function (el) { el.classList.remove('mzH'); }); nascosti = [];
     schede.forEach(function (s) { s.chiusi.forEach(function (c) { c.classList.remove('mzH'); }); s.b.remove(); }); schede = [];
     $$('.mzH').forEach(function (el) { el.classList.remove('mzH'); });
   }
 
-  function via() { if (MQ.matches) accendi(); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', via); else via();
-  (MQ.addEventListener ? MQ.addEventListener.bind(MQ, 'change') : MQ.addListener.bind(MQ))(function () { if (MQ.matches) { spegni(); accendi(); } else spegni(); });
+  /* Pulsanti «Versione completa / Versione compatta», solo sul telefono: in alto sotto i pulsanti principali e in fondo prima del footer */
+  var sw = [];
+  function pulsanti() {
+    sw.forEach(function (b) { b.remove(); }); sw = [];
+    if (!MQ.matches) return;
+    var compatta = scelta() !== 'completa';
+    var posti = [[$('#SEC-00 .hb-cta'), 'after'], [$('#SEC-13'), 'before']];
+    posti.forEach(function (p) {
+      if (!p[0]) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'mzT mzSw';
+      b.style.cssText = 'max-width:340px;margin:14px auto;font-size:14px';
+      b.textContent = compatta ? '🖥️ Passa alla versione completa (da computer)' : '📱 Passa alla versione compatta per telefono';
+      b.addEventListener('click', function () {
+        salva(compatta ? 'completa' : '');
+        aggiorna();
+        var top = $('#SEC-00'); if (top) top.scrollIntoView({ behavior: 'smooth' });
+      });
+      if (p[1] === 'after') p[0].parentNode.insertBefore(b, p[0].nextSibling); else p[0].parentNode.insertBefore(b, p[0]);
+      sw.push(b);
+    });
+  }
+  function aggiorna() {
+    spegni();
+    if (MQ.matches && scelta() !== 'completa') accendi();
+    pulsanti();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aggiorna); else aggiorna();
+  (MQ.addEventListener ? MQ.addEventListener.bind(MQ, 'change') : MQ.addListener.bind(MQ))(aggiorna);
 })();
