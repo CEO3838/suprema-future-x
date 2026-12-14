@@ -45,7 +45,7 @@ function vociAttive(l: J): J {
   if (l.stato_percorso === "chiuso") VOCI.forEach((k) => out[k] = false);
   return out;
 }
-const COL_L = "id,nome,nome_point,stato,corsista_id,alison_num,pacchetto,voci,classe_id,stato_percorso,xdisk_hash,xdisk_ultimo_accesso,anthropic_key,anthropic_attiva_il,alison_istruzioni,titolo,bio,storia,foto_url,video_url,luxury_url,vetrina_url,citta,whatsapp,email_pubblica,social,frase,orari,eventi,creato_il,nota_ceo,ruolo,abbonamento,passi,passi_fatti";
+const COL_L = "id,nome,nome_point,stato,corsista_id,alison_num,pacchetto,voci,classe_id,stato_percorso,xdisk_hash,xdisk_ultimo_accesso,anthropic_key,anthropic_attiva_il,alison_istruzioni,titolo,bio,storia,foto_url,video_url,luxury_url,vetrina_url,email_lavoro,classroom_il,citta,whatsapp,email_pubblica,social,frase,orari,eventi,creato_il,nota_ceo,ruolo,abbonamento,passi,passi_fatti";
 async function leader(id: string): Promise<J | null> { return (await db("GET", "leader?select=" + COL_L + "&id=eq." + enc(slug(id))))[0] || null; }
 function perPoint(el: J, l: J) {
   const d = el.destinatari || {};
@@ -199,7 +199,8 @@ async function xdDati(s: J) {
   return { status: "success", libero: !!s.libero, ceo: !!s.ceo,
     academy: { voci: v, stato_percorso: l.stato_percorso || "attivo", messaggi: msg, nonLetti: msg.filter((m: J) => m.da === "ceo" && !m.letto_il).length,
       academy: v.academy ? el.filter((e: J) => e.kit || (e.tipo !== "compito" && e.tipo !== "obiettivo")) : [], obiettivi: v.obiettivi ? el.filter((e: J) => (e.tipo === "compito" || e.tipo === "obiettivo") && !e.bloccato) : [], classe, metriche: METRICHE },
-    primi: { ruolo: l.ruolo || "corsista", abbonamento: l.abbonamento || null, passi: Array.isArray(l.passi) ? l.passi : null, fatti: l.passi_fatti || {} },
+    primi: { ruolo: l.ruolo || "corsista", abbonamento: l.abbonamento || null, passi: Array.isArray(l.passi) ? l.passi : null, fatti: l.passi_fatti || {},
+      email_lavoro: l.email_lavoro || null, classroom_il: l.classroom_il || null, classroom: (await classiClassroom())[l.ruolo || "corsista"] || null },
     scheda: sch[0] || null, campiScheda: CAMPI_SCHEDA,
     point: { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + " Point"), stato: l.stato, titolo: l.titolo, bio: l.bio, storia: l.storia, foto_url: l.foto_url, video_url: l.video_url, luxury_url: l.luxury_url || null, vetrina_url: l.vetrina_url || null, citta: l.citta, whatsapp: l.whatsapp, email_pubblica: l.email_pubblica, social: l.social || {}, frase: l.frase, orari: l.orari, eventi: l.eventi },
     alison: { attiva: !!l.anthropic_key, fine_chiave: l.anthropic_key ? String(l.anthropic_key).slice(-4) : "", attiva_il: l.anthropic_attiva_il, risposte30: conta("alison_pagina") + conta("alison_xdisk") },
@@ -426,11 +427,23 @@ async function routeXdisk(b: J): Promise<J> {
       if (!s.ceo) { await evento(s.id, "messaggio_al_ceo"); const l = (await leader(s.id))!; await avvisaCeo("📨 <b>Messaggio da " + escTg(l.nome_point || l.nome) + "</b> (Alison-" + l.alison_num + ")\n" + escTg(t.slice(0, 800)) + "\n\nRispondi da X-BOX → Suprema Academy Utenti → Messaggi."); }
       return { status: "success", allegato, testo: t };
     }
+    case "xdisk_email_lavoro": {
+      const em = String(b.email || "").trim().toLowerCase();
+      if (!emailOk(em)) return { status: "error", message: "Scrivi un indirizzo email valido (es. nome.cognome.sfx@gmail.com)." };
+      const l = (await leader(s.id))!; const f: J = { ...(l.passi_fatti || {}), email: new Date().toISOString() };
+      await db("PATCH", "leader?id=eq." + enc(s.id), { email_lavoro: em, passi_fatti: f }, "return=minimal");
+      if (!s.ceo) { await evento(s.id, "email_lavoro", { email: em }); await avvisaCeo("✉️ <b>" + escTg(l.nome_point || l.nome) + "</b> ha registrato l'email di lavoro: " + escTg(em)); }
+      return { status: "success", email_lavoro: em, fatti: f };
+    }
     case "xdisk_passo": {
       const k = String(b.chiave || "").replace(/[^a-z0-9_]/g, "").slice(0, 40); if (!k) return { status: "error", message: "Passo non valido" };
       const l = (await leader(s.id))!; const f: J = { ...(l.passi_fatti || {}) };
+      if ((k === "crm_copia" || k === "classroom") && b.fatto !== false && !l.email_lavoro) return { status: "error", message: "Prima registra la tua email di lavoro (passo «Crea la tua email di lavoro»)." };
       if (b.fatto === false) delete f[k]; else f[k] = new Date().toISOString();
-      await db("PATCH", "leader?id=eq." + enc(s.id), { passi_fatti: f }, "return=minimal");
+      const agg: J = { passi_fatti: f };
+      if (k === "classroom") agg.classroom_il = b.fatto === false ? null : new Date().toISOString();
+      await db("PATCH", "leader?id=eq." + enc(s.id), agg, "return=minimal");
+      if (k === "classroom" && b.fatto !== false && !s.ceo) await avvisaCeo("🎓 <b>" + escTg(l.nome_point || l.nome) + "</b> dice di essere entrato in Classroom con " + escTg(l.email_lavoro));
       if (!s.ceo) await evento(s.id, "passo_fatto", { chiave: k });
       return { status: "success", fatti: f };
     }
@@ -439,7 +452,10 @@ async function routeXdisk(b: J): Promise<J> {
 }
 
 /* ---------------- X-BOX (CEO) ---------------- */
-const listaPoint = () => db("GET", "leader?select=id,nome,nome_point,stato,alison_num,pacchetto,voci,classe_id,stato_percorso,nota_ceo,xdisk_ultimo_accesso,creato_il,xdisk_hash,anthropic_key,alison_istruzioni,citta,ruolo,abbonamento,passi,passi_fatti&order=alison_num.asc");
+const listaPoint = () => db("GET", "leader?select=id,nome,nome_point,stato,alison_num,pacchetto,voci,classe_id,stato_percorso,nota_ceo,xdisk_ultimo_accesso,creato_il,xdisk_hash,anthropic_key,alison_istruzioni,citta,ruolo,abbonamento,passi,passi_fatti,email_lavoro,classroom_il,whatsapp,email_pubblica&order=alison_num.asc");
+const emailOk = (v: unknown) => /^[^\s@<>"']{1,64}@[a-z0-9.-]+\.[a-z]{2,}$/i.test(String(v || "").trim());
+/** Classi di Classroom della Presidenza, una per ruolo: { corsista: {nome, codice, link}, aspirante: {...}, leader: {...} } */
+async function classiClassroom(): Promise<J> { return (await impostazione("classroom_classi")) || {}; }
 const TIPI_DOC: J = { "application/pdf": "pdf", "application/msword": "doc", "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx", "application/vnd.ms-powerpoint": "ppt", "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx", "application/vnd.ms-excel": "xls", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "audio/mpeg": "mp3", "video/mp4": "mp4", "text/plain": "txt" };
 async function caricaDoc(b: J, cartella: string): Promise<J> {
   const mime = String(b.mime || ""), ext = TIPI_DOC[mime];
@@ -491,7 +507,7 @@ async function routeCeo(b: J): Promise<J> {
       const [scheda, diario, leaderRiga] = await Promise.all([
         db("GET", "point_scheda?select=*&point_id=eq." + enc(id)),
         db("GET", "point_lead_attivita?select=*&point_id=eq." + enc(id) + "&order=il.desc&limit=300"),
-        db("GET", "leader?select=id,nome,nome_point,stato,titolo,bio,storia,foto_url,video_url,luxury_url,vetrina_url,citta,whatsapp,email_pubblica,social,frase,orari,eventi,galleria,accento,testo_conferenza,codice_accettato_il&id=eq." + enc(id)),
+        db("GET", "leader?select=id,nome,nome_point,stato,titolo,bio,storia,foto_url,video_url,luxury_url,vetrina_url,email_lavoro,classroom_il,citta,whatsapp,email_pubblica,social,frase,orari,eventi,galleria,accento,testo_conferenza,codice_accettato_il&id=eq." + enc(id)),
       ]);
       return { status: "success", contatti, eventi, modifiche, scheda: scheda[0] || null, diario, leader: leaderRiga[0] || null };
     }
@@ -553,6 +569,49 @@ async function routeCeo(b: J): Promise<J> {
       return { status: "success", id };
     }
     case "acad_doc_carica": return caricaDoc(b, "kit");
+    case "point_rubrica": {
+      const L = await listaPoint();
+      const [lead, C] = await Promise.all([db("GET", "point_lead?select=point_id,creato_il&limit=50000"), classiClassroom()]);
+      const da7 = iso(7 * 864e5);
+      return { status: "success", classroom: C, point: L.map((l: J) => { const ld = lead.filter((x: J) => x.point_id === l.id);
+        return { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + " Point"), stato: l.stato, ruolo: l.ruolo || "corsista", pacchetto: l.pacchetto || "tutto", classe_id: l.classe_id,
+          abbonamento: l.abbonamento || null, email_lavoro: l.email_lavoro || null, classroom_il: l.classroom_il || null, whatsapp: l.whatsapp || null, email_pubblica: l.email_pubblica || null, citta: l.citta || null,
+          crm_copia: !!(l.passi_fatti && l.passi_fatti.crm_copia), contatti: ld.length, contatti7: ld.filter((x: J) => x.creato_il >= da7).length, ultimo: ld.reduce((m: string, x: J) => x.creato_il > m ? x.creato_il : m, "") || null, ultimo_accesso: l.xdisk_ultimo_accesso, creato_il: l.creato_il };
+      }) };
+    }
+    case "point_rubrica_salva": {
+      const id = slug(b.id), p: J = {};
+      if (b.email_lavoro !== undefined) { const em = String(b.email_lavoro || "").trim().toLowerCase(); if (em && !emailOk(em)) return { status: "error", message: "Email non valida" }; p.email_lavoro = em || null; }
+      if (b.classroom !== undefined) p.classroom_il = b.classroom ? new Date().toISOString() : null;
+      if (!Object.keys(p).length) return { status: "error", message: "Niente da salvare" };
+      await db("PATCH", "leader?id=eq." + enc(id), p, "return=minimal");
+      return { status: "success" };
+    }
+    case "point_classroom": {
+      if (b.classi && typeof b.classi === "object") {
+        const v: J = {};
+        ["corsista", "aspirante", "leader"].forEach((k) => { const c = b.classi[k] || {}; const link = String(c.link || "").trim();
+          v[k] = { nome: String(c.nome || "").trim().slice(0, 80), codice: String(c.codice || "").trim().replace(/[^A-Za-z0-9]/g, "").slice(0, 12), link: /^https:\/\/classroom\.google\.com\//.test(link) ? link.slice(0, 300) : "" }; });
+        await db("POST", "impostazioni?on_conflict=chiave", [{ chiave: "classroom_classi", valore: v }], "resolution=merge-duplicates,return=minimal");
+        return { status: "success", classi: v };
+      }
+      return { status: "success", classi: await classiClassroom() };
+    }
+    case "point_cerca": {
+      const q = String(b.q || "").trim().replace(/[%,()*]/g, " ").slice(0, 60); if (q.length < 2) return { status: "success", contatti: [] };
+      const t = q.replace(/[^0-9]/g, ""), like = enc("*" + q + "*");
+      const or = "(nome.ilike." + like + ",email.ilike." + like + (t.length >= 4 ? ",telefono.ilike." + enc("*" + t.slice(-9) + "*") : "") + ")";
+      const r = await db("GET", "point_lead?select=id,point_id,tipo,nome,email,telefono,messaggio,stato,creato_il,consenso&or=" + or + "&order=creato_il.desc&limit=200");
+      return { status: "success", contatti: r.map((x: J) => ({ ...x, tipoNome: TIPI[x.tipo] || x.tipo })) };
+    }
+    case "point_assegna": {
+      const el = (await db("GET", "academy_elementi?select=id,destinatari,titolo&id=eq." + Number(b.elemento_id)))[0];
+      if (!el) return { status: "error", message: "Elemento non trovato" };
+      const nuovi = (Array.isArray(b.point) ? b.point : []).map(slug).filter(Boolean); if (!nuovi.length) return { status: "error", message: "Spunta almeno un Point." };
+      const d = el.destinatari || {}; const pts = Array.from(new Set([...(d.point || []), ...nuovi]));
+      await db("PATCH", "academy_elementi?id=eq." + el.id, { destinatari: { tutti: !!d.tutti, point: pts, classi: d.classi || [], pacchetti: d.pacchetti || [] }, attivo: true }, "return=minimal");
+      return { status: "success", titolo: el.titolo, aggiunti: nuovi.length };
+    }
     case "acad_elemento": {
       const id = Number(b.id);
       if (b.elimina) { await db("DELETE", "academy_elementi?id=eq." + id, undefined, "return=minimal"); return { status: "success" }; }
@@ -682,8 +741,8 @@ async function tally(req: Request, raw: string) {
 }
 
 /* ---------------- ingresso ---------------- */
-const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo"];
-const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "acad_doc_carica", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia"];
+const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo", "xdisk_email_lavoro"];
+const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "acad_doc_carica", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia", "point_rubrica", "point_rubrica_salva", "point_classroom", "point_cerca", "point_assegna"];
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";
   const cors: Record<string, string> = { "Access-Control-Allow-Origin": ORIGINI.includes(o) ? o : ORIGINI[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "Vary": "Origin" };
