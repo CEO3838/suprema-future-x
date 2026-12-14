@@ -141,6 +141,17 @@ function messaggi(el){var M=(D.academy||{}).messaggi||[],FILE=null;
 }
 /* ---------- Primi passi ---------- */
 var PAP={};
+function speciale(x,P,ok){var em=P.email_lavoro||'',au=em?'authuser='+encodeURIComponent(em):'',blocco=!em&&x.k!=='email';
+ if(['email','crm_copia','classroom'].indexOf(x.k)<0)return '';
+ var testa='<details class="lead" id="pp-'+x.k+'"'+(PAP[x.k]||(!ok&&!blocco)?' open':'')+' data-pp="'+x.k+'"'+(blocco?' style="opacity:.6"':'')+'><summary style="cursor:pointer;list-style:none"><div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:none">'+(ok?'✅':blocco?'🔒':'⬜')+'</span><b'+(ok?' style="opacity:.6"':'')+'>'+e(x.t)+'</b></div></summary><div style="white-space:pre-line;margin:8px 0">'+e(x.testo)+'</div>';
+ if(blocco)return testa+'<p class="mu">🔒 Si apre quando hai inviato la tua email di lavoro (passo 1).</p></details>';
+ if(x.k==='email')return testa+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><a class="btn g" href="'+e(x.url)+'" target="_blank" rel="noopener">🔗 Crea l\'account Google (gratis)</a></div>'+
+  '<label for="pe-email">La tua email di lavoro</label><input id="pe-email" type="email" autocomplete="email" placeholder="nome.cognome.sfx@gmail.com" value="'+e(em)+'">'+
+  '<p><button class="btn" type="button" id="pe-invia">'+(em?'💾 Aggiorna l\'email':'📤 Invia alla Presidenza')+'</button></p><div class="msg'+(em?' ok':'')+'" id="pe-msg" role="status">'+(em?'✓ La Presidenza ha la tua email di lavoro: '+e(em):'')+'</div></details>';
+ if(x.k==='crm_copia')return testa+'<p class="mu">Email di lavoro: <b>'+e(em)+'</b></p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn g" href="'+e(x.url+'?'+au)+'" target="_blank" rel="noopener">📊 Crea la copia del CRM</a><button class="btn'+(ok?' g':'')+'" type="button" data-pf="crm_copia">'+(ok?'↩️ Segna da fare':'✓ Fatto')+'</button></div></details>';
+ var c=P.classroom||{},lk=c.link?c.link+(c.link.indexOf('?')>-1?'&':'?')+au:'https://classroom.google.com/?'+au;
+ return testa+(c.codice||c.link?'<div style="background:#0e1f35;border-radius:12px;padding:10px 12px;margin:0 0 8px">'+(c.nome?'<div>Classe: <b>'+e(c.nome)+'</b></div>':'')+(c.codice?'<div>Codice classe: <b style="font-size:20px;letter-spacing:2px;color:#D4AF37">'+e(c.codice)+'</b></div>':'')+'</div>':'<p class="mu">⏳ Il codice della tua classe non è ancora pronto: la Presidenza lo sta preparando.</p>')+
+  '<p class="mu">Entra con: <b>'+e(em)+'</b></p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn g" href="'+e(lk)+'" target="_blank" rel="noopener">🎓 Apri Classroom</a><button class="btn'+(ok?' g':'')+'" type="button" data-pf="classroom">'+(ok?'↩️ Segna da fare':'✓ Sono entrato')+'</button></div></details>'}
 function passi(el){var P=D.primi||{ruolo:'corsista',fatti:{}},F=P.fatti||{},L=window.SFX_PASSI_DI(P.ruolo,P.passi),fatti=L.filter(function(x){return F[x.k]}).length,pc=L.length?Math.round(fatti/L.length*100):0,ab=P.abbonamento;
  var gr=[];L.forEach(function(x){if(gr.indexOf(x.g)<0)gr.push(x.g)});
  var prossimo=L.filter(function(x){return !F[x.k]})[0];
@@ -149,6 +160,7 @@ function passi(el){var P=D.primi||{ruolo:'corsista',fatti:{}},F=P.fatti||{},L=wi
   '<div class="mu">Completati <b>'+fatti+' di '+L.length+'</b></div><div style="height:10px;background:#0e1f35;border-radius:6px;overflow:hidden;margin:6px 0 4px"><div style="height:100%;width:'+pc+'%;background:#D4AF37"></div></div>'+
   (prossimo?'<p style="margin:10px 0 0">👉 Prossimo passo: <a href="#" data-pk="'+prossimo.k+'"><b>'+e(prossimo.t)+'</b></a></p>':'<p style="margin:10px 0 0">🎉 Hai completato tutti i primi passi. Bravo!</p>')+'</div>'+
   gr.map(function(g){var V=L.filter(function(x){return x.g===g});return '<div class="card"><h2>'+e(g)+' <span class="mu" style="font-size:14px;font-weight:500">· '+V.filter(function(x){return F[x.k]}).length+'/'+V.length+'</span></h2>'+V.map(function(x){var ok=!!F[x.k],int=/^#/.test(x.url||'');
+   var sp=speciale(x,P,ok);if(sp)return sp;
    return '<details class="lead" id="pp-'+x.k+'"'+(PAP[x.k]?' open':'')+' data-pp="'+x.k+'"><summary style="cursor:pointer;list-style:none"><div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:none">'+(ok?'✅':x.tipo==='link'?'🧰':x.tipo==='leggi'?'📖':'⬜')+'</span><b'+(ok?' style="opacity:.6"':'')+'>'+e(x.t)+'</b></div></summary>'+
     '<div style="white-space:pre-line;margin:8px 0">'+e(x.testo)+'</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+(x.url?(int?'<button class="btn g" type="button" data-vai="'+x.url.slice(1)+'">Apri «'+e(x.url.slice(1))+'»</button>':'<a class="btn g" href="'+e(x.url)+'" target="_blank" rel="noopener">'+(x.tipo==='link'?'📄 Apri e crea la tua copia':'🔗 Apri il sito')+'</a>'):'')+
     '<button class="btn'+(ok?' g':'')+'" type="button" data-pf="'+x.k+'">'+(ok?'↩️ Segna da fare':'✓ Fatto')+'</button></div></details>'}).join('')+'</div>'}).join('')+
@@ -156,6 +168,8 @@ function passi(el){var P=D.primi||{ruolo:'corsista',fatti:{}},F=P.fatti||{},L=wi
  [].forEach.call(el.querySelectorAll('details[data-pp]'),function(d){d.addEventListener('toggle',function(){if(d.open)PAP[d.dataset.pp]=1;else delete PAP[d.dataset.pp]})});
  [].forEach.call(el.querySelectorAll('[data-pk]'),function(a){a.onclick=function(ev){ev.preventDefault();PAP[a.dataset.pk]=1;passi(el);var d=$('pp-'+a.dataset.pk);if(d)d.scrollIntoView({behavior:'smooth',block:'center'})}});
  [].forEach.call(el.querySelectorAll('[data-vai]'),function(b){b.onclick=function(){if(voceOn(b.dataset.vai))vai(b.dataset.vai);else alert('Questa sezione non è ancora attiva: la apre la Presidenza.')}});
+ var be=$('pe-invia');if(be)be.onclick=function(){var v=$('pe-email').value.trim();if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v)){msg('pe-msg','Scrivi un indirizzo email valido.','err');return}be.disabled=true;msg('pe-msg','Invio…');
+  api({action:'xdisk_email_lavoro',email:v},function(r){be.disabled=false;if(r.status==='success'){P.email_lavoro=r.email_lavoro;P.fatti=r.fatti;D.primi=P;PAP.crm_copia=1;passi(el);var d=$('pp-crm_copia');if(d)d.scrollIntoView({behavior:'smooth',block:'center'})}else msg('pe-msg',r.message||'Errore','err')})};
  [].forEach.call(el.querySelectorAll('[data-pf]'),function(b){b.onclick=function(){var k=b.dataset.pf,ok=!F[k];b.disabled=true;api({action:'xdisk_passo',chiave:k,fatto:ok},function(r){if(r.status==='success'){P.fatti=r.fatti;D.primi=P;if(ok)delete PAP[k];passi(el)}else{b.disabled=false;alert(r.message||'Errore')}})}});
 }
 var ICO={documento:'📄',modulo:'📝',scheda:'🗂',invito:'✉️',link:'🔗',video:'🎬',compito:'✅',obiettivo:'🎯'},LETTURA=['documento','video','link','invito'];

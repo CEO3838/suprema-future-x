@@ -571,9 +571,9 @@ async function routeCeo(b: J): Promise<J> {
     case "acad_doc_carica": return caricaDoc(b, "kit");
     case "point_rubrica": {
       const L = await listaPoint();
-      const [lead, C] = await Promise.all([db("GET", "point_lead?select=point_id,creato_il&limit=50000"), classiClassroom()]);
+      const [lead, C, EL] = await Promise.all([db("GET", "point_lead?select=point_id,creato_il&limit=50000"), classiClassroom(), db("GET", "academy_elementi?select=id,tipo,titolo,kit&order=id.desc&limit=500")]);
       const da7 = iso(7 * 864e5);
-      return { status: "success", classroom: C, point: L.map((l: J) => { const ld = lead.filter((x: J) => x.point_id === l.id);
+      return { status: "success", classroom: C, elementi: EL, point: L.map((l: J) => { const ld = lead.filter((x: J) => x.point_id === l.id);
         return { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + " Point"), stato: l.stato, ruolo: l.ruolo || "corsista", pacchetto: l.pacchetto || "tutto", classe_id: l.classe_id,
           abbonamento: l.abbonamento || null, email_lavoro: l.email_lavoro || null, classroom_il: l.classroom_il || null, whatsapp: l.whatsapp || null, email_pubblica: l.email_pubblica || null, citta: l.citta || null,
           crm_copia: !!(l.passi_fatti && l.passi_fatti.crm_copia), contatti: ld.length, contatti7: ld.filter((x: J) => x.creato_il >= da7).length, ultimo: ld.reduce((m: string, x: J) => x.creato_il > m ? x.creato_il : m, "") || null, ultimo_accesso: l.xdisk_ultimo_accesso, creato_il: l.creato_il };
@@ -591,17 +591,19 @@ async function routeCeo(b: J): Promise<J> {
       if (b.classi && typeof b.classi === "object") {
         const v: J = {};
         ["corsista", "aspirante", "leader"].forEach((k) => { const c = b.classi[k] || {}; const link = String(c.link || "").trim();
-          v[k] = { nome: String(c.nome || "").trim().slice(0, 80), codice: String(c.codice || "").trim().replace(/[^A-Za-z0-9]/g, "").slice(0, 12), link: /^https:\/\/classroom\.google\.com\//.test(link) ? link.slice(0, 300) : "" }; });
+          v[k] = { nome: String(c.nome || "").trim().slice(0, 80), codice: String(c.codice || "").trim().replace(/[^A-Za-z0-9]/g, "").slice(0, 12), link: /^https:\/\/classroom\.google\.com\//.test(link) ? link.slice(0, 300) : "", gruppo: emailOk(c.gruppo) ? String(c.gruppo).trim().toLowerCase() : "" }; });
         await db("POST", "impostazioni?on_conflict=chiave", [{ chiave: "classroom_classi", valore: v }], "resolution=merge-duplicates,return=minimal");
         return { status: "success", classi: v };
       }
       return { status: "success", classi: await classiClassroom() };
     }
     case "point_cerca": {
-      const q = String(b.q || "").trim().replace(/[%,()*]/g, " ").slice(0, 60); if (q.length < 2) return { status: "success", contatti: [] };
+      const q = String(b.q || "").trim().replace(/[%,()*]/g, " ").slice(0, 60), pid = b.point ? slug(b.point) : "";
+      if (pid && q.length < 2) { const r = await db("GET", "point_lead?select=id,point_id,tipo,nome,email,telefono,messaggio,stato,creato_il,consenso&point_id=eq." + enc(pid) + "&order=creato_il.desc&limit=500"); return { status: "success", contatti: r.map((x: J) => ({ ...x, tipoNome: TIPI[x.tipo] || x.tipo })) }; }
+      if (q.length < 2) return { status: "success", contatti: [] };
       const t = q.replace(/[^0-9]/g, ""), like = enc("*" + q + "*");
       const or = "(nome.ilike." + like + ",email.ilike." + like + (t.length >= 4 ? ",telefono.ilike." + enc("*" + t.slice(-9) + "*") : "") + ")";
-      const r = await db("GET", "point_lead?select=id,point_id,tipo,nome,email,telefono,messaggio,stato,creato_il,consenso&or=" + or + "&order=creato_il.desc&limit=200");
+      const r = await db("GET", "point_lead?select=id,point_id,tipo,nome,email,telefono,messaggio,stato,creato_il,consenso&or=" + or + (pid ? "&point_id=eq." + enc(pid) : "") + "&order=creato_il.desc&limit=200");
       return { status: "success", contatti: r.map((x: J) => ({ ...x, tipoNome: TIPI[x.tipo] || x.tipo })) };
     }
     case "point_assegna": {
