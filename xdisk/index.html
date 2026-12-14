@@ -99,8 +99,8 @@ function entra(){
 function dopoEntra(x){if(!x||x.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(x&&x.message||'Accesso non riuscito')+'</p></div>';return}tok=x.token;try{sessionStorage.setItem(K,tok)}catch(_){}carica()}
 function carica(){api({action:'xdisk_dati'},function(r){if(r.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(r.message||'Errore')+'</p></div>';return}D=r;$('tt').textContent='X-DISK · '+D.point.nome_point;document.title='X-DISK · '+D.point.nome_point;disegna()})}
 
-var TABS=[['cruscotto','📊 Cruscotto'],['passi','🚀 Primi passi'],['messaggi','📨 Posta Presidenza'],['obiettivi','🎯 Obiettivi e compiti'],['academy','🎓 Academy'],['classe','👥 La mia classe'],['contatti','📇 CRM'],['agenda','📅 Agenda'],['pagina','📝 La mia pagina'],['alison','🤖 Alison'],['materiali','🔗 Materiali'],['accesso','🔒 Accesso']];
-function voceOn(k){if(k==='agenda')k='contatti';if(k==='passi')return !!window.SFX_PASSI;if(k==='cruscotto'||k==='accesso'||!D.academy||!D.academy.voci)return true;return !!D.academy.voci[k]}
+var TABS=[['cruscotto','📊 Cruscotto'],['passi','🚀 Primi passi'],['messaggi','📨 Posta Presidenza'],['obiettivi','🎯 Obiettivi e compiti'],['academy','🎓 Academy'],['gruppi','💬 Gruppi'],['classe','👥 La mia classe'],['contatti','📇 CRM'],['agenda','📅 Agenda'],['pagina','📝 La mia pagina'],['alison','🤖 Alison'],['materiali','🔗 Materiali'],['accesso','🔒 Accesso']];
+function voceOn(k){if(k==='gruppi')return !!(D.gruppi&&D.gruppi.length);if(k==='agenda')k='contatti';if(k==='passi')return !!window.SFX_PASSI;if(k==='cruscotto'||k==='accesso'||!D.academy||!D.academy.voci)return true;return !!D.academy.voci[k]}
 var HIS=[],HP=-1,NAVF=false;
 function navBar(){return '<div class="xnav" role="navigation" aria-label="Navigazione"><button type="button" data-nav="back"'+(HP>0?'':' disabled')+'>← Indietro</button><button type="button" data-nav="fwd"'+(HP<HIS.length-1?'':' disabled')+'>Avanti →</button><button type="button" class="xh" data-nav="point">🏠 Torna al Point</button><button type="button" data-nav="esci">🚪 Esci</button></div>'}
 function disegna(){
@@ -112,10 +112,10 @@ function disegna(){
  if(A.stato_percorso==='sospeso')h+='<div class="banner">⏸ <b>Il tuo spazio è in pausa.</b> Per riprendere il percorso scrivi alla Presidenza qui in «Dalla Presidenza».</div>';
  if(D.ceo)h+='<div class="banner">👁 <b>ANTEPRIMA CEO.</b> Vedi la X-DISK come la vedrà il corsista, ma con i dati completi. Questo accesso non viene contato come accesso del corsista.</div>';
  if(D.libero)h+='<div class="banner">🔓 <b>Accesso libero.</b> Nomi e numeri dei contatti si vedono abbreviati, per proteggere le persone. Imposta la tua password in <a href="#" data-t="accesso">🔒 Accesso</a> per vederli per intero.</div>';
- h+='<nav class="tabs">'+TABS.filter(function(t){return voceOn(t[0])}).map(function(t){return '<button type="button" data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+(t[0]==='messaggi'&&A.nonLetti?' <b style="background:#F07167;color:#fff;border-radius:10px;padding:0 6px">'+A.nonLetti+'</b>':'')+'</button>'}).join('')+'</nav>'+navBar()+'<div id="corpo"></div>'+navBar();
+ h+='<nav class="tabs">'+TABS.filter(function(t){return voceOn(t[0])}).map(function(t){return '<button type="button" data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+(t[0]==='gruppi'&&nlG()?' <b style="background:#F07167;color:#fff;border-radius:10px;padding:0 6px">'+nlG()+'</b>':'')+(t[0]==='messaggi'&&A.nonLetti?' <b style="background:#F07167;color:#fff;border-radius:10px;padding:0 6px">'+A.nonLetti+'</b>':'')+'</button>'}).join('')+'</nav>'+navBar()+'<div id="corpo"></div>'+navBar();
  app.innerHTML=h;
  [].forEach.call(app.querySelectorAll('[data-t]'),function(b){b.onclick=function(ev){ev.preventDefault();tab=b.dataset.t;disegna()}});
- ({cruscotto:cruscotto,passi:passi,messaggi:messaggi,obiettivi:obiettivi,academy:academy,classe:classe,contatti:contatti,agenda:agenda,pagina:pagina,alison:alison,materiali:materiali,accesso:accesso})[tab]($('corpo'));
+ ({cruscotto:cruscotto,passi:passi,gruppi:gruppi,messaggi:messaggi,obiettivi:obiettivi,academy:academy,classe:classe,contatti:contatti,agenda:agenda,pagina:pagina,alison:alison,materiali:materiali,accesso:accesso})[tab]($('corpo'));
 }
 
 function cruscotto(el){var n=D.numeri,a=D.alison,A=D.academy||{},g=new Date().toISOString().slice(0,10);
@@ -138,6 +138,48 @@ function messaggi(el){var M=(D.academy||{}).messaggi||[],FILE=null;
  $('ms').onclick=function(){var t=$('mt').value.trim(),b=this;if(!t&&!FILE)return;if(FILE&&FILE.size>25e6){msg('mm','Il file supera 25 MB.','err');return}b.disabled=true;
   var manda=function(x){api(Object.assign({action:'xdisk_msg',testo:t},x||{}),function(r){b.disabled=false;if(r.status==='success'){M.push({da:D.ceo?'ceo':'corsista',testo:r.testo||t,allegato:r.allegato||null,creato_il:new Date().toISOString()});messaggi(el);msg('mm','✓ Inviato','ok')}else msg('mm',r.message||'Errore','err')})};
   if(!FILE){manda();return}msg('mm','Carico il file…');var rd=new FileReader();rd.onload=function(){manda({nome:FILE.name,mime:FILE.type,dati:String(rd.result).split(',')[1]})};rd.onerror=function(){b.disabled=false;msg('mm','File non leggibile','err')};rd.readAsDataURL(FILE)};
+}
+/* ---------- Gruppi ---------- */
+var GR={id:0,t:null};
+function nlG(){return (D.gruppi||[]).reduce(function(a,g){return a+(g.nonLetti||0)},0)}
+function tipoFile(a){var u=String((a&&(a.mime||a.url))||'').toLowerCase();return /image\/|\.(jpe?g|png|webp)$/.test(u)?'img':/video\/|\.mp4$/.test(u)?'video':/audio\/|\.mp3$/.test(u)?'audio':'doc'}
+function fileHtml(a){if(!a||!a.url)return '';var t=tipoFile(a),u=e(a.url);
+ if(t==='img')return '<a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" alt="'+e(a.nome||'foto')+'" loading="lazy" style="display:block;max-width:100%;max-height:320px;border-radius:10px;margin-top:6px"></a>';
+ if(t==='video')return '<video src="'+u+'" controls preload="metadata" playsinline style="display:block;max-width:100%;max-height:320px;border-radius:10px;margin-top:6px"></video>';
+ if(t==='audio')return '<audio src="'+u+'" controls style="display:block;max-width:100%;margin-top:6px"></audio>';
+ return '<a class="btn g" style="display:inline-block;margin-top:6px;padding:5px 12px" href="'+u+'" target="_blank" rel="noopener">📎 '+e(a.nome||'documento')+'</a>'}
+function riduciFoto(f,cb){if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size<1.2e6){cb(f);return}var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){cb(b&&b.size<f.size?new File([b],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f)},'image/jpeg',.82)};im.onerror=function(){cb(f)};im.src=u}
+function gruppi(el){clearInterval(GR.t);var L=D.gruppi||[];
+ if(GR.id&&L.some(function(g){return g.id===GR.id})){chatG(el);return}GR.id=0;
+ el.innerHTML='<div class="card"><h2>💬 I tuoi gruppi</h2><p class="mu">Qui parli con la Presidenza e con gli altri Point dei tuoi gruppi: messaggi, foto, video e documenti. Ti aggiunge la Presidenza.</p>'+
+  L.map(function(g){return '<button type="button" class="lead" data-g="'+g.id+'" style="display:flex;gap:12px;align-items:center;width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit"><span style="font-size:26px">'+e(g.icona||'👥')+'</span><b style="flex:1">'+e(g.nome)+'</b>'+(g.nonLetti?'<span class="pill" style="background:#F07167;color:#fff">'+g.nonLetti+' nuovi</span>':'<span class="mu">Apri ›</span>')+'</button>'}).join('')+'</div>';
+ [].forEach.call(el.querySelectorAll('[data-g]'),function(b){b.onclick=function(){GR.id=+b.dataset.g;chatG(el)}});
+}
+function chatG(el){var FILE=null,R=null,aperto=GR.id;
+ var bolla=function(m){var mio=m.da===R.io,ceo=m.da==='ceo';
+  return '<div style="display:flex;flex-direction:column;align-items:'+(mio?'flex-end':'flex-start')+';margin:8px 0"><div style="max-width:86%;background:'+(ceo?'rgba(212,175,55,.18)':mio?'#16365c':'#0e1f35')+';border:1px solid '+(ceo?'#D4AF37':'rgba(255,255,255,.08)')+';border-radius:14px;padding:8px 12px">'+
+   '<b style="font-size:12px;display:block;opacity:.85;color:'+(ceo?'#D4AF37':'inherit')+'">'+(m.fissato?'📌 ':'')+e(mio?'Tu':m.nome)+' · '+quando(m.creato_il)+'</b>'+(m.testo?'<div style="white-space:pre-wrap">'+e(m.testo)+'</div>':'')+fileHtml(m.allegato)+
+   (R.ruolo==='moderatore'?'<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn g" style="padding:3px 10px;font-size:12px" data-fx="'+m.id+'" data-v="'+(m.fissato?0:1)+'">'+(m.fissato?'📌 Togli':'📌 Fissa')+'</button>'+(ceo?'':'<button type="button" class="btn g" style="padding:3px 10px;font-size:12px" data-nx="'+m.id+'">🙈 Nascondi</button>')+'</div>':'')+'</div></div>'};
+ var disegnaC=function(){var g=R.gruppo,c=$('gc'),giu=!c||c.scrollHeight-c.scrollTop-c.clientHeight<80,bozza=$('gt')?$('gt').value:'';
+  el.innerHTML='<div class="card"><p style="margin:0 0 8px"><a href="#" id="gback">‹ Tutti i gruppi</a></p><h2>'+e(g.icona||'👥')+' '+e(g.nome)+'</h2>'+(g.descrizione?'<p class="mu">'+e(g.descrizione)+'</p>':'')+
+   '<details><summary class="mu" style="cursor:pointer">👥 '+R.membri.length+' membri'+(R.ruolo==='moderatore'?' · tu sei moderatore 🛡':'')+'</summary><div class="mu" style="margin-top:6px">👑 Presidenza (amministratore)<br>'+R.membri.map(function(m){return (m.ruolo==='moderatore'?'🛡 ':'• ')+e(m.nome)}).join('<br>')+'</div></details>'+
+   (R.fissati.length?'<div style="background:rgba(212,175,55,.1);border-left:3px solid #D4AF37;border-radius:8px;padding:8px 12px;margin:10px 0"><b>📌 In evidenza</b>'+R.fissati.map(function(m){return '<div style="margin-top:6px"><span class="mu">'+e(m.nome)+':</span> '+e((m.testo||'').slice(0,240))+(m.allegato?' 📎':'')+'</div>'}).join('')+'</div>':'')+
+   '<div class="chat" id="gc" style="max-height:60vh;overflow:auto">'+(R.messaggi.length?R.messaggi.map(bolla).join(''):'<p class="a">Ancora nessun messaggio. Scrivi tu per primo!</p>')+'</div>'+
+   (R.puoScrivere?'<textarea id="gt" placeholder="Scrivi al gruppo…" style="min-height:60px">'+e(bozza)+'</textarea>'+(g.media?'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><label class="btn g" style="cursor:pointer;margin:0">📷 Foto o video<input type="file" id="gf" hidden accept="image/jpeg,image/png,image/webp,video/mp4,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.mp3"></label><span class="mu" id="gfn"></span></div>':'')+
+    '<p><button class="btn" type="button" id="gs">Invia</button></p><p class="mu" style="font-size:12px">Regole del gruppo: rispetto per tutti, niente promesse di guadagno, niente religione e politica, i contenuti fatti con l\'IA si dichiarano. Foto fino a 25 MB, video MP4 fino a 25 MB (per video più lunghi metti il link di YouTube).</p>':'<p class="mu">🔒 In questo gruppo scrive solo la Presidenza'+(R.ruolo==='moderatore'?' e i moderatori':'')+'.</p>')+'<div class="msg" id="gm" role="status"></div></div>';
+  var c2=$('gc');if(giu)c2.scrollTop=c2.scrollHeight;
+  $('gback').onclick=function(ev){ev.preventDefault();clearInterval(GR.t);GR.id=0;gruppi(el)};
+  if($('gf'))$('gf').onchange=function(){FILE=this.files[0]||null;$('gfn').textContent=FILE?'📎 '+FILE.name+(FILE.size>25e6&&!/^image/.test(FILE.type)?' · troppo grande (max 25 MB)':''):''};
+  if($('gs'))$('gs').onclick=function(){var t=$('gt').value.trim(),b=this;if(!t&&!FILE)return;b.disabled=true;
+   var manda=function(x){api(Object.assign({action:'xdisk_gruppo_scrivi',id:aperto,testo:t},x||{}),function(r){b.disabled=false;if(r.status==='success'){$('gt').value='';FILE=null;leggi()}else msg('gm',r.message||'Errore','err')})};
+   if(!FILE){manda();return}msg('gm','Carico il file…');riduciFoto(FILE,function(f){if(f.size>25e6){b.disabled=false;msg('gm','Il file supera 25 MB: per i video lunghi metti il link di YouTube.','err');return}var rd=new FileReader();rd.onload=function(){manda({nome:f.name,mime:f.type,dati:String(rd.result).split(',')[1]})};rd.onerror=function(){b.disabled=false;msg('gm','File non leggibile','err')};rd.readAsDataURL(f)})};
+  [].forEach.call(el.querySelectorAll('[data-fx]'),function(b){b.onclick=function(){api({action:'xdisk_gruppo_mod',msg_id:+b.dataset.fx,fissa:b.dataset.v==='1'},function(r){if(r.status==='success')leggi();else msg('gm',r.message,'err')})}});
+  [].forEach.call(el.querySelectorAll('[data-nx]'),function(b){b.onclick=function(){if(!confirm('Nascondere questo messaggio al gruppo? La Presidenza lo vede comunque.'))return;api({action:'xdisk_gruppo_mod',msg_id:+b.dataset.nx,nascondi:true},function(r){if(r.status==='success')leggi();else msg('gm',r.message,'err')})}});
+ };
+ var leggi=function(){api({action:'xdisk_gruppo',id:aperto},function(r){if(GR.id!==aperto||tab!=='gruppi')return;if(r.status!=='success'){el.innerHTML='<div class="card"><p class="mu">'+e(r.message||'Errore')+'</p></div>';return}
+  var vecchi=R?R.messaggi.length+'|'+(R.messaggi.length?R.messaggi[R.messaggi.length-1].id:0)+'|'+R.fissati.length:'';R=r;(D.gruppi||[]).forEach(function(g){if(g.id===aperto)g.nonLetti=0});
+  if(vecchi!==R.messaggi.length+'|'+(R.messaggi.length?R.messaggi[R.messaggi.length-1].id:0)+'|'+R.fissati.length||!$('gc'))disegnaC()})};
+ el.innerHTML='<div class="card"><p class="mu">Apro il gruppo…</p></div>';leggi();clearInterval(GR.t);GR.t=setInterval(function(){if(tab==='gruppi'&&GR.id===aperto&&document.visibilityState==='visible')leggi()},15000);
 }
 /* ---------- Primi passi ---------- */
 var PAP={};

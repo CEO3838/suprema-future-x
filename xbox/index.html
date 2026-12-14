@@ -1772,6 +1772,101 @@ P.rubricapoint={t:'Rubrica Point',ic:'📇',d:'Email di lavoro, Classroom, conta
       if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,function(){prompt('Copia le email:',t)});else prompt('Copia le email:',t)};
   });
 }};
+/* ---------- 💬 Gruppi dei Point: chat con foto e video · amministratore = CEO · moderatori limitati ---------- */
+var GRX={g:0,vista:'chat',t:null,sel:{},q:''};
+P.gruppipoint={t:'Gruppi',ic:'💬',d:'Chat dei Point con foto e video: crei i gruppi, inviti i membri, nomini i moderatori',parent:'home',menu:1,r:function(el){
+  clearInterval(GRX.t);el.onclick=null;el.onchange=null;
+  var CS={tutti:'✍️ Scrivono tutti i membri',moderatori:'🛡 Scrivono solo moderatori e Presidenza',admin:'📢 Scrive solo la Presidenza (bacheca)'};
+  var M=function(t,k){var m=$('grm');if(m){m.textContent=t;m.className='msg '+(k||'')}};
+  var tipoF=function(a){var u=String((a&&(a.mime||a.url))||'').toLowerCase();return /image\/|\.(jpe?g|png|webp)$/.test(u)?'img':/video\/|\.mp4$/.test(u)?'video':/audio\/|\.mp3$/.test(u)?'audio':'doc'};
+  var fileH=function(a){if(!a||!a.url)return '';var t=tipoF(a),u=esc(a.url);if(t==='img')return '<a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" alt="'+esc(a.nome||'foto')+'" loading="lazy" style="display:block;max-width:100%;max-height:300px;border-radius:10px;margin-top:6px"></a>';
+    if(t==='video')return '<video src="'+u+'" controls preload="metadata" playsinline style="display:block;max-width:100%;max-height:300px;border-radius:10px;margin-top:6px"></video>';if(t==='audio')return '<audio src="'+u+'" controls style="display:block;max-width:100%;margin-top:6px"></audio>';
+    return '<a class="nb" style="display:inline-block;margin-top:6px" href="'+u+'" target="_blank" rel="noopener">📎 '+esc(a.nome||'documento')+'</a>'};
+  var form=function(g){g=g||{chi_scrive:'tutti',media:true,attivo:true,icona:'👥'};return '<div style="'+FORM+'"><label>Nome del gruppo<input id="gn" value="'+esc(g.nome||'')+'" placeholder="es. Leader Point"></label><label>Icona (un\'emoji)<input id="gi" value="'+esc(g.icona||'👥')+'" maxlength="4"></label>'+scelta('gcs','Chi può scrivere',g.chi_scrive,Object.keys(CS).map(function(k){return [k,CS[k]]}))+'</div>'+
+    '<label>Descrizione (la vedono i membri)<textarea class="big" id="gd" style="min-height:60px">'+esc(g.descrizione||'')+'</textarea></label>'+
+    '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gme"'+(g.media?' checked':'')+' style="width:20px;height:20px"> 📷 I membri possono mandare foto, video e documenti</label>'+
+    (g.id?'<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gat"'+(g.attivo?' checked':'')+' style="width:20px;height:20px"> Gruppo attivo (se lo spegni, sparisce dalle X-DISK ma non si cancella)</label>':'')};
+  var leggiForm=function(id){return {action:'gruppo_salva',id:id||undefined,nome:$('gn').value,icona:$('gi').value,chi_scrive:$('gcs').value,descrizione:$('gd').value,media:$('gme').checked,attivo:$('gat')?$('gat').checked:true,sessionToken:ses}};
+
+  api({action:'gruppi_lista',sessionToken:ses},function(R){
+    if(R.status!=='success'){el.innerHTML='<h2 class="pt">💬 Gruppi</h2>';var bx=document.createElement('div');el.appendChild(bx);err(bx,R);return}
+    var G=R.gruppi||[],g=G.filter(function(x){return +x.id===+GRX.g})[0];
+    if(!g){GRX.g=0;
+      el.innerHTML='<h2 class="pt">💬 Gruppi</h2><p class="ps">Le chat dei Point. Tu sei l\'amministratore di tutti i gruppi: crei i gruppi, inviti e togli i membri, nomini i moderatori. I membri li trovano nella loro X-DISK alla voce «💬 Gruppi» e possono scrivere e mandare foto e video. I moderatori possono solo mettere in evidenza e nascondere messaggi dei membri: non aggiungono né tolgono nessuno.</p>'+
+        '<div class="kpis">'+[[G.length,'Gruppi'],[G.reduce(function(a,x){return a+x.membri},0),'Iscrizioni'],[G.reduce(function(a,x){return a+x.nonLetti},0),'💬 Da leggere']].map(function(k){return '<div class="kpi"><b>'+k[0]+'</b><small>'+k[1]+'</small></div>'}).join('')+'</div>'+
+        G.map(function(x){return '<div class="card" style="margin:8px 0;'+(x.attivo?'':'opacity:.55')+'"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="font-size:30px">'+esc(x.icona||'👥')+'</span><div style="flex:1;min-width:180px"><b>'+esc(x.nome)+'</b>'+(x.attivo?'':' <span class="pill">spento</span>')+'<div class="ps">👥 '+x.membri+' membri'+(x.moderatori?' · 🛡 '+x.moderatori+' moderatori':'')+' · '+esc(CS[x.chi_scrive]||'')+(x.ultimo?' · ultimo messaggio '+esc(quando(x.ultimo)):'')+'</div></div>'+
+          (x.nonLetti?'<span class="pill warn">'+x.nonLetti+' nuovi</span>':'')+'<button class="nb gold" type="button" data-ga="'+x.id+'" data-v="chat">💬 Apri</button><button class="nb" type="button" data-ga="'+x.id+'" data-v="membri">➕ Invita membri</button></div></div>'}).join('')+
+        card('➕ Crea un nuovo gruppo',form()+'<button class="nb gold" type="button" id="gnew">Crea il gruppo</button><div class="msg" id="grm"></div>')+
+        card('Come usarli bene','<p class="ps">1. <b>Un gruppo per ogni tipo di persone</b>: tutti i Point, solo i leader, solo gli Enterprise. Un Point può stare in più gruppi.<br>2. <b>Bacheca</b>: scegli «Scrive solo la Presidenza» per i gruppi dove dai solo avvisi.<br>3. <b>📌 In evidenza</b>: le regole e gli avvisi importanti restano in alto a tutti.<br>4. <b>Moderatori</b>: 1–2 persone fidate per gruppo, che ti aiutano a tenere in ordine. Se un moderatore nasconde un messaggio ti arriva l\'avviso su Telegram e tu lo vedi sempre.<br>5. <b>🔇 Silenzia</b>: chi non rispetta le regole può solo leggere, senza toglierlo dal gruppo.<br>6. Ogni messaggio dei membri ti arriva anche su Telegram.</p>');
+      el.onclick=function(e){var b=e.target.closest('[data-ga]');if(b){GRX.g=+b.dataset.ga;GRX.vista=b.dataset.v;GRX.sel={};P.gruppipoint.r(el)}};
+      $('gnew').onclick=function(){api(leggiForm(),function(r){if(r.status==='success'){GRX.g=r.id;GRX.vista='membri';P.gruppipoint.r(el)}else M(r.message,'err')})};
+      return}
+
+    /* ---- dentro un gruppo ---- */
+    var V=[['chat','💬 Chat'],['membri','👥 Membri e inviti'],['imp','⚙️ Impostazioni']];
+    el.innerHTML='<p><button class="nb" type="button" id="gindietro">‹ Tutti i gruppi</button></p><h2 class="pt">'+esc(g.icona||'👥')+' '+esc(g.nome)+'</h2><p class="ps">👥 '+g.membri+' membri · '+esc(CS[g.chi_scrive])+' · 👑 amministratore: tu</p><div class="tabs2">'+V.map(function(x){return '<button type="button" data-tv="'+x[0]+'"'+(x[0]===GRX.vista?' class="on"':'')+'>'+x[1]+'</button>'}).join('')+'</div><div id="gbx"><p class="empty">Caricamento…</p></div>';
+    $('gindietro').onclick=function(){clearInterval(GRX.t);GRX.g=0;P.gruppipoint.r(el)};
+    el.querySelector('.tabs2').onclick=function(e){var b=e.target.closest('button');if(!b)return;GRX.vista=b.dataset.tv;P.gruppipoint.r(el)};
+    var box=$('gbx');
+
+    if(GRX.vista==='imp'){
+      box.innerHTML=card('Impostazioni del gruppo',form(g)+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="nb gold" type="button" id="gsv">💾 Salva</button><button class="nb" type="button" id="gdel">🗑 Elimina il gruppo</button></div><div class="msg" id="grm"></div>');
+      $('gsv').onclick=function(){api(leggiForm(g.id),function(r){if(r.status==='success'){M('✓ Salvato','ok');setTimeout(function(){P.gruppipoint.r(el)},500)}else M(r.message,'err')})};
+      $('gdel').onclick=function(){if(prompt('Si cancellano il gruppo e tutti i suoi messaggi, per sempre. Per confermare scrivi ELIMINA')!=='ELIMINA')return;api({action:'gruppo_salva',id:g.id,elimina:true,sessionToken:ses},function(r){if(r.status==='success'){GRX.g=0;P.gruppipoint.r(el)}else M(r.message,'err')})};
+      return}
+
+    if(GRX.vista==='membri'){
+      api({action:'gruppo_chat',id:g.id,sessionToken:ses},function(C){if(!$('gbx'))return;if(C.status!=='success'){err(box,C);return}var MB=C.membri||[],dentro={};MB.forEach(function(m){dentro[m.id]=m});
+        box.innerHTML=card('➕ Invita membri','<p class="ps">Premi il pulsante: si apre qui sotto l\'elenco di tutti i Point creati. Spunti chi vuoi e premi «Aggiungi»: entrano subito nel gruppo e ricevono un avviso nella loro X-DISK. Non devono accettare niente.</p><button class="nb gold" type="button" id="ginv">➕ Invita membri</button><div id="gpick"></div><div class="msg" id="grm"></div>')+
+          card('Membri ('+MB.length+')','<p class="ps">🛡 Moderatore: può mettere in evidenza e nascondere i messaggi dei membri. Non può aggiungere né togliere nessuno: lo fai solo tu. 🔇 Silenziato: può solo leggere.</p>'+(MB.map(function(m){return '<div class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="flex:1;min-width:160px">'+(m.ruolo==='moderatore'?'🛡 ':'')+(m.silenziato?'🔇 ':'')+esc(m.nome)+'</b>'+
+            '<select data-gr="'+esc(m.id)+'" style="width:auto;padding:8px;border-radius:10px;border:1px solid var(--gold);background:#0E1726;color:#fff"><option value="membro"'+(m.ruolo==='membro'?' selected':'')+'>Membro</option><option value="moderatore"'+(m.ruolo==='moderatore'?' selected':'')+'>🛡 Moderatore</option></select>'+
+            '<button class="nb" type="button" data-gs="'+esc(m.id)+'" data-v="'+(m.silenziato?0:1)+'">'+(m.silenziato?'🔊 Riattiva':'🔇 Silenzia')+'</button><button class="nb" type="button" data-gx="'+esc(m.id)+'" data-n="'+esc(m.nome)+'">❌ Togli</button></div>'}).join('')||'<p class="empty">Ancora nessun membro: premi «➕ Invita membri».</p>'));
+        var M2=function(t,k){M(t,k)};
+        $('ginv').onclick=function(){var pk=$('gpick');if(pk.innerHTML){pk.innerHTML='';return}pk.innerHTML='<p class="empty">Carico i Point…</p>';
+          api({action:'point_rubrica',sessionToken:ses},function(r){if(r.status!=='success'){pk.innerHTML='';M2(r.message,'err');return}var L=r.point||[],RU={corsista:'Corsista',aspirante:'Aspirante',leader:'Leader'};
+            var lista=function(){var q=String(GRX.q||'').toLowerCase(),V2=L.filter(function(x){return !q||(x.nome_point+' '+x.nome+' '+(x.email_lavoro||'')+' '+(x.citta||'')).toLowerCase().indexOf(q)>-1});
+              $('gpl').innerHTML=V2.map(function(x){var gia=!!dentro[x.id];return '<label style="display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px dashed rgba(212,175,55,.2);margin:0;'+(gia?'opacity:.55':'')+'"><input type="checkbox" data-gp="'+esc(x.id)+'"'+(gia||GRX.sel[x.id]?' checked':'')+(gia?' disabled':'')+' style="width:22px;height:22px"><b style="flex:1">'+esc(x.nome_point)+'</b><span class="pill">'+esc(RU[x.ruolo]||x.ruolo)+'</span>'+(x.abbonamento?'<span class="pill">⭐ Enterprise</span>':'')+(gia?'<span class="ps">già dentro</span>':'')+'</label>'}).join('')||'<p class="empty">Nessun Point trovato.</p>';
+              $('gpn').textContent=Object.keys(GRX.sel).length};
+            pk.innerHTML='<div style="border:1px solid var(--gold);border-radius:14px;padding:12px;margin-top:10px"><div style="'+FORM+'"><label>Cerca<input id="gpq" value="'+esc(GRX.q)+'" placeholder="nome, città o email"></label>'+scelta('gpf','Spunta in un colpo','',[['','— scegli —'],['tutti','Tutti i Point'],['corsista','Tutti i corsisti'],['aspirante','Tutti gli aspiranti'],['leader','Tutti i leader'],['ent','Tutti gli Enterprise'],['nessuno','Togli tutte le spunte']])+'</div><div id="gpl" style="max-height:380px;overflow:auto;margin-top:8px"></div><p style="margin-top:10px"><button class="nb gold" type="button" id="gadd">✓ Aggiungi i selezionati (<span id="gpn">0</span>)</button> <button class="nb" type="button" id="gchiudi">Chiudi</button></p></div>';
+            lista();
+            $('gpq').oninput=function(){GRX.q=this.value;lista()};
+            $('gpf').onchange=function(){var v=this.value;if(v==='nessuno')GRX.sel={};else L.forEach(function(x){if(dentro[x.id])return;if(v==='tutti'||x.ruolo===v||(v==='ent'&&x.abbonamento))GRX.sel[x.id]=1});this.value='';lista()};
+            $('gpl').onchange=function(e){var t=e.target;if(!t.dataset.gp)return;if(t.checked)GRX.sel[t.dataset.gp]=1;else delete GRX.sel[t.dataset.gp];$('gpn').textContent=Object.keys(GRX.sel).length};
+            $('gchiudi').onclick=function(){pk.innerHTML=''};
+            $('gadd').onclick=function(){var ids=Object.keys(GRX.sel);if(!ids.length){M2('Spunta almeno un Point.','err');return}api({action:'gruppo_membri',id:g.id,aggiungi:ids,sessionToken:ses},function(q){if(q.status==='success'){GRX.sel={};M2('✓ Aggiunti '+q.aggiunti+' Point.','ok');setTimeout(function(){P.gruppipoint.r(el)},600)}else M2(q.message,'err')})};
+          })};
+        box.onchange=function(e){var s=e.target.closest('[data-gr]');if(!s)return;api({action:'gruppo_membri',id:g.id,point:s.dataset.gr,ruolo:s.value,sessionToken:ses},function(q){if(q.status==='success')P.gruppipoint.r(el);else M2(q.message,'err')})};
+        box.onclick=function(e){var b=e.target.closest('[data-gs],[data-gx]');if(!b)return;
+          if(b.dataset.gs)api({action:'gruppo_membri',id:g.id,point:b.dataset.gs,silenziato:b.dataset.v==='1',sessionToken:ses},function(q){if(q.status==='success')P.gruppipoint.r(el);else M2(q.message,'err')});
+          if(b.dataset.gx){if(!confirm('Togliere '+b.dataset.n+' dal gruppo?'))return;api({action:'gruppo_membri',id:g.id,togli:[b.dataset.gx],sessionToken:ses},function(q){if(q.status==='success')P.gruppipoint.r(el);else M2(q.message,'err')})}};
+      });
+      return}
+
+    /* ---- chat ---- */
+    var C=null,FILE=null;
+    var bolla=function(m){var ceo=m.da==='ceo';return '<div style="display:flex;flex-direction:column;align-items:'+(ceo?'flex-end':'flex-start')+';margin:8px 0"><div style="max-width:86%;background:'+(ceo?'rgba(212,175,55,.16)':'#0E1726')+';border:1px solid '+(ceo?'var(--gold)':'rgba(255,255,255,.1)')+';border-radius:14px;padding:8px 12px;'+(m.nascosto?'opacity:.5':'')+'">'+
+      '<b style="font-size:12px;display:block;opacity:.85">'+(m.fissato?'📌 ':'')+esc(ceo?'Tu (Presidenza)':m.nome)+' · '+esc(quando(m.creato_il))+(m.nascosto?' · 🙈 nascosto'+(m.nascosto_da&&m.nascosto_da!=='ceo'?' da un moderatore':''):'')+'</b>'+(m.testo?'<div style="white-space:pre-wrap">'+esc(m.testo)+'</div>':'')+fileH(m.allegato)+
+      '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="nb" type="button" style="padding:3px 10px;font-size:12px" data-mf="'+m.id+'" data-v="'+(m.fissato?0:1)+'">'+(m.fissato?'📌 Togli':'📌 Evidenza')+'</button><button class="nb" type="button" style="padding:3px 10px;font-size:12px" data-mn="'+m.id+'" data-v="'+(m.nascosto?0:1)+'">'+(m.nascosto?'👁 Mostra':'🙈 Nascondi')+'</button><button class="nb" type="button" style="padding:3px 10px;font-size:12px" data-md="'+m.id+'">🗑</button></div></div></div>'};
+    var firma='';
+    var disegnaC=function(){var c=$('gch'),giu=!c||c.scrollHeight-c.scrollTop-c.clientHeight<80,bz=$('gtx')?$('gtx').value:'';
+      box.innerHTML='<div class="card"><div id="gch" style="max-height:62vh;overflow:auto;padding-right:4px">'+(C.messaggi.length?C.messaggi.map(bolla).join(''):'<p class="empty">Ancora nessun messaggio: scrivi il benvenuto!</p>')+'</div>'+
+        '<textarea class="big" id="gtx" placeholder="Scrivi al gruppo…" style="min-height:70px;margin-top:10px">'+esc(bz)+'</textarea><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><label class="nb" style="cursor:pointer;margin:0">📷 Foto, video o file<input type="file" id="gfi" hidden accept="image/jpeg,image/png,image/webp,video/mp4,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.mp3"></label><span class="ps" id="gfn"></span>'+
+        '<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="gfx" style="width:18px;height:18px"> 📌 Metti in evidenza</label></div><button class="nb gold" type="button" id="gsend">Invia al gruppo</button><div class="msg" id="grm"></div></div>';
+      var c2=$('gch');if(giu)c2.scrollTop=c2.scrollHeight;if(FILE)$('gfn').textContent='📎 '+FILE.name;
+      $('gfi').onchange=function(){FILE=this.files[0]||null;$('gfn').textContent=FILE?'📎 '+FILE.name:''};
+      $('gsend').onclick=function(){var t=$('gtx').value.trim(),b=this,fx=$('gfx').checked;if(!t&&!FILE){M('Scrivi il messaggio.','err');return}b.disabled=true;
+        var manda=function(al){api({action:'gruppo_scrivi',id:g.id,testo:t,allegato:al,fissa:fx,sessionToken:ses},function(r){b.disabled=false;if(r.status==='success'){$('gtx').value='';FILE=null;leggi(true)}else M(r.message,'err')})};
+        if(!FILE){manda(null);return}if(FILE.size>25*1024*1024){b.disabled=false;M('Il file supera 25 MB: per i video lunghi metti il link di YouTube.','err');return}M('Carico «'+FILE.name+'»…');var f=FILE,rd=new FileReader();
+        rd.onload=function(){api({action:'acad_doc_carica',nome:f.name,mime:f.type,dati:String(rd.result).split(',')[1],sessionToken:ses},function(r){if(r.status!=='success'){b.disabled=false;M(r.message,'err');return}manda({nome:f.name,url:r.url,mime:f.type})})};rd.readAsDataURL(f)};
+    };
+    var leggi=function(forza){api({action:'gruppo_chat',id:g.id,sessionToken:ses},function(r){if(!$('gbx')||GRX.g!==g.id||GRX.vista!=='chat'){clearInterval(GRX.t);return}if(r.status!=='success'){err(box,r);return}C=r;
+      var f2=JSON.stringify(C.messaggi.map(function(m){return [m.id,m.fissato,m.nascosto]}));if(forza||f2!==firma||!$('gch')){firma=f2;disegnaC()}})};
+    box.onclick=function(e){var b=e.target.closest('[data-mf],[data-mn],[data-md]');if(!b)return;var o={action:'gruppo_msg',sessionToken:ses};
+      if(b.dataset.mf){o.msg_id=+b.dataset.mf;o.fissa=b.dataset.v==='1'}if(b.dataset.mn){o.msg_id=+b.dataset.mn;o.nascondi=b.dataset.v==='1'}if(b.dataset.md){if(!confirm('Cancellare per sempre questo messaggio?'))return;o.msg_id=+b.dataset.md;o.elimina=true}
+      api(o,function(r){if(r.status==='success')leggi(true);else M(r.message,'err')})};
+    leggi(true);GRX.t=setInterval(function(){if(document.visibilityState==='visible')leggi()},15000);
+  });
+}};
 function tile(id){var p=P[id];return '<button class="tile" type="button" data-go="'+id+'"><span class="ti">'+p.ic+'</span><b>'+esc(p.t)+'</b><small>'+esc(p.d||'')+'</small>'+(id==='approvazioni'?'<span class="bd" id="bdA" hidden></span>':'')+'</button>'}
 function alertBox(el,t){el.insertAdjacentHTML('afterbegin',nota(t))}
 function trovaAg(id){return (AGENTI||[]).filter(function(g){return g.id===id})[0]}
@@ -1786,12 +1881,12 @@ function contaAttesa(){api({action:'get_approvazioni',stato:'in_attesa',sessionT
 var AREE=[
  ['giorno','☀️','Ogni giorno','Da qui inizi la giornata: cosa è successo, cosa aspetta il tuo sì, cosa fare per primo.',['oggi','approvazioni','rapporti','cerca']],
  ['corsisti','🎓','Corsisti e Academy','Tutto sulle persone che studiano: schede, area personale, classi e inviti, corsi, programmi, attestati e richieste di aiuto.',['corsisti','areacorsisti','classi','corsi','programmi','attestati','sos','appc']],
- ['leader','🌐','Leader','La rete dei leader: le loro pagine Suprema Point, la bacheca, gli incontri e quali percorsi danno accesso al ruolo.',['rete','rubricapoint','academyutenti','pointdati','diventaleader']],
+ ['leader','🌐','Leader','La rete dei leader: le loro pagine Suprema Point, la bacheca, gli incontri e quali percorsi danno accesso al ruolo.',['gruppipoint','rete','rubricapoint','academyutenti','pointdati','diventaleader']],
  ['marketing','📣','Marketing e contenuti','Tutto ciò che si pubblica: la campagna del momento, i post con Ginevra, la Sala Contenuti per i leader, foto e video, testimonianze e pubblicità.',['campagna','social','contenuti','materiali','testimonianze','leadgen','radio']],
  ['contatti','👥','Contatti e CRM','Chi ti ha scritto e a che punto è: le colonne del CRM, l\'elenco completo delle richieste e i grafici del percorso.',['crmcol','crm','grafici','rubricapoint']],
  ['soldi','💶','Soldi e premi','Entrate, rate, Gold Card, punti e premi, tetti di spesa e i prezzi ufficiali letti da tutto il sistema.',['finanza','rate','goldcard','puntipremi','spese','ufficiali']],
  ['agenti','🤖','Agenti AI','Alison e gli agenti: cosa fanno, cosa sanno (addestramento) e la chiave di Claude con la spesa.',['agenti','anthropic']],
- ['posta','✉️','Posta e comunicazione','Le email per indirizzo, quelle con parole d\'allarme e gli strumenti per scrivere a tutti.',['postaalias','posta','comunic']],
+ ['posta','✉️','Posta e comunicazione','Le email per indirizzo, quelle con parole d\'allarme e gli strumenti per scrivere a tutti.',['postaalias','posta','comunic','gruppipoint']],
  ['sistema','🔒','Privato e sistema','Le tue cose private, i documenti, le impostazioni, la sicurezza e il manuale.',['privato','vault','impostazioni','controlli','servizi','manuale','guida']]
 ];
 var GUIDA={
@@ -1808,6 +1903,7 @@ var GUIDA={
  sos:'Le richieste di aiuto mandate dai corsisti dalla loro area: rispondi e segna risolto.',
  appc:'Il link e il QR per mettere l\'icona Suprema sul telefono dei corsisti.',
  rete:'Le pagine Suprema Point dei leader (si modificano solo da qui), la bacheca, i premi e l\'incontro settimanale.',
+ gruppipoint:'Le chat dei Point con foto e video. Crei i gruppi, premi «➕ Invita membri» e spunti i Point dall\'elenco, nomini i moderatori. Solo tu aggiungi e togli i membri.',
  rubricapoint:'Tutti i Point con email di lavoro, Classroom e contatti arrivati. Cerchi per nome, telefono o email, spunti i Point e in un click mandi messaggi, file, schede, compiti e obiettivi. Qui scrivi anche i codici delle classi Classroom.',
  academyutenti:'Guidi ogni Point: voci della X-DISK accese o spente, pacchetti per abbonamento, classi, materiali, compiti, obiettivi con scadenze, messaggi e semaforo del percorso.',
  pointdati:'Ogni Point con i suoi contatti, le visite, Alison e la X-DISK. Approvi le modifiche e potenzi la sua Alison.',

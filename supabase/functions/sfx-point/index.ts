@@ -207,6 +207,7 @@ async function xdDati(s: J) {
     numeri: { visite7: conta("visita", da7), visite30: conta("visita"), contatti: lead.length, nuovi: lead.filter((x: J) => x.stato === "nuovo").length, daChiamare: lead.filter((x: J) => x.stato === "da_chiamare").length, iscritti: lead.filter((x: J) => x.stato === "iscritto").length, promemoriaOggi: lead.filter((x: J) => x.promemoria && x.promemoria <= g).length },
     contatti: v.contatti ? lead.map((x: J) => ({ id: x.id, tipo: TIPI[x.tipo] || x.tipo, nome: s.libero ? nascondi("nome", x.nome) : x.nome, email: s.libero ? nascondi("email", x.email) : x.email, telefono: s.libero ? nascondi("tel", x.telefono) : x.telefono, messaggio: x.messaggio, stato: x.stato, note: x.note, promemoria: x.promemoria, creato_il: x.creato_il, fonte: x.fonte || null, tipoCod: x.tipo, diario: att.filter((a: J) => a.lead_id === x.id).slice(0, 30) })) : [],
     agenda: v.contatti ? ag.map((x: J) => ({ ...x, ora: x.ora ? String(x.ora).slice(0, 5) : null, titolo: s.libero && x.lead_id ? x.titolo.split(" ")[0] + " …" : x.titolo })) : [],
+    gruppi: (await gruppiDi(l.id)).map((g: J) => ({ id: g.id, nome: g.nome, icona: g.icona, nonLetti: g.nonLetti })),
     modifiche: mod, campagna: cOk ? { slug: ca.slug, titolo: ca.titolo } : null };
 }
 async function leadAggiorna(pointId: string | null, b: J, chi: string) {
@@ -427,6 +428,44 @@ async function routeXdisk(b: J): Promise<J> {
       if (!s.ceo) { await evento(s.id, "messaggio_al_ceo"); const l = (await leader(s.id))!; await avvisaCeo("📨 <b>Messaggio da " + escTg(l.nome_point || l.nome) + "</b> (Alison-" + l.alison_num + ")\n" + escTg(t.slice(0, 800)) + "\n\nRispondi da X-BOX → Suprema Academy Utenti → Messaggi."); }
       return { status: "success", allegato, testo: t };
     }
+    case "xdisk_gruppi": return { status: "success", gruppi: await gruppiDi(s.id) };
+    case "xdisk_gruppo": {
+      const gid = Number(b.id), m = (await db("GET", "gruppi_membri?select=ruolo,silenziato&gruppo_id=eq." + gid + "&point_id=eq." + enc(s.id)))[0];
+      const g = (await db("GET", "gruppi?select=id,nome,descrizione,icona,chi_scrive,media&attivo=eq.true&id=eq." + gid))[0];
+      if (!m || !g) return { status: "error", message: "Non fai parte di questo gruppo." };
+      const c = await chatGruppo(gid, false, b.prima);
+      if (!s.ceo && !b.prima) await db("PATCH", "gruppi_membri?gruppo_id=eq." + gid + "&point_id=eq." + enc(s.id), { letto_il: new Date().toISOString() }, "return=minimal");
+      const puo = !m.silenziato && (g.chi_scrive === "tutti" || (g.chi_scrive === "moderatori" && m.ruolo === "moderatore"));
+      return { status: "success", gruppo: g, ruolo: m.ruolo, puoScrivere: puo, io: s.id, ...c, membri: c.membri.map((x: J) => ({ nome: x.nome, ruolo: x.ruolo })) };
+    }
+    case "xdisk_gruppo_scrivi": {
+      const gid = Number(b.id), m = (await db("GET", "gruppi_membri?select=ruolo,silenziato&gruppo_id=eq." + gid + "&point_id=eq." + enc(s.id)))[0];
+      const g = (await db("GET", "gruppi?select=id,nome,chi_scrive,media&attivo=eq.true&id=eq." + gid))[0];
+      if (!m || !g) return { status: "error", message: "Non fai parte di questo gruppo." };
+      if (m.silenziato) return { status: "error", message: "In questo gruppo al momento puoi solo leggere." };
+      if (g.chi_scrive === "admin" || (g.chi_scrive === "moderatori" && m.ruolo !== "moderatore")) return { status: "error", message: "In questo gruppo scrive solo la Presidenza." };
+      const recenti = await db("GET", "gruppi_msg?select=id&da=eq." + enc(s.id) + "&creato_il=gte." + enc(iso(10 * 60e3)) + "&limit=30");
+      if (recenti.length >= 20) return { status: "error", message: "Hai scritto molti messaggi di seguito: aspetta qualche minuto." };
+      let t = String(b.testo || "").trim().slice(0, 3000), allegato: J | null = null;
+      if (b.dati) { if (!g.media) return { status: "error", message: "In questo gruppo non si possono mandare file." };
+        const u = await caricaDoc(b, "gruppi/" + gid); if (u.status !== "success") return u; allegato = { nome: String(b.nome || u.nome).slice(0, 120), url: u.url, mime: String(b.mime || "") }; }
+      if (!t && !allegato) return { status: "error", message: "Scrivi un messaggio." };
+      await db("POST", "gruppi_msg", [{ gruppo_id: gid, da: s.ceo ? "ceo" : s.id, testo: t || null, allegato }], "return=minimal");
+      if (!s.ceo) { await db("PATCH", "gruppi_membri?gruppo_id=eq." + gid + "&point_id=eq." + enc(s.id), { letto_il: new Date().toISOString() }, "return=minimal"); const l = (await leader(s.id))!;
+        await avvisaCeo("👥 <b>" + escTg(g.nome) + "</b> · " + escTg(l.nome_point || l.nome) + "\n" + escTg((t || "").slice(0, 400)) + (allegato ? "\n📎 " + escTg(allegato.nome) : "") + "\n\nX-BOX → 👥 Gruppi."); }
+      return { status: "success" };
+    }
+    case "xdisk_gruppo_mod": {
+      const x = (await db("GET", "gruppi_msg?select=id,gruppo_id,da&id=eq." + Number(b.msg_id)))[0]; if (!x) return { status: "error", message: "Messaggio non trovato" };
+      const m = (await db("GET", "gruppi_membri?select=ruolo&gruppo_id=eq." + x.gruppo_id + "&point_id=eq." + enc(s.id)))[0];
+      if (!m || m.ruolo !== "moderatore") return { status: "error", message: "Solo i moderatori possono farlo." };
+      if (x.da === "ceo" && b.nascondi !== undefined) return { status: "error", message: "I messaggi della Presidenza non si nascondono." };
+      const p: J = {}; if (b.nascondi !== undefined) { p.nascosto = !!b.nascondi; p.nascosto_da = b.nascondi ? s.id : null; } if (b.fissa !== undefined) p.fissato = !!b.fissa;
+      if (!Object.keys(p).length) return { status: "error", message: "Niente da fare" };
+      await db("PATCH", "gruppi_msg?id=eq." + x.id, p, "return=minimal");
+      if (p.nascosto) { const l = (await leader(s.id))!; await avvisaCeo("🛡 Il moderatore <b>" + escTg(l.nome_point || l.nome) + "</b> ha nascosto un messaggio in un gruppo. Lo rivedi in X-BOX → 👥 Gruppi."); }
+      return { status: "success" };
+    }
     case "xdisk_email_lavoro": {
       const em = String(b.email || "").trim().toLowerCase();
       if (!emailOk(em)) return { status: "error", message: "Scrivi un indirizzo email valido (es. nome.cognome.sfx@gmail.com)." };
@@ -472,6 +511,26 @@ async function caricaDoc(b: J, cartella: string): Promise<J> {
 function allegatoOk(a: J) { return a && typeof a.url === "string" && a.url.startsWith(SB + "/storage/v1/object/public/academy-doc/") ? { nome: String(a.nome || "documento").slice(0, 120), url: a.url } : null; }
 async function destinatariIds(d: J) { return (await listaPoint()).filter((l: J) => perPoint({ destinatari: d || {} }, l)).map((l: J) => l.id); }
 
+
+/* ---------------- gruppi (chat dei Point: admin = CEO, moderatori, membri) ---------------- */
+const CHI_SCRIVE = ["tutti", "moderatori", "admin"];
+async function nomiPoint(ids: string[]): Promise<J> { const u = Array.from(new Set(ids.filter((x) => x && x !== "ceo"))); if (!u.length) return {}; const r = await db("GET", "leader?select=id,nome,nome_point&id=in.(" + u.map((x) => '"' + x.replace(/"/g, "") + '"').join(",") + ")"); const o: J = {}; r.forEach((x: J) => o[x.id] = x.nome_point || (x.nome + " Point")); return o; }
+async function gruppiDi(pid: string): Promise<J[]> {
+  const M = await db("GET", "gruppi_membri?select=gruppo_id,ruolo,silenziato,letto_il&point_id=eq." + enc(pid)); if (!M.length) return [];
+  const G = await db("GET", "gruppi?select=id,nome,descrizione,icona,chi_scrive,media,attivo,ordine&attivo=eq.true&id=in.(" + M.map((m: J) => Number(m.gruppo_id)).join(",") + ")&order=ordine.asc,id.asc");
+  return Promise.all(G.map(async (g: J) => { const m = M.find((x: J) => +x.gruppo_id === +g.id);
+    const nl = await db("GET", "gruppi_msg?select=id&gruppo_id=eq." + g.id + "&nascosto=eq.false&da=neq." + enc(pid) + (m.letto_il ? "&creato_il=gt." + enc(m.letto_il) : "") + "&limit=99");
+    return { ...g, ruolo: m.ruolo, silenziato: m.silenziato, nonLetti: nl.length }; }));
+}
+async function chatGruppo(gid: number, perCeo: boolean, prima?: number): Promise<J> {
+  const msg = (await db("GET", "gruppi_msg?select=id,da,testo,allegato,fissato,nascosto,nascosto_da,creato_il&gruppo_id=eq." + gid + (perCeo ? "" : "&nascosto=eq.false") + (prima ? "&id=lt." + Number(prima) : "") + "&order=id.desc&limit=80")).reverse();
+  const mem = await db("GET", "gruppi_membri?select=point_id,ruolo,silenziato,aggiunto_il&gruppo_id=eq." + gid);
+  const N = await nomiPoint([...msg.map((m: J) => m.da), ...mem.map((m: J) => m.point_id)]);
+  const fiss = perCeo ? [] : await db("GET", "gruppi_msg?select=id,da,testo,allegato,creato_il&gruppo_id=eq." + gid + "&fissato=eq.true&nascosto=eq.false&order=id.desc&limit=5");
+  const nome = (d: string) => d === "ceo" ? "Presidenza · CEO" : (N[d] || d);
+  return { messaggi: msg.map((m: J) => ({ ...m, nome: nome(m.da) })), fissati: (perCeo ? msg.filter((m: J) => m.fissato && !m.nascosto) : fiss).map((m: J) => ({ ...m, nome: nome(m.da) })),
+    membri: mem.map((m: J) => ({ id: m.point_id, nome: N[m.point_id] || m.point_id, ruolo: m.ruolo, silenziato: m.silenziato, aggiunto_il: m.aggiunto_il })).sort((a: J, b: J) => (a.ruolo === b.ruolo ? 0 : a.ruolo === "moderatore" ? -1 : 1) || String(a.nome).localeCompare(String(b.nome))) };
+}
 async function routeCeo(b: J): Promise<J> {
   await ceo(b.sessionToken);
   switch (b.action) {
@@ -569,6 +628,52 @@ async function routeCeo(b: J): Promise<J> {
       return { status: "success", id };
     }
     case "acad_doc_carica": return caricaDoc(b, "kit");
+    case "gruppi_lista": {
+      const G = await db("GET", "gruppi?select=*&order=ordine.asc,id.asc");
+      const [M, U] = await Promise.all([db("GET", "gruppi_membri?select=gruppo_id,point_id,ruolo&limit=50000"), db("GET", "gruppi_msg?select=gruppo_id,da,creato_il&order=id.desc&limit=5000")]);
+      return { status: "success", gruppi: G.map((g: J) => { const um = U.filter((x: J) => +x.gruppo_id === +g.id);
+        return { ...g, membri: M.filter((x: J) => +x.gruppo_id === +g.id).length, moderatori: M.filter((x: J) => +x.gruppo_id === +g.id && x.ruolo === "moderatore").length,
+          ultimo: um[0] ? um[0].creato_il : null, nonLetti: um.filter((x: J) => x.da !== "ceo" && (!g.ceo_letto_il || x.creato_il > g.ceo_letto_il)).length }; }) };
+    }
+    case "gruppo_salva": {
+      const id = Number(b.id);
+      if (b.elimina) { if (!id) return { status: "error", message: "Gruppo non trovato" }; await db("DELETE", "gruppi?id=eq." + id, undefined, "return=minimal"); return { status: "success" }; }
+      const r: J = { nome: String(b.nome || "").trim().slice(0, 80), descrizione: String(b.descrizione || "").trim().slice(0, 600) || null, icona: String(b.icona || "👥").slice(0, 4) || "👥",
+        chi_scrive: CHI_SCRIVE.includes(b.chi_scrive) ? b.chi_scrive : "tutti", media: b.media !== false, attivo: b.attivo !== false };
+      if (r.nome.length < 2) return { status: "error", message: "Scrivi il nome del gruppo." };
+      if (id) await db("PATCH", "gruppi?id=eq." + id, r, "return=minimal");
+      else { const n = (await db("GET", "gruppi?select=ordine&order=ordine.desc&limit=1"))[0]; r.ordine = (n ? n.ordine : 0) + 1; return { status: "success", id: (await db("POST", "gruppi", [r], "return=representation"))[0].id }; }
+      return { status: "success", id };
+    }
+    case "gruppo_membri": {
+      const id = Number(b.id); if (!(await db("GET", "gruppi?select=id&id=eq." + id)).length) return { status: "error", message: "Gruppo non trovato" };
+      const agg = (Array.isArray(b.aggiungi) ? b.aggiungi : []).map(slug).filter(Boolean), tog = (Array.isArray(b.togli) ? b.togli : []).map(slug).filter(Boolean);
+      if (agg.length) await db("POST", "gruppi_membri?on_conflict=gruppo_id,point_id", agg.map((p: string) => ({ gruppo_id: id, point_id: p })), "resolution=ignore-duplicates,return=minimal");
+      for (const p of tog) await db("DELETE", "gruppi_membri?gruppo_id=eq." + id + "&point_id=eq." + enc(p), undefined, "return=minimal");
+      if (b.point && (b.ruolo || b.silenziato !== undefined)) { const q: J = {}; if (["membro", "moderatore"].includes(b.ruolo)) q.ruolo = b.ruolo; if (b.silenziato !== undefined) q.silenziato = !!b.silenziato;
+        await db("PATCH", "gruppi_membri?gruppo_id=eq." + id + "&point_id=eq." + enc(slug(b.point)), q, "return=minimal"); }
+      if (agg.length) { const g = (await db("GET", "gruppi?select=nome&id=eq." + id))[0]; await db("POST", "point_messaggi", agg.map((p: string) => ({ point_id: p, da: "ceo", testo: "👥 Ti ho aggiunto al gruppo «" + g.nome + "». Lo trovi nella tua X-DISK, alla voce «👥 Gruppi»." })), "return=minimal"); }
+      return { status: "success", aggiunti: agg.length, tolti: tog.length };
+    }
+    case "gruppo_chat": {
+      const id = Number(b.id); const c = await chatGruppo(id, true, b.prima);
+      if (!b.prima) await db("PATCH", "gruppi?id=eq." + id, { ceo_letto_il: new Date().toISOString() }, "return=minimal");
+      return { status: "success", ...c };
+    }
+    case "gruppo_scrivi": {
+      const id = Number(b.id), t = String(b.testo || "").trim().slice(0, 4000), al = allegatoOk(b.allegato);
+      if (!t && !al) return { status: "error", message: "Scrivi un messaggio." };
+      await db("POST", "gruppi_msg", [{ gruppo_id: id, da: "ceo", testo: t || null, allegato: al ? { ...al, mime: String((b.allegato || {}).mime || "") } : null, fissato: !!b.fissa }], "return=minimal");
+      await db("PATCH", "gruppi?id=eq." + id, { ceo_letto_il: new Date().toISOString() }, "return=minimal");
+      return { status: "success" };
+    }
+    case "gruppo_msg": {
+      const id = Number(b.msg_id);
+      if (b.elimina) { await db("DELETE", "gruppi_msg?id=eq." + id, undefined, "return=minimal"); return { status: "success" }; }
+      const p: J = {}; if (b.nascondi !== undefined) { p.nascosto = !!b.nascondi; p.nascosto_da = b.nascondi ? "ceo" : null; } if (b.fissa !== undefined) p.fissato = !!b.fissa;
+      if (!Object.keys(p).length) return { status: "error", message: "Niente da fare" };
+      await db("PATCH", "gruppi_msg?id=eq." + id, p, "return=minimal"); return { status: "success" };
+    }
     case "point_rubrica": {
       const L = await listaPoint();
       const [lead, C, EL] = await Promise.all([db("GET", "point_lead?select=point_id,creato_il&limit=50000"), classiClassroom(), db("GET", "academy_elementi?select=id,tipo,titolo,kit&order=id.desc&limit=500")]);
@@ -743,8 +848,8 @@ async function tally(req: Request, raw: string) {
 }
 
 /* ---------------- ingresso ---------------- */
-const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo", "xdisk_email_lavoro"];
-const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "acad_doc_carica", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia", "point_rubrica", "point_rubrica_salva", "point_classroom", "point_cerca", "point_assegna"];
+const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo", "xdisk_email_lavoro", "xdisk_gruppi", "xdisk_gruppo", "xdisk_gruppo_scrivi", "xdisk_gruppo_mod"];
+const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "acad_doc_carica", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia", "point_rubrica", "point_rubrica_salva", "point_classroom", "point_cerca", "point_assegna", "gruppi_lista", "gruppo_salva", "gruppo_membri", "gruppo_chat", "gruppo_scrivi", "gruppo_msg"];
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";
   const cors: Record<string, string> = { "Access-Control-Allow-Origin": ORIGINI.includes(o) ? o : ORIGINI[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "Vary": "Origin" };
