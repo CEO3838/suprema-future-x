@@ -704,8 +704,8 @@ async function routeCeo(b: J): Promise<J> {
     }
     case "point_classroom": {
       if (b.classi && typeof b.classi === "object") {
-        const v: J = {};
-        ["corsista", "aspirante", "leader"].forEach((k) => { const c = b.classi[k] || {}; const link = String(c.link || "").trim();
+        const v: J = Object.assign({}, await classiClassroom());
+        ["corsista", "aspirante", "leader", "prova", "base", "gold", "premium", "enterprise", "senza"].forEach((k) => { if (!(k in b.classi)) return; const c = b.classi[k] || {}; const link = String(c.link || "").trim();
           v[k] = { nome: String(c.nome || "").trim().slice(0, 80), codice: String(c.codice || "").trim().replace(/[^A-Za-z0-9]/g, "").slice(0, 12), link: /^https:\/\/classroom\.google\.com\//.test(link) ? link.slice(0, 300) : "", gruppo: emailOk(c.gruppo) ? String(c.gruppo).trim().toLowerCase() : "" }; });
         await db("POST", "impostazioni?on_conflict=chiave", [{ chiave: "classroom_classi", valore: v }], "resolution=merge-duplicates,return=minimal");
         return { status: "success", classi: v };
