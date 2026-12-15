@@ -484,6 +484,21 @@ async function routeXdisk(b: J): Promise<J> {
       if (!s.ceo) { await evento(s.id, "email_lavoro", { email: em }); await avvisaCeo("✉️ <b>" + escTg(l.nome_point || l.nome) + "</b> ha registrato l'email di lavoro: " + escTg(em)); }
       return { status: "success", email_lavoro: em, fatti: f };
     }
+    case "xdisk_push": {
+      const chiave = await impostazione("push_vapid_pubblica");
+      if (!b.sub && !b.off) return { status: "success", chiave: chiave || null };
+      if (s.ceo) return { status: "error", message: "Anteprima del CEO: le notifiche si attivano dalla X-DISK del Point." };
+      const ep = String((b.sub && b.sub.endpoint) || b.endpoint || "");
+      if (!/^https:\/\/[^\s]{10,900}$/.test(ep)) return { status: "error", message: "Iscrizione non valida" };
+      if (b.off) { await db("DELETE", "push_iscrizioni?endpoint=eq." + enc(ep) + "&point_id=eq." + enc(s.id), undefined, "return=minimal"); return { status: "success", attive: false }; }
+      const k = b.sub.keys || {}, p256 = String(k.p256dh || ""), au = String(k.auth || "");
+      if (!/^[A-Za-z0-9_-]{40,200}$/.test(p256) || !/^[A-Za-z0-9_-]{10,100}$/.test(au)) return { status: "error", message: "Iscrizione non valida" };
+      await db("DELETE", "push_iscrizioni?endpoint=eq." + enc(ep), undefined, "return=minimal");
+      const tutte = await db("GET", "push_iscrizioni?select=id&point_id=eq." + enc(s.id) + "&order=creato_il.asc");
+      if (tutte.length >= 10) await db("DELETE", "push_iscrizioni?id=eq." + tutte[0].id, undefined, "return=minimal");
+      await db("POST", "push_iscrizioni", [{ point_id: s.id, endpoint: ep, p256dh: p256, auth: au, dispositivo: String(b.dispositivo || "").slice(0, 80) || null }], "return=minimal");
+      return { status: "success", attive: true };
+    }
     case "xdisk_sponsor": {
       if (s.ceo) return { status: "error", message: "Anteprima del CEO: qui non si avvia nulla." };
       const l = (await leader(s.id))!; const k = await sponsorPer(l.ruolo || "corsista");
@@ -909,7 +924,7 @@ async function csvContatti(id: string, k: string): Promise<Response> {
   return new Response(righe.join("\n") + "\n", { headers: h });
 }
 /* ---------------- ingresso ---------------- */
-const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo", "xdisk_email_lavoro", "xdisk_gruppi", "xdisk_gruppo", "xdisk_gruppo_scrivi", "xdisk_gruppo_mod", "xdisk_crm_collega", "xdisk_sponsor"];
+const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo", "xdisk_email_lavoro", "xdisk_gruppi", "xdisk_gruppo", "xdisk_gruppo_scrivi", "xdisk_gruppo_mod", "xdisk_crm_collega", "xdisk_sponsor", "xdisk_push"];
 const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "acad_doc_carica", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia", "point_rubrica", "point_rubrica_salva", "point_classroom", "point_sponsor", "point_cerca", "point_assegna", "gruppi_lista", "gruppo_salva", "gruppo_membri", "gruppo_chat", "gruppo_scrivi", "gruppo_msg"];
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";

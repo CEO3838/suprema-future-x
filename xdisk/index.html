@@ -6,7 +6,13 @@
 <title>X-DISK · Suprema Point</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0B192C">
-<link rel="icon" href="/media/app-icon-192.png">
+<link rel="icon" href="/xdisk/favicon.png">
+<link rel="manifest" href="/xdisk/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/xdisk/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="X-DISK">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 /* X-DISK: la X-BOX in miniatura di ogni Suprema Point.
    Si apre con tre tocchi sul logo della pagina del Point. Tutto quello che si fa qui arriva anche nella X-BOX. */
@@ -63,6 +69,12 @@ textarea{min-height:90px;resize:vertical}
 var API='https://evqtdeuunzdywpbynvwb.supabase.co/functions/v1/sfx-point'; // motore dei Point su Supabase
 var $=function(i){return document.getElementById(i)},app=$('app');
 var id=(new URLSearchParams(location.search).get('n')||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,40);
+/* app installata: l'icona apre /xdisk/ senza nome, quindi ricordiamo l'ultimo Point aperto su questo dispositivo */
+try{if(id)localStorage.setItem('xdisk_n',id);else{id=localStorage.getItem('xdisk_n')||'';if(id&&history.replaceState)history.replaceState(null,'','?n='+encodeURIComponent(id))}}catch(_){}
+var T0=(new URLSearchParams(location.search).get('t')||'').replace(/[^a-z]/g,'');
+if('serviceWorker' in navigator&&!/anteprima=1/.test(location.search)){navigator.serviceWorker.register('/xdisk/sw.js',{scope:'/xdisk/'}).catch(function(){})}
+var INST=null;window.addEventListener('beforeinstallprompt',function(ev){ev.preventDefault();INST=ev;var b=document.getElementById('apInst');if(b)b.style.display=''});
+function badgeApp(){if(!D||!navigator.setAppBadge)return;var n=((D.academy||{}).nonLetti||0)+(D.gruppi||[]).reduce(function(a,g){return a+(g.nonLetti||0)},0);(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(function(){})}
 var AN=new URLSearchParams(location.search).get('anteprima')==='1',K='xdisk_'+(AN?'ceo_':'')+id,tok='',D=null,tab='cruscotto',chatX=[];
 try{tok=sessionStorage.getItem(K)||''}catch(_){}
 function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -97,7 +109,7 @@ function entra(){
  }).catch(function(){app.innerHTML='<div class="mask"><p class="mu">Connessione non riuscita: riprova.</p></div>'});
 }
 function dopoEntra(x){if(!x||x.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(x&&x.message||'Accesso non riuscito')+'</p></div>';return}tok=x.token;try{sessionStorage.setItem(K,tok)}catch(_){}carica()}
-function carica(){api({action:'xdisk_dati'},function(r){if(r.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(r.message||'Errore')+'</p></div>';return}D=r;$('tt').textContent='X-DISK · '+D.point.nome_point;document.title='X-DISK · '+D.point.nome_point;disegna()})}
+function carica(){api({action:'xdisk_dati'},function(r){if(r.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(r.message||'Errore')+'</p></div>';return}D=r;$('tt').textContent='X-DISK · '+D.point.nome_point;document.title='X-DISK · '+D.point.nome_point;if(T0&&TABS.some(function(t){return t[0]===T0})&&voceOn(T0)){tab=T0;T0=''}disegna();badgeApp()})}
 
 var TABS=[['cruscotto','📊 Cruscotto'],['passi','🚀 Primi passi'],['messaggi','📨 Posta Presidenza'],['obiettivi','🎯 Obiettivi e compiti'],['academy','🎓 Academy'],['gruppi','💬 Gruppi'],['classe','👥 La mia classe'],['contatti','📇 CRM'],['agenda','📅 Agenda'],['pagina','📝 La mia pagina'],['alison','🤖 Alison'],['materiali','🔗 Materiali'],['accesso','🔒 Accesso']];
 function voceOn(k){if(k==='gruppi')return !!(D.gruppi&&D.gruppi.length);if(k==='agenda')k='contatti';if(k==='passi')return !!window.SFX_PASSI;if(k==='cruscotto'||k==='accesso'||!D.academy||!D.academy.voci)return true;return !!D.academy.voci[k]}
@@ -109,6 +121,7 @@ function disegna(){
  if(!NAVF&&HIS[HP]!==tab){HIS=HIS.slice(0,HP+1);HIS.push(tab);HP=HIS.length-1}NAVF=false;
  if(!D.ceo)api({action:'xdisk_apri',voce:tab},function(){});
  if(tab==='messaggi'&&A.nonLetti){A.nonLetti=0}
+ setTimeout(badgeApp,0);
  if(A.stato_percorso==='sospeso')h+='<div class="banner">⏸ <b>Il tuo spazio è in pausa.</b> Per riprendere il percorso scrivi alla Presidenza qui in «Dalla Presidenza».</div>';
  if(D.ceo)h+='<div class="banner">👁 <b>ANTEPRIMA CEO.</b> Vedi la X-DISK come la vedrà il corsista, ma con i dati completi. Questo accesso non viene contato come accesso del corsista.</div>';
  if(D.libero)h+='<div class="banner">🔓 <b>Accesso libero.</b> Nomi e numeri dei contatti si vedono abbreviati, per proteggere le persone. Imposta la tua password in <a href="#" data-t="accesso">🔒 Accesso</a> per vederli per intero.</div>';
@@ -194,6 +207,32 @@ function legaCrm(el,P,rid){
  [].forEach.call(el.querySelectorAll('[data-crmx]'),function(b){b.onclick=function(){if(!confirm('Scollegare il foglio? I contatti già nel foglio spariscono al prossimo aggiornamento.'))return;api({action:'xdisk_crm_collega',scollega:true},function(r){if(r.status==='success'){P.crm_collegato=false;rid()}else msg('crmM',r.message||'Errore','err')})}});
 }
 function copiaRiga(id,lab,val,big){return '<label for="'+id+'" style="margin-top:8px">'+lab+'</label><div style="display:flex;gap:6px;align-items:flex-start">'+(big?'<textarea id="'+id+'" readonly style="flex:1;min-height:120px">'+e(val)+'</textarea>':'<input id="'+id+'" readonly value="'+e(val)+'" style="flex:1">')+'<button class="btn" type="button" data-cp="'+id+'">📋 Copia</button></div>'}
+function dispositivo(){var u=navigator.userAgent||'';if(/iPhone|iPod/.test(u))return 'iphone';if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return 'ipad';if(/Android/.test(u))return 'android';if(/Macintosh/.test(u))return 'mac';return 'pc'}
+function installata(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+function appSp(x,P,ok){var dv=dispositivo(),inst=installata(),perm=('Notification' in window)?Notification.permission:'no';
+ var G={pc:['💻 Computer Windows (Chrome o Edge)','1. Apri la tua X-DISK con Chrome o Microsoft Edge.\n2. Premi il pulsante «📲 Installa l\'app» qui sotto. Se non c\'è: in alto a destra, nella barra dell\'indirizzo, premi l\'icona del computer con la freccia ⤓ (oppure ⋮ → «Trasmetti, salva e condividi» → «Installa pagina come app»).\n3. Premi «Installa»: l\'icona X-DISK compare sul desktop e nel menu Start.\n4. Aprila sempre da quell\'icona.'],
+  android:['🤖 Telefono o tablet Android (Chrome)','1. Apri la tua X-DISK con Chrome.\n2. Premi «📲 Installa l\'app» qui sotto. Se non c\'è: in alto a destra ⋮ → «Installa app» (o «Aggiungi a schermata Home»).\n3. Premi «Installa»: l\'icona X-DISK compare tra le app.\n4. Aprila sempre da quell\'icona.'],
+  mac:['🍎 MacBook o iMac','Con Safari (macOS Sonoma o più recente):\n1. Apri la tua X-DISK con Safari.\n2. In alto premi «File» → «Aggiungi al Dock».\n3. Premi «Aggiungi»: l\'icona X-DISK compare nel Dock.\n\nCon Chrome:\n1. Apri la tua X-DISK con Chrome.\n2. Premi «📲 Installa l\'app» qui sotto, oppure l\'icona ⤓ nella barra dell\'indirizzo → «Installa».'],
+  iphone:['📱 iPhone (Safari)','1. Apri la tua X-DISK con Safari (non con Chrome o altre app).\n2. Premi il pulsante Condividi: il quadrato con la freccia in su ⬆️, in basso al centro.\n3. Scorri e premi «Aggiungi alla schermata Home».\n4. Lascia il nome «X-DISK» e premi «Aggiungi».\n5. Chiudi Safari e apri la X-DISK dall\'icona sulla schermata Home: solo così arrivano le notifiche.\n\nServe iOS 16.4 o più recente (Impostazioni → Generali → Info).'],
+  ipad:['📱 iPad (Safari)','1. Apri la tua X-DISK con Safari.\n2. Premi il pulsante Condividi ⬆️ in alto a destra.\n3. Premi «Aggiungi alla schermata Home» → «Aggiungi».\n4. Apri la X-DISK dall\'icona sulla schermata Home: solo così arrivano le notifiche.\n\nServe iPadOS 16.4 o più recente.']};
+ var ordine=[dv].concat(['pc','android','mac','iphone','ipad'].filter(function(k){return k!==dv}));
+ var testa='<details class="lead" id="pp-'+x.k+'"'+(PAP[x.k]||!ok?' open':'')+' data-pp="'+x.k+'"><summary style="cursor:pointer;list-style:none"><div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:none">'+(ok?'✅':'⬜')+'</span><b'+(ok?' style="opacity:.6"':'')+'>'+e(x.t)+'</b></div></summary><div style="white-space:pre-line;margin:8px 0">'+e(x.testo)+'</div>';
+ var stato=inst?'<p class="msg ok">✅ Stai usando la X-DISK come app.</p>':'';
+ var nt=perm==='granted'?'<p class="msg ok" id="apNm">🔔 Notifiche attive su questo dispositivo.</p>':perm==='denied'?'<p class="msg err" id="apNm">🔕 Le notifiche sono bloccate: riattivale dalle impostazioni del telefono o del browser (Notifiche → X-DISK), poi premi di nuovo il pulsante.</p>':'<div class="msg" id="apNm" role="status"></div>';
+ var iosNo=(dv==='iphone'||dv==='ipad')&&!inst;
+ return testa+stato+
+  '<h3 style="margin:10px 0 4px">1 · Metti l\'icona X-DISK</h3><p><button class="btn g" type="button" id="apInst"'+(INST?'':' style="display:none"')+'>📲 Installa l\'app</button></p>'+
+  ordine.map(function(k,i){return '<details style="margin:6px 0"'+(i===0&&!inst?' open':'')+'><summary style="cursor:pointer"><b>'+G[k][0]+(i===0?' · questo dispositivo':'')+'</b></summary><div style="white-space:pre-line;margin:6px 0 0 8px">'+e(G[k][1])+'</div></details>'}).join('')+
+  '<h3 style="margin:12px 0 4px">2 · Attiva le notifiche</h3><p class="mu">Quando la Presidenza ti scrive (o scrive in un tuo gruppo) ti arriva la notifica e sull\'icona compare il numero dei messaggi da leggere. Ripeti su ogni dispositivo che usi.</p>'+
+  (iosNo?'<p class="mu">📱 Su iPhone e iPad le notifiche funzionano solo dall\'icona: prima fai il punto 1, poi apri la X-DISK dall\'icona e torna qui.</p>':'<p><button class="btn g" type="button" id="apNot">🔔 Attiva le notifiche</button></p>')+nt+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn'+(ok?' g':'')+'" type="button" data-pf="app">'+(ok?'↩️ Segna da fare':'✓ Fatto')+'</button></div></details>'}
+function attivaNotifiche(cb){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){cb('Questo browser non supporta le notifiche. Su iPhone e iPad apri la X-DISK dall\'icona sulla schermata Home.');return}
+ Notification.requestPermission().then(function(p){if(p!=='granted'){cb('Non hai dato il permesso: premi di nuovo e scegli «Consenti».');return}
+  api({action:'xdisk_push'},function(r){if(r.status!=='success'||!r.chiave){cb(r.message||'Notifiche non disponibili ora: riprova più tardi.');return}
+   var k=r.chiave.replace(/-/g,'+').replace(/_/g,'/'),raw=atob(k+'==='.slice((k.length+3)%4)),u=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);
+   navigator.serviceWorker.register('/xdisk/sw.js',{scope:'/xdisk/'}).then(function(){return navigator.serviceWorker.ready}).then(function(reg){return reg.pushManager.getSubscription().then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u})})})
+    .then(function(s){var j=s.toJSON();api({action:'xdisk_push',sub:{endpoint:j.endpoint,keys:j.keys},dispositivo:dispositivo()+(installata()?' · app':'')},function(x){cb(x.status==='success'?'':(x.message||'Errore'))})})
+    .catch(function(){cb('Non sono riuscito ad attivare le notifiche: riprova.')})})}).catch(function(){cb('Non sono riuscito ad attivare le notifiche: riprova.')})}
 function socialSp(x,P,ok){var p=D.point||{},np=p.nome_point||'',lk='https://supremafuturex.com/point/'+(p.id||'');
  var testa='<details class="lead" id="pp-'+x.k+'"'+(PAP[x.k]?' open':'')+' data-pp="'+x.k+'"><summary style="cursor:pointer;list-style:none"><div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:none">'+(ok?'✅':'⬜')+'</span><b'+(ok?' style="opacity:.6"':'')+'>'+e(x.t)+'</b></div></summary><div style="white-space:pre-line;margin:8px 0">'+e(x.testo)+'</div>';
  var fatto='<button class="btn'+(ok?' g':'')+'" type="button" data-pf="'+x.k+'">'+(ok?'↩️ Segna da fare':'✓ Fatto')+'</button>';
@@ -215,6 +254,7 @@ function socialSp(x,P,ok){var p=D.point||{},np=p.nome_point||'',lk='https://supr
   '<p class="mu" style="font-size:13px">La sponsorizzata è <b>facoltativa</b>: decidi tu se farla e quanto spendere. La paghi tu a Meta: Suprema Future X non riceve soldi.</p></details>'}
 function speciale(x,P,ok){var em=P.email_lavoro||'',au=em?'authuser='+encodeURIComponent(em):'',blocco=!em&&x.k!=='email';
  if(['fb_pagina','ig_pro','sponsor'].indexOf(x.k)>-1)return socialSp(x,P,ok);
+ if(x.k==='app')return appSp(x,P,ok);
  if(['email','crm_copia','classroom'].indexOf(x.k)<0)return '';
  var testa='<details class="lead" id="pp-'+x.k+'"'+(PAP[x.k]||(!ok&&!blocco)?' open':'')+' data-pp="'+x.k+'"'+(blocco?' style="opacity:.6"':'')+'><summary style="cursor:pointer;list-style:none"><div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:none">'+(ok?'✅':blocco?'🔒':'⬜')+'</span><b'+(ok?' style="opacity:.6"':'')+'>'+e(x.t)+'</b></div></summary><div style="white-space:pre-line;margin:8px 0">'+e(x.testo)+'</div>';
  if(blocco)return testa+'<p class="mu">🔒 Si apre quando hai inviato la tua email di lavoro (passo 1).</p></details>';
@@ -243,6 +283,8 @@ function passi(el){var P=D.primi||{ruolo:'corsista',fatti:{}},F=P.fatti||{},L=wi
  [].forEach.call(el.querySelectorAll('[data-vai]'),function(b){b.onclick=function(){if(voceOn(b.dataset.vai))vai(b.dataset.vai);else alert('Questa sezione non è ancora attiva: la apre la Presidenza.')}});
  legaCrm(el,P,function(){passi(el)});
  [].forEach.call(el.querySelectorAll('[data-cp]'),function(b){b.onclick=function(){var i=$(b.dataset.cp),m=b.closest('details').querySelector('.msg[id]');i.select();var ok=function(){if(m)msg(m.id,'✓ Copiato: ora incollalo.','ok')};if(navigator.clipboard)navigator.clipboard.writeText(i.value).then(ok,function(){document.execCommand('copy');ok()});else{document.execCommand('copy');ok()}}});
+ var ai=$('apInst');if(ai)ai.onclick=function(){if(!INST)return;INST.prompt();INST.userChoice.then(function(){INST=null;ai.style.display='none'})};
+ var an=$('apNot');if(an)an.onclick=function(){an.disabled=true;msg('apNm','Attivo le notifiche…');attivaNotifiche(function(er){an.disabled=false;if(er)msg('apNm',er,'err');else{msg('apNm','🔔 Notifiche attive su questo dispositivo.','ok');if(!(P.fatti||{}).app)api({action:'xdisk_passo',chiave:'app',fatto:true},function(r){if(r.status==='success'){P.fatti=r.fatti;D.primi=P}})}})};
  var sok=$('spOk');if(sok)sok.onclick=function(){sok.disabled=true;api({action:'xdisk_sponsor',budget:$('spB').value,giorni:$('spG').value},function(r){sok.disabled=false;if(r.status==='success'){P.fatti=r.fatti;D.primi=P;passi(el)}else msg('spOkM',r.message||'Errore','err')})};
  var be=$('pe-invia');if(be)be.onclick=function(){var v=$('pe-email').value.trim();if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v)){msg('pe-msg','Scrivi un indirizzo email valido.','err');return}be.disabled=true;msg('pe-msg','Invio…');
   api({action:'xdisk_email_lavoro',email:v},function(r){be.disabled=false;if(r.status==='success'){P.email_lavoro=r.email_lavoro;P.fatti=r.fatti;D.primi=P;PAP.crm_copia=1;passi(el);var d=$('pp-crm_copia');if(d)d.scrollIntoView({behavior:'smooth',block:'center'})}else msg('pe-msg',r.message||'Errore','err')})};
