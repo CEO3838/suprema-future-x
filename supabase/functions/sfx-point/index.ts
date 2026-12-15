@@ -45,7 +45,7 @@ function vociAttive(l: J): J {
   if (l.stato_percorso === "chiuso") VOCI.forEach((k) => out[k] = false);
   return out;
 }
-const COL_L = "id,nome,nome_point,stato,corsista_id,alison_num,pacchetto,voci,classe_id,stato_percorso,xdisk_hash,xdisk_ultimo_accesso,anthropic_key,anthropic_attiva_il,alison_istruzioni,titolo,bio,storia,foto_url,video_url,luxury_url,vetrina_url,email_lavoro,classroom_il,citta,whatsapp,email_pubblica,social,frase,orari,eventi,creato_il,nota_ceo,ruolo,abbonamento,passi,passi_fatti";
+const COL_L = "id,nome,nome_point,stato,corsista_id,alison_num,pacchetto,voci,classe_id,stato_percorso,xdisk_hash,xdisk_ultimo_accesso,anthropic_key,anthropic_attiva_il,alison_istruzioni,titolo,bio,storia,foto_url,video_url,luxury_url,vetrina_url,email_lavoro,classroom_il,citta,whatsapp,email_pubblica,social,frase,orari,eventi,creato_il,nota_ceo,ruolo,abbonamento,passi,passi_fatti,crm_chiave_hash,crm_chiave_il";
 async function leader(id: string): Promise<J | null> { return (await db("GET", "leader?select=" + COL_L + "&id=eq." + enc(slug(id))))[0] || null; }
 function perPoint(el: J, l: J) {
   const d = el.destinatari || {};
@@ -200,7 +200,7 @@ async function xdDati(s: J) {
     academy: { voci: v, stato_percorso: l.stato_percorso || "attivo", messaggi: msg, nonLetti: msg.filter((m: J) => m.da === "ceo" && !m.letto_il).length,
       academy: v.academy ? el.filter((e: J) => e.kit || (e.tipo !== "compito" && e.tipo !== "obiettivo")) : [], obiettivi: v.obiettivi ? el.filter((e: J) => (e.tipo === "compito" || e.tipo === "obiettivo") && !e.bloccato) : [], classe, metriche: METRICHE },
     primi: { ruolo: l.ruolo || "corsista", abbonamento: l.abbonamento || null, passi: Array.isArray(l.passi) ? l.passi : null, fatti: l.passi_fatti || {},
-      email_lavoro: l.email_lavoro || null, classroom_il: l.classroom_il || null, classroom: (await classiClassroom())[l.ruolo || "corsista"] || null },
+      crm_collegato: !!l.crm_chiave_hash, crm_collegato_il: l.crm_chiave_il || null, email_lavoro: l.email_lavoro || null, classroom_il: l.classroom_il || null, classroom: (await classiClassroom())[l.ruolo || "corsista"] || null },
     scheda: sch[0] || null, campiScheda: CAMPI_SCHEDA,
     point: { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + " Point"), stato: l.stato, titolo: l.titolo, bio: l.bio, storia: l.storia, foto_url: l.foto_url, video_url: l.video_url, luxury_url: l.luxury_url || null, vetrina_url: l.vetrina_url || null, citta: l.citta, whatsapp: l.whatsapp, email_pubblica: l.email_pubblica, social: l.social || {}, frase: l.frase, orari: l.orari, eventi: l.eventi },
     alison: { attiva: !!l.anthropic_key, fine_chiave: l.anthropic_key ? String(l.anthropic_key).slice(-4) : "", attiva_il: l.anthropic_attiva_il, risposte30: conta("alison_pagina") + conta("alison_xdisk") },
@@ -427,6 +427,16 @@ async function routeXdisk(b: J): Promise<J> {
       await db("POST", "point_messaggi", [{ point_id: s.id, da: s.ceo ? "ceo" : "corsista", testo: t, allegato }], "return=minimal");
       if (!s.ceo) { await evento(s.id, "messaggio_al_ceo"); const l = (await leader(s.id))!; await avvisaCeo("📨 <b>Messaggio da " + escTg(l.nome_point || l.nome) + "</b> (Alison-" + l.alison_num + ")\n" + escTg(t.slice(0, 800)) + "\n\nRispondi da X-BOX → Suprema Academy Utenti → Messaggi."); }
       return { status: "success", allegato, testo: t };
+    }
+    case "xdisk_crm_collega": {
+      if (s.ceo) return { status: "error", message: "Il collegamento al foglio lo fa il corsista dalla sua X-DISK." };
+      if (s.libero) return { status: "error", message: "Prima imposta la password della tua X-DISK in «🔒 Accesso»: così i contatti nel foglio si vedono per intero e sono protetti." };
+      if (b.scollega) { await db("PATCH", "leader?id=eq." + enc(s.id), { crm_chiave_hash: null, crm_chiave_il: null }, "return=minimal"); await evento(s.id, "crm_scollegato"); return { status: "success" }; }
+      const k = uuid() + uuid().slice(0, 8);
+      await db("PATCH", "leader?id=eq." + enc(s.id), { crm_chiave_hash: await sha256("crm|" + k), crm_chiave_il: new Date().toISOString() }, "return=minimal");
+      await evento(s.id, "crm_collegato");
+      const url = "https://evqtdeuunzdywpbynvwb.supabase.co/functions/v1/sfx-point?csv=contatti&id=" + enc(s.id) + "&k=" + k;
+      return { status: "success", url, formula: '=IMPORTDATA("' + url + '")' };
     }
     case "xdisk_gruppi": return { status: "success", gruppi: await gruppiDi(s.id) };
     case "xdisk_gruppo": {
@@ -847,8 +857,23 @@ async function tally(req: Request, raw: string) {
   return new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json" } });
 }
 
+
+/* ---------------- contatti del Point in CSV per il foglio Google del corsista (=IMPORTDATA), con chiave personale revocabile ---------------- */
+async function csvContatti(id: string, k: string): Promise<Response> {
+  const h = { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store" };
+  const l = id && k.length >= 20 ? (await db("GET", "leader?select=id,crm_chiave_hash,stato_percorso&id=eq." + enc(slug(id))))[0] : null;
+  if (!l || !l.crm_chiave_hash || l.crm_chiave_hash !== await sha256("crm|" + k) || l.stato_percorso === "chiuso")
+    return new Response("Collegamento non valido: rifai «Collega i contatti al foglio» nella tua X-DISK.\n", { status: 403, headers: h });
+  const r = await db("GET", "point_lead?select=creato_il,tipo,nome,email,telefono,messaggio,stato,promemoria,note&point_id=eq." + enc(l.id) + "&order=creato_il.desc&limit=2000");
+  const NS: J = { nuovo: "Nuovo", da_chiamare: "Da chiamare", chiamato: "Chiamato", interessato: "Interessato", non_interessato: "Non interessato", iscritto: "Iscritto" };
+  const cella = (v: unknown) => { let t = String(v ?? "").replace(/\r?\n/g, " ").trim(); if (/^[=@+\-]/.test(t) && !/^\+?[0-9 ]+$/.test(t)) t = " " + t; return '"' + t.replace(/"/g, '""') + '"'; };
+  const dt = (x: string) => x ? new Date(x).toLocaleString("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  const righe = [["Arrivato il", "Tipo", "Nome", "Email", "Telefono", "Messaggio", "Stato", "Promemoria", "Note"].map(cella).join(",")]
+    .concat(r.map((x: J) => [dt(x.creato_il), TIPI[x.tipo] || x.tipo, x.nome, x.email, x.telefono, x.messaggio, NS[x.stato] || x.stato, x.promemoria || "", x.note || ""].map(cella).join(",")));
+  return new Response(righe.join("\n") + "\n", { headers: h });
+}
 /* ---------------- ingresso ---------------- */
-const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo", "xdisk_email_lavoro", "xdisk_gruppi", "xdisk_gruppo", "xdisk_gruppo_scrivi", "xdisk_gruppo_mod"];
+const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo", "xdisk_email_lavoro", "xdisk_gruppi", "xdisk_gruppo", "xdisk_gruppo_scrivi", "xdisk_gruppo_mod", "xdisk_crm_collega"];
 const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "acad_doc_carica", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia", "point_rubrica", "point_rubrica_salva", "point_classroom", "point_cerca", "point_assegna", "gruppi_lista", "gruppo_salva", "gruppo_membri", "gruppo_chat", "gruppo_scrivi", "gruppo_msg"];
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";
@@ -857,6 +882,7 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const raw = await req.text();
   if (url.searchParams.get("da") === "tally") { try { return await tally(req, raw); } catch (e) { return new Response(String(e), { status: 500 }); } }
+  if (url.searchParams.get("csv") === "contatti") { try { return await csvContatti(url.searchParams.get("id") || "", url.searchParams.get("k") || ""); } catch (_) { return new Response("Errore temporaneo\n", { status: 500 }); } }
   if (req.method !== "POST") return new Response(JSON.stringify({ status: "ONLINE", motore: "sfx-point" }), { headers: { ...cors, "content-type": "application/json" } });
   let b: J = {}; try { b = JSON.parse(raw); } catch (_) { /* */ }
   let out: J;
