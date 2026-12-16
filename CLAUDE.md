@@ -139,7 +139,7 @@ Leggi **docs/STANDARD-POINT.md**. Le novità più recenti sono queste:
    - **Black 365** è pronta come bozza (`attiva:false`) e aspetta l'approvazione del CEO.
 5. **Pulsante del 25%:** se il Point non ha un suo `luxury_url`, il pulsante porta al link di Suprema (Tally `J1z7BY`) con gli utm del Point.
 6. **Ruoli:** solo un Point è leader con abbonamento Enterprise; gli altri sono corsisti. Per questo i Primi passi sono diversi, ed è voluto.
-7. **Il CEO riceve un avviso su Telegram** quando un Point scrive.
+7. **Il CEO riceve un avviso su Telegram** quando un Point scrive (bot dello script Google e del database, indipendente dall'account Claude).
 
 ## 7. Database e motore (Supabase, progetto `evqtdeuunzdywpbynvwb`)
 
@@ -192,4 +192,4 @@ Le istruzioni degli agenti sono in `google-apps-script/agenti/`.
 3. Provare una notifica vera sul telefono.
 4. Attivare Tally Pro, se vuole i moduli tradotti.
 5. SumUp, commercialista, avvocato, DKIM della posta.
-6. Ricollegare Telegram nel nuovo account Claude.
+6. Plugin Telegram di Claude (per chattare con Claude da Telegram): **facoltativo, non insistere**. Gli avvisi del sito su Telegram (Point che scrivono, rapporti di Alison, allarmi) partono dallo script Google e dal database e funzionano già.
