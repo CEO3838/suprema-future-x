@@ -108,7 +108,7 @@ body{overflow-x:hidden}
   <button type="button" data-sheet="formazione">Formazione</button>
   <button type="button" data-sheet="crescita">Crescita personale</button>
   <button type="button" data-sheet="leadership">Leadership</button>
-  <select class="lang notranslate" aria-label="Suprema Traduttore"><option value="it">🌐 Traduttore · IT</option><option value="en">EN - English</option><option value="fr">FR - Français</option><option value="de">DE - Deutsch</option><option value="es">ES - Español</option><option value="pt">PT - Português</option><option value="sq">SQ - Shqip</option><option value="sk">SK - Slovenčina</option><option value="ro">RO - Română</option><option value="mt">MT - Malti</option></select>
+  <select class="lang notranslate" aria-label="Suprema Traduttore"><option value="it">🌐 Traduttore · IT</option><option value="en">EN - English</option><option value="fr">FR - Français</option><option value="de">DE - Deutsch</option><option value="es">ES - Español</option><option value="pt">PT - Português</option><option value="sq">SQ - Shqip</option><option value="sk">SK - Slovenčina</option><option value="ro">RO - Română</option><option value="hu">HU - Magyar</option><option value="mt">MT - Malti</option></select>
   <button type="button" data-sheet="storia-sfx">Chi siamo</button>
  </div>
 </div>
@@ -121,7 +121,7 @@ body{overflow-x:hidden}
  <button class="it" type="button" data-sheet="crescita">🌱 Crescita personale</button>
  <button class="it" type="button" data-sheet="leadership">👑 Leadership</button>
  <h3>Suprema Traduttore</h3>
- <select class="lang notranslate cm-sel" aria-label="Suprema Traduttore"><option value="it">IT - Italiano</option><option value="en">EN - English</option><option value="fr">FR - Français</option><option value="de">DE - Deutsch</option><option value="es">ES - Español</option><option value="pt">PT - Português</option><option value="sq">SQ - Shqip</option><option value="sk">SK - Slovenčina</option><option value="ro">RO - Română</option><option value="mt">MT - Malti</option></select>
+ <select class="lang notranslate cm-sel" aria-label="Suprema Traduttore"><option value="it">IT - Italiano</option><option value="en">EN - English</option><option value="fr">FR - Français</option><option value="de">DE - Deutsch</option><option value="es">ES - Español</option><option value="pt">PT - Português</option><option value="sq">SQ - Shqip</option><option value="sk">SK - Slovenčina</option><option value="ro">RO - Română</option><option value="hu">HU - Magyar</option><option value="mt">MT - Malti</option></select>
  <h3>Chi siamo</h3>
  <button class="it" type="button" data-sheet="storia-sfx">La storia di Suprema Future X</button>
  <button class="it" type="button" data-sheet="founder">La storia del Founder</button>
@@ -163,7 +163,7 @@ function setLang(l){try{localStorage.setItem('sfxLang',l)}catch(_){}var h=locati
  if(l!=='it'){document.cookie='googtrans=/it/'+l+'; path=/';if(root.indexOf('.')>0)document.cookie='googtrans=/it/'+l+'; path=/; domain=.'+root}
  location.reload()}
 var gt=document.createElement('div');gt.id='gtEl';gt.style.display='none';document.body.appendChild(gt);
-window.gtInit=function(){try{new google.translate.TranslateElement({pageLanguage:'it',includedLanguages:'it,en,fr,de,es,pt,sq,sk,ro,mt',autoDisplay:false},'gtEl')}catch(_){}};
+window.gtInit=function(){try{new google.translate.TranslateElement({pageLanguage:'it',includedLanguages:'it,en,fr,de,es,pt,sq,sk,ro,hu,mt',autoDisplay:false},'gtEl')}catch(_){}};
 if(mm){var sc=document.createElement('script');sc.src='https://translate.google.com/translate_a/element.js?cb=gtInit';sc.async=true;document.head.appendChild(sc)}
 
 /* ---------- Menu ☰ ---------- */
