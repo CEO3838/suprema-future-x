@@ -892,22 +892,64 @@ async function tally(req: Request, raw: string) {
   }
   const j = JSON.parse(raw), d = j.data || {}, F: J[] = d.fields || [];
   const OK = new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json" } });
-  if (j.eventType !== "FORM_RESPONSE" || !d.responseId || !["xVM4AJ", "yXJYE4", "9N7Q21", "rDPXQR", "gbdRgM", "J1z7BY"].includes(d.formId)) return OK;
-  const val = (x: J) => Array.isArray(x.value) ? x.value.map((v: unknown) => { const o = (x.options || []).find((p: J) => p.id === v); return o ? o.text : v; }).join(", ") : String(x.value ?? "");
+  const val = (x: J) => Array.isArray(x.value) ? x.value.map((v: unknown) => { if (v && typeof v === "object") return String((v as J).url || (v as J).name || ""); const o = (x.options || []).find((p: J) => p.id === v); return o ? o.text : v; }).join(", ") : String(x.value ?? "");
   const cerca = (re: RegExp, tipo?: string) => { const x = F.find((f) => (tipo && f.type === tipo) || re.test(String(f.label || ""))); return x ? val(x) : ""; };
+  if (j.eventType === "FORM_RESPONSE" && d.responseId && d.formId === "Qo5bWk") return await tallyDatiPoint(d, F, val, OK);
+  if (j.eventType !== "FORM_RESPONSE" || !d.responseId || !["xVM4AJ", "yXJYE4", "9N7Q21", "rDPXQR", "gbdRgM", "J1z7BY", "xVMez9"].includes(d.formId)) return OK;
   const src = cerca(/^utm_source$/i), camp = cerca(/^utm_campaign$/i);
   if (!/^point$/i.test(src) || !camp) return new Response(JSON.stringify({ ok: true, ignorato: true }), { headers: { "content-type": "application/json" } });
   const pid = slug(camp.split("__")[0]); const l = await leader(pid);
   if (!l) return new Response(JSON.stringify({ ok: true, ignorato: true }), { headers: { "content-type": "application/json" } });
   const ora = await db("GET", "point_lead?select=id&point_id=eq." + enc(l.id) + "&creato_il=gte." + enc(iso(3600e3)) + "&limit=60");
   if (ora.length >= 50) return OK; // protezione da invii anomali
-  const TF: J = { xVM4AJ: "CONFERENZA", yXJYE4: "NEWSLETTER", "9N7Q21": "FEEDBACK", rDPXQR: "PROVA_GRATUITA", gbdRgM: "GOLD_CARD_FEDELTA", J1z7BY: "PROMO_ECOMMERCE" };
+  const TF: J = { xVM4AJ: "CONFERENZA", yXJYE4: "NEWSLETTER", "9N7Q21": "FEEDBACK", rDPXQR: "PROVA_GRATUITA", gbdRgM: "GOLD_CARD_FEDELTA", J1z7BY: "PROMO_ECOMMERCE", xVMez9: "CORSO_ACADEMY" };
   const nome = [cerca(/^nome( e cognome)?\b|^name/i), cerca(/^cognome/i)].filter(Boolean).join(" ").trim() || cerca(/nome/i);
   const altri = F.filter((f) => f.type !== "HIDDEN_FIELDS" && !/utm_|nome|cognome|email|telefono|whatsapp|cellulare|consenso|privacy/i.test(String(f.label || "")) && val(f)).map((f) => f.label + ": " + val(f)).join(" · ");
   await db("POST", "point_lead?on_conflict=rif", [{ point_id: l.id, tipo: TF[d.formId] || "CONFERENZA", nome: nome.slice(0, 120), email: cerca(/e-?mail/i, "INPUT_EMAIL").slice(0, 160), telefono: cerca(/telefono|whatsapp|cellulare/i, "INPUT_PHONE_NUMBER").slice(0, 30), messaggio: altri.slice(0, 500), rif: "tally-" + String(d.responseId).slice(0, 60) }], "resolution=ignore-duplicates,return=minimal");
   return new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json" } });
 }
 
+
+/* ---------------- Tally «Dati per il tuo Suprema Point» (Qo5bWk) → scheda del Point nella X-BOX ----------------
+   Il Point si riconosce dal campo nascosto «codice» (id del Point), poi dall'email di lavoro, poi dall'indirizzo desiderato.
+   Se il Point non c'è ancora, i dati vanno in Approvazioni: niente si perde e niente si pubblica da solo. */
+async function tallyDatiPoint(d: J, F: J[], val: (x: J) => string, OK: Response) {
+  const perEtichetta = (re: RegExp) => F.find((f) => re.test(String(f.label || "")));
+  const testo = (re: RegExp) => { const x = perEtichetta(re); return x ? val(x).trim() : ""; };
+  const files = (re: RegExp) => { const x = perEtichetta(re); return x && Array.isArray(x.value) ? x.value.map((v: J) => String((v && v.url) || "")).filter((u: string) => /^https:\/\//.test(u)) : []; };
+  const nascosto = (n: string) => { const x = F.find((f) => f.type === "HIDDEN_FIELDS" && String(f.label || "").toLowerCase() === n); return x ? String(x.value ?? "").trim() : ""; };
+  const consensi = (() => { const x = F.find((f) => f.type === "CHECKBOXES" && /consensi/i.test(String(f.label || ""))); return x ? val(x) : ""; })();
+  const email = testo(/^email$/i).toLowerCase(), indirizzo = slug(testo(/indirizzo desiderato/i));
+  let l: J | null = null;
+  const cod = nascosto("codice"); if (cod) l = await leader(cod);
+  if (!l && email) l = (await db("GET", "leader?select=id&email_lavoro=eq." + enc(email)))[0] || null;
+  if (!l && indirizzo) l = await leader(indirizzo);
+  const social: J = {}; [["instagram", /^instagram$/i], ["facebook", /^facebook$/i], ["tiktok", /^tiktok$/i], ["youtube", /^youtube$/i], ["linkedin", /^linkedin$/i]].forEach(([k, re]) => { const v = testo(re as RegExp); if (/^https?:\/\//.test(v)) social[k as string] = v; });
+  // Solo i campi compilati: un campo vuoto non cancella quello che la pagina ha già.
+  // Foto e video restano nei file di Tally (da_tally): la Presidenza li carica sulla pagina, così non si pubblicano link esterni.
+  const grezzi: J = {
+    nome_point: testo(/nome pubblico/i), frase: testo(/frase personale/i), bio: testo(/^chi sono/i), storia: testo(/la mia storia/i),
+    citta: testo(/citt/i), whatsapp: testo(/^whatsapp$/i), email_pubblica: testo(/email pubblica/i), orari: testo(/^orari/i), eventi: testo(/^eventi/i),
+  };
+  Object.keys(grezzi).forEach((k) => { if (!grezzi[k]) delete grezzi[k]; });
+  if (Object.keys(social).length) grezzi.social = social;
+  grezzi.codice_accettato = /codice del leader/i.test(consensi); grezzi.consenso_pubblicazione = /autorizzo/i.test(consensi);
+  const campi = pulisciScheda(grezzi);
+  campi.da_tally = { risposta: String(d.responseId).slice(0, 60), nome: testo(/^nome e cognome$/i).slice(0, 120), email: email.slice(0, 160), indirizzo, accento: testo(/accento/i).slice(0, 40),
+    foto: files(/^foto profilo/i)[0] || "", video: files(/^video di presentazione/i)[0] || "",
+    galleria: files(/galleria/i).slice(0, 24), didascalie: testo(/didascalie/i).slice(0, 3000), vetrina: testo(/vetrina/i).slice(0, 3000) };
+  const chi = escTg(campi.nome_point || campi.da_tally.nome || email || "un corsista");
+  if (l) {
+    const ora = new Date().toISOString(), prima = (await db("GET", "point_scheda?select=campi&point_id=eq." + enc(l.id)))[0];
+    await db("POST", "point_scheda?on_conflict=point_id", [{ point_id: l.id, campi: { ...((prima && prima.campi) || {}), ...campi }, stato: "inviata", salvata_il: ora, inviata_il: ora }], "resolution=merge-duplicates,return=minimal");
+    await evento(l.id, "scheda_inviata", { da: "tally" });
+    await avvisaCeo("📥 <b>Dati per il Point ricevuti dal modulo Tally</b> da " + chi + " (Point " + escTg(l.id) + ").\nX-BOX → Dati ricevuti dai Point: controlla e crea o aggiorna la pagina. Niente è stato pubblicato.");
+  } else {
+    await db("POST", "approvazioni?on_conflict=chiave", [{ tipo: "DATI_POINT_TALLY", titolo: "Dati per un nuovo Point: " + (campi.nome_point || campi.da_tally.nome || email).slice(0, 120), dettagli: JSON.stringify(campi).slice(0, 20000), origine: "tally:Qo5bWk", riferimento: "tally-" + String(d.responseId).slice(0, 60), chiave: "tally-" + String(d.responseId).slice(0, 60), stato: "in_attesa" }], "resolution=ignore-duplicates,return=minimal");
+    await avvisaCeo("📥 <b>Dati per un nuovo Point</b> da " + chi + ": nessun Point trovato con questa email o questo indirizzo.\nX-BOX → Approvazioni. Crea il Point dalla X-BOX, poi i dati si possono copiare. Niente è stato pubblicato.");
+  }
+  return OK;
+}
 
 /* ---------------- contatti del Point in CSV per il foglio Google del corsista (=IMPORTDATA), con chiave personale revocabile ---------------- */
 async function csvContatti(id: string, k: string): Promise<Response> {
