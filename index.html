@@ -1530,5 +1530,6 @@ else{document.getElementById('abbEye').textContent='SUPREMA ACADEMY · ENTERPRIS
 <script>/* Provenienza nelle schede Tally: la Presidenza vede che la richiesta arriva dalla landing principale */
 document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href*="tally.so/r/"]');if(!a)return;try{var u=new URL(a.href);if(!u.searchParams.get('provenienza')){u.searchParams.set('provenienza','Landing principale');a.href=u.toString()}}catch(_){}},true);</script>
 <script src="/js/telefono-compatto.js" defer></script>
+<script src="/js/traduci.js" defer></script>
 </body>
 </html>
