@@ -1,6 +1,6 @@
 # Ripartenza progetto Suprema Future X
 
-> Documento completo per la nuova chat: **google-apps-script/PASSAGGIO-CONSEGNE.md** (leggere per primo).
+> Documento completo per la nuova chat: il documento «PASSAGGIO-CONSEGNE» nel Google Drive del CEO (privato, leggere per primo).
 
 Prompt per una chat nuova:
 
