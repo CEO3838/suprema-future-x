@@ -99,6 +99,7 @@ Il documento completo e privato è su Google Drive (account ceo@supremafuturex.c
    - di base si vede la versione completa;
    - la versione **compatta** (da 28 a circa 12 schermate) è **a scelta del visitatore** e viene ricordata in `localStorage.sfx_vista`;
    - sul PC non cambia niente.
+   - su iPhone le finestre di Suprema Menu, Traduttore e Chi siamo vengono spostate fuori dalla barra in basso (classe `dock-out`), altrimenti Safari le nasconde: non rimetterle dentro il dock.
 4. **Moduli Tally:**
    - ricevono `provenienza` e `ritorno`;
    - dai Point ricevono anche `utm_source=point&utm_campaign=<id>`, così il contatto finisce nel CRM di quel corsista.
