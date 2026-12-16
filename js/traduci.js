@@ -3,7 +3,7 @@
    - moduli Tally: li apre nella stessa lingua (?_lang=xx, funziona quando il modulo ha le traduzioni Tally)
    - video: i sottotitoli italiani diventano testo sulla pagina, così vengono tradotti nella lingua scelta */
 (function () {
-  var LINGUE = [['it','🇮🇹','Italiano'],['en','🇬🇧','English'],['fr','🇫🇷','Français'],['de','🇩🇪','Deutsch'],['es','🇪🇸','Español'],['pt','🇵🇹','Português'],['sq','🇦🇱','Shqip'],['sk','🇸🇰','Slovenčina'],['ro','🇷🇴','Română'],['hu','🇭🇺','Magyar'],['pl','🇵🇱','Polski'],['cs','🇨🇿','Čeština'],['sl','🇸🇮','Slovenščina'],['bg','🇧🇬','Български'],['el','🇬🇷','Ελληνικά'],['uk','🇺🇦','Українська'],['sv','🇸🇪','Svenska'],['da','🇩🇰','Dansk'],['ar','🇸🇦','العربية'],['mt','🇲🇹','Malti']];
+  var LINGUE = [['it','🇮🇹','Italiano'],['en','🇬🇧','English (inglese)'],['fr','🇫🇷','Français (francese)'],['de','🇩🇪','Deutsch (tedesco)'],['es','🇪🇸','Español (spagnolo)'],['pt','🇵🇹','Português (portoghese)'],['sq','🇦🇱','Shqip (albanese)'],['sk','🇸🇰','Slovenčina (slovacco)'],['ro','🇷🇴','Română (rumeno)'],['hu','🇭🇺','Magyar (ungherese)'],['pl','🇵🇱','Polski (polacco)'],['cs','🇨🇿','Čeština (ceco)'],['sl','🇸🇮','Slovenščina (sloveno)'],['bg','🇧🇬','Български (bulgaro)'],['el','🇬🇷','Ελληνικά (greco)'],['uk','🇺🇦','Українська (ucraino)'],['sv','🇸🇪','Svenska (svedese)'],['da','🇩🇰','Dansk (danese)'],['ar','🇸🇦','العربية (arabo)'],['mt','🇲🇹','Malti (maltese)']];
   var CODICI = LINGUE.map(function (l) { return l[0]; });
   var TALLY = { 'mt': '' }; /* Tally non ha il maltese: resta in italiano */
 
