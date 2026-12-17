@@ -236,3 +236,21 @@ insert into impostazioni(chiave,valore) values ('cartelle_corsisti',
 -- V47 · pagine leader anche "senza abbonamento" (persona senza corso), decise dal CEO
 alter table leader drop constraint if exists leader_percorso_check;
 alter table leader add constraint leader_percorso_check check (percorso is null or percorso in ('prova','base','gold','premium','enterprise','senza'));
+
+-- 17/12/2026 · Sponsorizzazioni Meta create da Suprema (sempre in pausa; le attiva solo chi paga)
+create table if not exists public.meta_campagne (
+  id bigint generated always as identity primary key,
+  point_id text references public.leader(id) on delete set null,
+  nome text not null, titolo text, testo text not null,
+  pulsante text not null default 'LEARN_MORE', link text not null, immagine text not null,
+  budget numeric(8,2) not null default 5, giorni int not null default 7,
+  eta_min int not null default 25, eta_max int not null default 55, paesi text[] not null default array['IT'],
+  ia boolean not null default true,
+  stato text not null default 'bozza' check (stato in ('bozza','in_pausa','attiva','finita','rifiutata','errore','eliminata')),
+  fonte text not null default 'ceo', conto text, pagina text, meta jsonb, risultati jsonb, errore text,
+  attivata_il timestamptz, fine_il timestamptz, controllato_il timestamptz,
+  creato_il timestamptz not null default now(), aggiornato_il timestamptz not null default now()
+);
+create index if not exists meta_campagne_point_idx on public.meta_campagne(point_id);
+alter table public.meta_campagne enable row level security;
+alter table public.leader add column if not exists meta_conto text, add column if not exists meta_pagina text, add column if not exists meta_ok_il timestamptz;

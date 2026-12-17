@@ -160,6 +160,14 @@ Leggi **docs/STANDARD-POINT.md**. Le novità più recenti sono queste:
   - `segreti`: RLS attivo, nessun accesso da anon o authenticated.
 - Per le prove dal vivo crea una sessione temporanea in `xdisk_sessioni` e **cancellala sempre** alla fine.
 
+## 7b. Sponsorizzazioni Meta (Facebook e Instagram)
+
+- Tutto nel motore `sfx-point`: azioni del CEO `meta_*` (X-BOX → Campagna e sponsorizzazioni → «🚀 Sponsorizzazioni Meta») e azioni del Point `xdisk_meta*` (X-DISK → Primi passi → «📣 Sponsorizzata fatta dalla Presidenza»).
+- Il CEO collega Meta **una volta** incollando nella X-BOX il token di un utente di sistema del suo Business Manager: finisce in `segreti.meta_ads_token`, mai in chat né qui. Account pubblicitario, pagina e ID partner sono in `impostazioni.meta_ads`.
+- Tabella `meta_campagne`: stati `bozza → in_pausa → attiva → finita` (oppure `rifiutata`, `errore`, `eliminata`). Claude può preparare **bozze** inserendo righe con `fonte='claude'`.
+- Ogni campagna nasce su Meta **in pausa**. Quelle di Suprema le attiva solo il CEO. Quelle di un Point vanno nell'account pubblicitario del Point (che ha dato accesso a Suprema come partner) e le **avvia e paga solo il Point** dalla sua X-DISK: il CEO non può attivarle.
+- Il testo passa sempre dal controllo `PAROLE_VIETATE`; il link deve portare a supremafuturex.com o a Tally; per ora solo immagini (i video si caricano a mano su Meta).
+
 ## 8. Agenti IA (script Google, chiave Anthropic già attiva con credito)
 
 | Agente | Cosa fa e quando |

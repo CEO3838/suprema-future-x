@@ -45,7 +45,7 @@ function vociAttive(l: J): J {
   if (l.stato_percorso === "chiuso") VOCI.forEach((k) => out[k] = false);
   return out;
 }
-const COL_L = "id,nome,nome_point,stato,corsista_id,alison_num,pacchetto,voci,classe_id,stato_percorso,xdisk_hash,xdisk_ultimo_accesso,anthropic_key,anthropic_attiva_il,alison_istruzioni,titolo,bio,storia,foto_url,video_url,luxury_url,vetrina_url,email_lavoro,classroom_il,citta,whatsapp,email_pubblica,social,frase,orari,eventi,creato_il,nota_ceo,ruolo,abbonamento,passi,passi_fatti,crm_chiave_hash,crm_chiave_il";
+const COL_L = "id,nome,nome_point,stato,corsista_id,alison_num,pacchetto,voci,classe_id,stato_percorso,xdisk_hash,xdisk_ultimo_accesso,anthropic_key,anthropic_attiva_il,alison_istruzioni,titolo,bio,storia,foto_url,video_url,luxury_url,vetrina_url,email_lavoro,classroom_il,citta,whatsapp,email_pubblica,social,frase,orari,eventi,creato_il,nota_ceo,ruolo,abbonamento,passi,passi_fatti,crm_chiave_hash,crm_chiave_il,meta_conto,meta_pagina,meta_ok_il";
 async function leader(id: string): Promise<J | null> { return (await db("GET", "leader?select=" + COL_L + "&id=eq." + enc(slug(id))))[0] || null; }
 function perPoint(el: J, l: J) {
   const d = el.destinatari || {};
@@ -200,7 +200,7 @@ async function xdDati(s: J) {
     academy: { voci: v, stato_percorso: l.stato_percorso || "attivo", messaggi: msg, nonLetti: msg.filter((m: J) => m.da === "ceo" && !m.letto_il).length,
       academy: v.academy ? el.filter((e: J) => e.kit || (e.tipo !== "compito" && e.tipo !== "obiettivo")) : [], obiettivi: v.obiettivi ? el.filter((e: J) => (e.tipo === "compito" || e.tipo === "obiettivo") && !e.bloccato) : [], classe, metriche: METRICHE },
     primi: { ruolo: l.ruolo || "corsista", abbonamento: l.abbonamento || null, passi: Array.isArray(l.passi) ? l.passi : null, fatti: l.passi_fatti || {},
-      crm_collegato: !!l.crm_chiave_hash, crm_collegato_il: l.crm_chiave_il || null, email_lavoro: l.email_lavoro || null, classroom_il: l.classroom_il || null, classroom: (await classiClassroom())[l.ruolo || "corsista"] || null, sponsor: await sponsorPer(l.ruolo || "corsista") },
+      crm_collegato: !!l.crm_chiave_hash, crm_collegato_il: l.crm_chiave_il || null, email_lavoro: l.email_lavoro || null, classroom_il: l.classroom_il || null, classroom: (await classiClassroom())[l.ruolo || "corsista"] || null, sponsor: await sponsorPer(l.ruolo || "corsista"), meta: s.ceo || s.libero ? null : await metaDelPoint(l) },
     scheda: sch[0] || null, campiScheda: CAMPI_SCHEDA,
     point: { id: l.id, nome: l.nome, nome_point: l.nome_point || (l.nome + " Point"), stato: l.stato, titolo: l.titolo, bio: l.bio, storia: l.storia, foto_url: l.foto_url, video_url: l.video_url, luxury_url: l.luxury_url || null, vetrina_url: l.vetrina_url || null, citta: l.citta, whatsapp: l.whatsapp, email_pubblica: l.email_pubblica, social: l.social || {}, frase: l.frase, orari: l.orari, eventi: l.eventi },
     alison: { attiva: !!l.anthropic_key, fine_chiave: l.anthropic_key ? String(l.anthropic_key).slice(-4) : "", attiva_il: l.anthropic_attiva_il, risposte30: conta("alison_pagina") + conta("alison_xdisk") },
@@ -965,8 +965,269 @@ async function csvContatti(id: string, k: string): Promise<Response> {
     .concat(r.map((x: J) => [dt(x.creato_il), TIPI[x.tipo] || x.tipo, x.nome, x.email, x.telefono, x.messaggio, NS[x.stato] || x.stato, x.promemoria || "", x.note || ""].map(cella).join(",")));
   return new Response(righe.join("\n") + "\n", { headers: h });
 }
+/* ---------------- META ADS: sponsorizzate create da Suprema, sempre in pausa ----------------
+ * Il CEO collega Meta una volta sola dalla X-BOX incollando un token di sistema: resta nella tabella «segreti»
+ * (mai in chat né nel repository). Le campagne nascono IN PAUSA. Quelle di Suprema le attiva il CEO;
+ * quelle di un Point le attiva solo il Point dalla sua X-DISK, perché le paga lui sul suo account pubblicitario. */
+const META_VER = "v23.0";
+const CTA: J = { LEARN_MORE: "Scopri di più", SIGN_UP: "Iscriviti", CONTACT_US: "Contattaci", SHOP_NOW: "Acquista ora" };
+const COL_MC = "id,point_id,nome,titolo,testo,pulsante,link,immagine,budget,giorni,eta_min,eta_max,paesi,ia,stato,fonte,conto,pagina,meta,risultati,errore,attivata_il,fine_il,controllato_il,creato_il,aggiornato_il";
+async function segreto(k: string): Promise<string | null> { const r = await db("GET", "segreti?select=valore&chiave=eq." + enc(k)); return r[0] ? r[0].valore : null; }
+async function metaCfg(): Promise<J> { return (await impostazione("meta_ads")) || {}; }
+async function metaToken(): Promise<string> {
+  const t = await segreto("meta_ads_token");
+  if (!t) throw new Err("Meta non è ancora collegato: X-BOX → Campagna e sponsorizzazioni → 💶 Sponsorizzazioni Meta → «Collega Meta».");
+  return t;
+}
+async function graph(metodo: "GET" | "POST" | "DELETE", percorso: string, params: J = {}, token?: string, ver?: string): Promise<J> {
+  const tk = token || await metaToken();
+  const u = new URL("https://graph.facebook.com/" + (ver || META_VER) + "/" + percorso.replace(/^\//, ""));
+  const corpo = new URLSearchParams();
+  for (const [k, x] of Object.entries(params)) { const s = typeof x === "object" ? JSON.stringify(x) : String(x); if (metodo === "GET") u.searchParams.set(k, s); else corpo.set(k, s); }
+  const h: Record<string, string> = { Authorization: "Bearer " + tk };
+  if (metodo !== "GET") h["Content-Type"] = "application/x-www-form-urlencoded";
+  const r = await fetch(u, { method: metodo, headers: h, body: metodo === "GET" ? undefined : corpo });
+  let j: J = {}; try { j = await r.json(); } catch (_) { /* */ }
+  if (j && j.error) throw new Err("Meta dice: " + String(j.error.error_user_msg || j.error.error_user_title || j.error.message || "errore").slice(0, 300));
+  if (!r.ok) throw new Err("Meta non risponde (" + r.status + "): riprova tra poco.");
+  return j || {};
+}
+const actId = (v: unknown) => { const d = String(v || "").replace(/^act_/i, "").replace(/\D/g, ""); return d.length >= 5 && d.length <= 25 ? "act_" + d : ""; };
+const numId = (v: unknown) => { const d = String(v || "").replace(/\D/g, ""); return d.length >= 5 && d.length <= 25 ? d : ""; };
+const linkOk = (u: string) => /^https:\/\/(www\.)?supremafuturex\.com(\/|$)/.test(u) || /^https:\/\/tally\.so\//.test(u);
+function conUtm(link: string, id: number) { const u = new URL(link); u.searchParams.set("utm_source", "meta"); u.searchParams.set("utm_medium", "ads"); u.searchParams.set("utm_campaign", "sfx" + id); return u.toString(); }
+async function metaCampagna(id: unknown): Promise<J> { const c = (await db("GET", "meta_campagne?select=" + COL_MC + "&id=eq." + (Number(id) || 0)))[0]; if (!c) throw new Err("Sponsorizzata non trovata."); return c; }
+async function aggCampagna(id: number, v: J) { await db("PATCH", "meta_campagne?id=eq." + id, { ...v, aggiornato_il: new Date().toISOString() }, "return=minimal"); }
+async function statoMeta(ids: J, stato: "ACTIVE" | "PAUSED") { for (const k of ["campaign", "adset", "ad"]) if (ids[k]) await graph("POST", ids[k], { status: stato }); }
+
+/** Crea su Meta campagna, gruppo di inserzioni, immagine, creatività e inserzione: tutto IN PAUSA */
+async function creaSuMeta(c: J): Promise<J> {
+  const cfg = await metaCfg();
+  let conto = "", pagina = "", ig = "";
+  if (c.point_id) {
+    const l = await leader(c.point_id);
+    if (!l || !l.meta_conto || !l.meta_pagina || !l.meta_ok_il) throw new Err("Il Point non ha ancora collegato il suo account pubblicitario: lo fa dalla X-DISK → Primi passi → «📣 Sponsorizzata fatta dalla Presidenza».");
+    conto = l.meta_conto; pagina = l.meta_pagina;
+  } else {
+    conto = cfg.conto || ""; pagina = cfg.pagina || ""; ig = cfg.ig || "";
+    if (!conto || !pagina) throw new Err("Scegli prima l'account pubblicitario e la pagina di Suprema nella scheda «Collegamento».");
+  }
+  const acc = await graph("GET", conto, { fields: "account_status,currency,name" });
+  if (Number(acc.account_status) !== 1) throw new Err("L'account pubblicitario «" + (acc.name || conto) + "» non è attivo su Meta (controlla il metodo di pagamento).");
+  const cent = ["JPY", "KRW", "CLP", "VND", "IDR", "HUF", "TWD", "ISK"].includes(String(acc.currency)) ? 1 : 100;
+  const link = conUtm(c.link, c.id), nome = "SFX " + c.id + " · " + String(c.nome).slice(0, 60);
+  const testo = String(c.testo) + (c.ia ? "\n\nContenuto realizzato con l'IA." : "");
+  const ids: J = { conto, pagina };
+  try {
+    ids.campaign = (await graph("POST", conto + "/campaigns", { name: nome, objective: "OUTCOME_TRAFFIC", status: "PAUSED", special_ad_categories: [], is_adset_budget_sharing_enabled: false })).id;
+    const inizio = new Date(Date.now() + 3600e3), fine = new Date(inizio.getTime() + Number(c.giorni) * 864e5);
+    ids.adset = (await graph("POST", conto + "/adsets", { name: nome, campaign_id: ids.campaign, daily_budget: Math.round(Number(c.budget) * cent), billing_event: "IMPRESSIONS", optimization_goal: "LINK_CLICKS", bid_strategy: "LOWEST_COST_WITHOUT_CAP", destination_type: "WEBSITE",
+      targeting: { geo_locations: { countries: c.paesi && c.paesi.length ? c.paesi : ["IT"] }, age_min: c.eta_min, age_max: c.eta_max, targeting_automation: { advantage_audience: 0 } },
+      start_time: inizio.toISOString(), end_time: fine.toISOString(), status: "PAUSED" })).id;
+    const img = await fetch(c.immagine);
+    if (!img.ok) throw new Err("Non riesco a scaricare l'immagine della sponsorizzata.");
+    const buf = new Uint8Array(await img.arrayBuffer());
+    if (buf.length > 8 * 1024 * 1024) throw new Err("L'immagine supera 8 MB: usane una più leggera.");
+    let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    const up = await graph("POST", conto + "/adimages", { bytes: btoa(bin) });
+    const hash = Object.values(up.images || {}).map((x: any) => x && x.hash).filter(Boolean)[0];
+    if (!hash) throw new Err("Meta non ha accettato l'immagine.");
+    const spec: J = { page_id: pagina, link_data: { message: testo, link, name: c.titolo || undefined, image_hash: hash, call_to_action: { type: CTA[c.pulsante] ? c.pulsante : "LEARN_MORE", value: { link } } } };
+    if (ig) spec.instagram_user_id = ig;
+    ids.creative = (await graph("POST", conto + "/adcreatives", { name: nome, object_story_spec: spec })).id;
+    ids.ad = (await graph("POST", conto + "/ads", { name: nome, adset_id: ids.adset, creative: { creative_id: ids.creative }, status: "PAUSED" })).id;
+  } catch (e) {
+    if (ids.campaign) { try { await graph("DELETE", ids.campaign); } catch (_) { /* */ } }
+    throw e;
+  }
+  return ids;
+}
+/** Avvia: rimette date e budget, poi accende campagna, gruppo e inserzione */
+async function avviaSuMeta(c: J, budget?: number, giorni?: number) {
+  const ids = c.meta || {}; if (!ids.adset) throw new Err("Questa sponsorizzata non è ancora su Meta.");
+  const b = budget || Number(c.budget), g = giorni || Number(c.giorni);
+  const acc = await graph("GET", ids.conto, { fields: "currency" });
+  const cent = ["JPY", "KRW", "CLP", "VND", "IDR", "HUF", "TWD", "ISK"].includes(String(acc.currency)) ? 1 : 100;
+  const inizio = new Date(Date.now() + 5 * 60e3), fine = new Date(inizio.getTime() + g * 864e5);
+  await graph("POST", ids.adset, { daily_budget: Math.round(b * cent), start_time: inizio.toISOString(), end_time: fine.toISOString() });
+  await statoMeta(ids, "ACTIVE");
+  await aggCampagna(c.id, { stato: "attiva", budget: b, giorni: g, attivata_il: new Date().toISOString(), fine_il: fine.toISOString(), errore: null });
+  return fine.toISOString();
+}
+/** Legge da Meta lo stato dell'inserzione e i numeri (spesa, persone raggiunte, clic) */
+async function aggiornaDaMeta(c: J): Promise<J> {
+  const ids = c.meta || {}; if (!ids.campaign || ["bozza", "eliminata", "errore"].includes(c.stato)) return c;
+  const v: J = { controllato_il: new Date().toISOString() };
+  try {
+    const ad = ids.ad ? await graph("GET", ids.ad, { fields: "effective_status,ad_review_feedback" }) : {};
+    const ins = ((await graph("GET", ids.campaign + "/insights", { fields: "spend,impressions,reach,inline_link_clicks,ctr,cpc", date_preset: "maximum" })).data || [])[0] || {};
+    v.risultati = { spesa: Number(ins.spend || 0), visualizzazioni: Number(ins.impressions || 0), persone: Number(ins.reach || 0), clic: Number(ins.inline_link_clicks || 0), ctr: Number(ins.ctr || 0), cpc: Number(ins.cpc || 0), stato_meta: ad.effective_status || null };
+    if (ad.effective_status === "DISAPPROVED") { v.stato = "rifiutata"; const f = ad.ad_review_feedback || {}; v.errore = String(Object.values(f.global || f || {})[0] || "Meta ha rifiutato l'inserzione.").slice(0, 400); }
+    else if (c.stato === "attiva" && c.fine_il && new Date(c.fine_il).getTime() < Date.now()) v.stato = "finita";
+  } catch (e) { v.errore = e instanceof Err ? e.message : "Lettura da Meta non riuscita."; }
+  await aggCampagna(c.id, v);
+  return { ...c, ...v };
+}
+const perPointMc = (c: J) => ({ id: c.id, nome: c.nome, titolo: c.titolo, testo: c.testo, pulsante: CTA[c.pulsante] || c.pulsante, link: c.link, immagine: c.immagine, budget: Number(c.budget), giorni: c.giorni, eta: c.eta_min + "–" + c.eta_max, ia: c.ia, stato: c.stato, risultati: c.risultati, errore: c.stato === "rifiutata" ? c.errore : null, attivata_il: c.attivata_il, fine_il: c.fine_il });
+async function metaDelPoint(l: J): Promise<J> {
+  let C: J[] = []; try { C = await db("GET", "meta_campagne?select=" + COL_MC + "&point_id=eq." + enc(l.id) + "&stato=in.(in_pausa,attiva,finita,rifiutata)&order=creato_il.desc&limit=20"); } catch (_) { /* */ }
+  const cfg = await metaCfg();
+  return { conto: l.meta_conto || null, pagina: l.meta_pagina || null, ok_il: l.meta_ok_il || null, partner: cfg.business_id || null, partner_nome: cfg.business_nome || "Suprema Future X", campagne: C.map(perPointMc) };
+}
+
+/** Azioni della X-DISK (il Point) */
+async function routeMetaXd(b: J, s: J): Promise<J> {
+  if (s.ceo || s.libero) return { status: "error", message: "In anteprima qui non si collega e non si avvia nulla." };
+  const l = (await leader(s.id))!;
+  if (b.action === "xdisk_meta") {
+    const C: J[] = await db("GET", "meta_campagne?select=" + COL_MC + "&point_id=eq." + enc(s.id) + "&stato=in.(attiva,finita)&order=creato_il.desc&limit=5");
+    for (const c of C) if (!c.controllato_il || Date.now() - new Date(c.controllato_il).getTime() > 15 * 60e3) await aggiornaDaMeta(c);
+    return { status: "success", meta: await metaDelPoint((await leader(s.id))!) };
+  }
+  if (b.action === "xdisk_meta_conto") {
+    const conto = actId(b.conto), pagina = numId(b.pagina);
+    if (!conto) return { status: "error", message: "Scrivi il numero del tuo account pubblicitario (lo trovi in Gestione inserzioni, in alto a sinistra)." };
+    if (!pagina) return { status: "error", message: "Scrivi il numero (ID) della tua pagina Facebook." };
+    if (b.consenso !== true) return { status: "error", message: "Spunta la casella per confermare che hai dato l'accesso a Suprema Future X." };
+    await db("PATCH", "leader?id=eq." + enc(s.id), { meta_conto: conto, meta_pagina: pagina, meta_ok_il: new Date().toISOString() }, "return=minimal");
+    await evento(s.id, "meta_collegato", { conto, pagina });
+    await avvisaCeo("🔗 <b>" + escTg(l.nome_point || l.nome) + "</b> ha collegato il suo account pubblicitario Meta (" + escTg(conto) + "). Ora puoi preparargli la sponsorizzata dalla X-BOX.");
+    return { status: "success", meta: await metaDelPoint((await leader(s.id))!) };
+  }
+  const c = await metaCampagna(b.id);
+  if (c.point_id !== s.id) return { status: "error", message: "Sponsorizzata non trovata." };
+  if (b.action === "xdisk_meta_avvia") {
+    if (c.stato !== "in_pausa") return { status: "error", message: "Questa sponsorizzata non è pronta da avviare." };
+    if (b.conferma !== true) return { status: "error", message: "Conferma che la paghi tu sul tuo account Meta." };
+    const budget = Math.max(1, Math.min(50, Number(b.budget) || Number(c.budget))), giorni = Math.max(1, Math.min(30, Math.round(Number(b.giorni) || c.giorni)));
+    const fine = await avviaSuMeta(c, budget, giorni);
+    const f: J = { ...(l.passi_fatti || {}), sponsor: new Date().toISOString() };
+    await db("PATCH", "leader?id=eq." + enc(s.id), { passi_fatti: f }, "return=minimal");
+    await evento(s.id, "sponsor_avviata", { meta: c.id, budget, giorni });
+    await avvisaCeo("🚀 <b>" + escTg(l.nome_point || l.nome) + "</b> ha avviato su Meta la sponsorizzata «" + escTg(c.nome) + "» · " + budget + " €/giorno per " + giorni + " giorni (la paga il Point).");
+    return { status: "success", fine, fatti: f, meta: await metaDelPoint((await leader(s.id))!) };
+  }
+  if (b.action === "xdisk_meta_ferma") {
+    if (c.stato !== "attiva") return { status: "error", message: "La sponsorizzata non è attiva." };
+    await statoMeta(c.meta || {}, "PAUSED"); await aggCampagna(c.id, { stato: "in_pausa" });
+    await evento(s.id, "sponsor_fermata", { meta: c.id });
+    await avvisaCeo("⏸ <b>" + escTg(l.nome_point || l.nome) + "</b> ha messo in pausa la sponsorizzata «" + escTg(c.nome) + "».");
+    return { status: "success", meta: await metaDelPoint((await leader(s.id))!) };
+  }
+  return { status: "error", message: "Azione non riconosciuta" };
+}
+
+/** Azioni della X-BOX (il CEO). La sessione è già stata verificata. */
+async function routeMetaCeo(b: J): Promise<J> {
+  const elenco = async () => {
+    const [C, P] = await Promise.all([db("GET", "meta_campagne?select=" + COL_MC + "&stato=neq.eliminata&order=creato_il.desc&limit=200"), db("GET", "leader?select=id,nome,nome_point,ruolo,meta_conto,meta_pagina,meta_ok_il&order=alison_num.asc")]);
+    const nomi: J = {}; P.forEach((x: J) => nomi[x.id] = x.nome_point || x.nome);
+    return { campagne: C.map((c: J) => ({ ...c, point_nome: c.point_id ? nomi[c.point_id] || c.point_id : null })), point: P.map((x: J) => ({ id: x.id, nome: x.nome_point || x.nome, ruolo: x.ruolo, collegato: !!(x.meta_conto && x.meta_ok_il), conto: x.meta_conto })) };
+  };
+  switch (b.action) {
+    case "meta_stato": {
+      const cfg = await metaCfg(), t = await segreto("meta_ads_token");
+      return { status: "success", collegato: !!t, cfg, pulsanti: CTA, ...(await elenco()) };
+    }
+    case "meta_collega": {
+      const t = String(b.token || "").trim();
+      if (!/^[A-Za-z0-9_\-|.]{40,800}$/.test(t)) return { status: "error", message: "Il token non sembra giusto: copialo di nuovo da Meta, tutto intero." };
+      const me = await graph("GET", "me", { fields: "id,name" }, t);
+      let permessi: string[] = []; try { permessi = ((await graph("GET", "me/permissions", {}, t)).data || []).filter((p: J) => p.status === "granted").map((p: J) => p.permission); } catch (_) { /* */ }
+      if (permessi.length && !permessi.includes("ads_management")) return { status: "error", message: "Il token non ha il permesso «ads_management»: rigeneralo spuntando ads_management, pages_show_list, pages_read_engagement e business_management." };
+      const conti = ((await graph("GET", "me/adaccounts", { fields: "id,name,account_status,currency,business{id,name}", limit: 100 }, t)).data || []).map((a: J) => ({ id: a.id, nome: a.name, attivo: Number(a.account_status) === 1, valuta: a.currency, business: a.business ? a.business.id : "", business_nome: a.business ? a.business.name : "" }));
+      const pagine = ((await graph("GET", "me/accounts", { fields: "id,name,instagram_business_account{id,username}", limit: 100 }, t)).data || []).map((p: J) => ({ id: p.id, nome: p.name, ig: p.instagram_business_account ? p.instagram_business_account.id : "", ig_nome: p.instagram_business_account ? p.instagram_business_account.username : "" }));
+      await db("POST", "segreti?on_conflict=chiave", [{ chiave: "meta_ads_token", valore: t }], "resolution=merge-duplicates,return=minimal");
+      const old = await metaCfg();
+      const cfg: J = { ...old, utente: me.name || me.id, collegato_il: new Date().toISOString(), permessi, conti, pagine };
+      if (!conti.some((a: J) => a.id === cfg.conto)) cfg.conto = conti.length === 1 ? conti[0].id : "";
+      const cs = conti.find((a: J) => a.id === cfg.conto) || conti.find((a: J) => a.business) || {}; cfg.business_id = cs.business || ""; cfg.business_nome = cs.business_nome || "";
+      if (!pagine.some((p: J) => p.id === cfg.pagina)) { cfg.pagina = pagine.length === 1 ? pagine[0].id : ""; cfg.ig = pagine.length === 1 ? pagine[0].ig : ""; }
+      await db("POST", "impostazioni?on_conflict=chiave", [{ chiave: "meta_ads", valore: cfg }], "resolution=merge-duplicates,return=minimal");
+      await avvisaCeo("🔗 Meta collegato alla X-BOX (" + escTg(cfg.utente) + "): " + conti.length + " account pubblicitari, " + pagine.length + " pagine.");
+      return { status: "success", collegato: true, cfg, pulsanti: CTA, ...(await elenco()) };
+    }
+    case "meta_scegli": {
+      const cfg = await metaCfg(), a = (cfg.conti || []).find((x: J) => x.id === b.conto), p = (cfg.pagine || []).find((x: J) => x.id === b.pagina);
+      if (!a || !p) return { status: "error", message: "Scegli un account pubblicitario e una pagina dall'elenco." };
+      cfg.conto = a.id; cfg.pagina = p.id; cfg.ig = p.ig || ""; if (a.business) { cfg.business_id = a.business; cfg.business_nome = a.business_nome || ""; }
+      await db("POST", "impostazioni?on_conflict=chiave", [{ chiave: "meta_ads", valore: cfg }], "resolution=merge-duplicates,return=minimal");
+      return { status: "success", collegato: true, cfg, pulsanti: CTA, ...(await elenco()) };
+    }
+    case "meta_scollega": {
+      await db("DELETE", "segreti?chiave=eq.meta_ads_token", undefined, "return=minimal");
+      return { status: "success", collegato: false, cfg: await metaCfg(), pulsanti: CTA, ...(await elenco()) };
+    }
+    case "meta_salva": {
+      const k = b.campagna || {};
+      const id = Number(k.id) || 0, vecchia = id ? await metaCampagna(id) : null;
+      if (vecchia && !["bozza", "errore"].includes(vecchia.stato)) return { status: "error", message: "È già su Meta: per cambiarla eliminala e preparane una nuova." };
+      const testo = String(k.testo || "").trim().slice(0, 2000), titolo = String(k.titolo || "").trim().slice(0, 80);
+      if (!testo) return { status: "error", message: "Scrivi il testo dell'annuncio." };
+      const vietata = (testo + " " + titolo).match(PAROLE_VIETATE);
+      if (vietata) return { status: "error", message: "Nel testo c'è «" + vietata[0] + "»: niente promesse di guadagno o reclutamento (Meta e le regole Suprema non lo permettono)." };
+      const pid = k.point_id ? slug(k.point_id) : null;
+      if (pid && !(await leader(pid))) return { status: "error", message: "Point non trovato." };
+      const link = String(k.link || "").trim() || (pid ? "https://supremafuturex.com/point/" + pid : "https://supremafuturex.com/campagna/");
+      if (!linkOk(link)) return { status: "error", message: "Il link deve portare a supremafuturex.com (o a un modulo Tally)." };
+      const immagine = String(k.immagine || "").trim();
+      if (!/^https:\/\/\S+$/.test(immagine) || /\.(mp4|mov)(\?|$)/i.test(immagine)) return { status: "error", message: "Serve un'immagine (JPG o PNG): per ora i video si caricano direttamente su Meta." };
+      const eMin = Math.max(18, Math.min(65, Math.round(Number(k.eta_min) || 25))), eMax = Math.max(eMin, Math.min(65, Math.round(Number(k.eta_max) || 55)));
+      const v: J = { point_id: pid, nome: String(k.nome || "").trim().slice(0, 80) || titolo || "Sponsorizzata", titolo: titolo || null, testo, pulsante: CTA[k.pulsante] ? k.pulsante : "LEARN_MORE", link, immagine,
+        budget: Math.max(1, Math.min(100, Number(k.budget) || 5)), giorni: Math.max(1, Math.min(60, Math.round(Number(k.giorni) || 7))), eta_min: eMin, eta_max: eMax, ia: k.ia !== false, stato: "bozza", errore: null };
+      if (vecchia) await aggCampagna(id, v);
+      else await db("POST", "meta_campagne", [{ ...v, fonte: ["ceo", "ginevra", "claude", "alison"].includes(k.fonte) ? k.fonte : "ceo" }], "return=minimal");
+      return { status: "success", ...(await elenco()) };
+    }
+    case "meta_crea": {
+      const c = await metaCampagna(b.id);
+      if (!["bozza", "errore"].includes(c.stato)) return { status: "error", message: "È già su Meta." };
+      try {
+        const ids = await creaSuMeta(c);
+        await aggCampagna(c.id, { stato: "in_pausa", meta: ids, conto: ids.conto, pagina: ids.pagina, errore: null });
+      } catch (e) { const m = e instanceof Err ? e.message : "Errore del sistema."; await aggCampagna(c.id, { stato: "errore", errore: m }); return { status: "error", message: m }; }
+      if (c.point_id) {
+        await db("POST", "point_messaggi", [{ point_id: c.point_id, da: "ceo", testo: "📣 La Presidenza ha preparato su Meta la tua sponsorizzata «" + (c.titolo || c.nome) + "». È in pausa: la trovi nei Primi passi → «📣 Sponsorizzata fatta dalla Presidenza». Se vuoi, scegli budget e giorni e premi «Avvia»: la paghi tu sul tuo account Meta." }], "return=minimal");
+        await evento(c.point_id, "meta_pronta", { meta: c.id });
+      }
+      return { status: "success", ...(await elenco()) };
+    }
+    case "meta_attiva": {
+      const c = await metaCampagna(b.id);
+      if (c.point_id) return { status: "error", message: "Questa è del Point: la avvia lui dalla sua X-DISK, perché la paga lui." };
+      if (c.stato !== "in_pausa") return { status: "error", message: "Si può attivare solo una sponsorizzata in pausa." };
+      await avviaSuMeta(c, Number(b.budget) || undefined, Number(b.giorni) || undefined);
+      await avvisaCeo("🚀 Sponsorizzata Suprema «" + escTg(c.nome) + "» attivata su Meta.");
+      return { status: "success", ...(await elenco()) };
+    }
+    case "meta_pausa": {
+      const c = await metaCampagna(b.id);
+      if (c.stato !== "attiva") return { status: "error", message: "Non è attiva." };
+      await statoMeta(c.meta || {}, "PAUSED"); await aggCampagna(c.id, { stato: "in_pausa" });
+      if (c.point_id) await db("POST", "point_messaggi", [{ point_id: c.point_id, da: "ceo", testo: "⏸ La Presidenza ha messo in pausa la sponsorizzata «" + (c.titolo || c.nome) + "». Puoi riavviarla dai Primi passi." }], "return=minimal");
+      return { status: "success", ...(await elenco()) };
+    }
+    case "meta_elimina": {
+      const c = await metaCampagna(b.id);
+      if (c.stato === "attiva") return { status: "error", message: "Prima mettila in pausa." };
+      if (c.meta && c.meta.campaign) { try { await graph("DELETE", c.meta.campaign); } catch (_) { /* già tolta su Meta */ } }
+      if (c.stato === "bozza" || c.stato === "errore") await db("DELETE", "meta_campagne?id=eq." + c.id, undefined, "return=minimal");
+      else await aggCampagna(c.id, { stato: "eliminata" });
+      return { status: "success", ...(await elenco()) };
+    }
+    case "meta_aggiorna": {
+      const C: J[] = await db("GET", "meta_campagne?select=" + COL_MC + "&stato=in.(in_pausa,attiva,rifiutata)" + (b.id ? "&id=eq." + (Number(b.id) || 0) : "") + "&limit=40");
+      for (const c of C) await aggiornaDaMeta(c);
+      return { status: "success", ...(await elenco()) };
+    }
+  }
+  return { status: "error", message: "Azione non riconosciuta" };
+}
+
 /* ---------------- ingresso ---------------- */
 const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo", "xdisk_email_lavoro", "xdisk_gruppi", "xdisk_gruppo", "xdisk_gruppo_scrivi", "xdisk_gruppo_mod", "xdisk_crm_collega", "xdisk_sponsor", "xdisk_push"];
+const META_XD = ["xdisk_meta", "xdisk_meta_conto", "xdisk_meta_avvia", "xdisk_meta_ferma"];
+const META_CEO = ["meta_stato", "meta_collega", "meta_scegli", "meta_scollega", "meta_salva", "meta_crea", "meta_attiva", "meta_pausa", "meta_elimina", "meta_aggiorna"];
 const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "acad_doc_carica", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia", "point_rubrica", "point_rubrica_salva", "point_classroom", "point_sponsor", "point_cerca", "point_assegna", "gruppi_lista", "gruppo_salva", "gruppo_membri", "gruppo_chat", "gruppo_scrivi", "gruppo_msg"];
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";
@@ -980,7 +1241,9 @@ Deno.serve(async (req) => {
   let b: J = {}; try { b = JSON.parse(raw); } catch (_) { /* */ }
   let out: J;
   try {
-    if (PUBBLICHE.includes(b.action)) out = await routeXdisk(b);
+    if (META_XD.includes(b.action)) out = await routeMetaXd(b, await sessioneXd(b.token));
+    else if (META_CEO.includes(b.action)) { await ceo(b.sessionToken); out = await routeMetaCeo(b); }
+    else if (PUBBLICHE.includes(b.action)) out = await routeXdisk(b);
     else if (CEO.includes(b.action)) out = await routeCeo(b);
     else out = { status: "error", message: "Azione non riconosciuta" };
   } catch (e) {
