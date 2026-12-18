@@ -117,6 +117,11 @@ async function ceo(sessionToken: unknown) {
   await db("POST", "ceo_sessioni_ok?on_conflict=hash", [{ hash: h, scade: new Date(Date.now() + 30 * 60e3).toISOString() }], "resolution=merge-duplicates,return=minimal");
 }
 async function hashPw(pw: string, sale: string) { return sale + "$" + await sha256(sale + "|" + pw + "|sfx-xdisk"); }
+/** Voce nelle «Approvazioni CEO» della X-BOX (si vede anche nel Cruscotto di oggi) */
+async function approvazioneXd(tipo: string, l: J, titolo: string, dettagli: string) {
+  try { await db("POST", "approvazioni", [{ tipo, titolo: titolo.slice(0, 200), dettagli: dettagli.slice(0, 1000), origine: "X-DISK", riferimento: l.id, stato: "in_attesa" }], "return=minimal"); } catch (_) { /* non blocca */ }
+}
+const oraRoma = () => new Date().toLocaleString("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const PW_REGOLA = "La password deve avere almeno 8 caratteri, con almeno una lettera maiuscola, una minuscola e un carattere speciale (per esempio ! ? @ # $ %).";
 const pwForte = (p: string) => p.length >= 8 && /[A-Z]/.test(p) && /[a-z]/.test(p) && /[^A-Za-z0-9]/.test(p);
 async function pwOk(pw: string, h: string) { const s = String(h || "").split("$")[0]; return !!s && (await hashPw(pw, s)) === h; }
@@ -283,9 +288,11 @@ async function routeXdisk(b: J): Promise<J> {
       const nome = escTg(l.nome_point || l.nome);
       if (j.status === "success") {
         await avvisaCeo("🔑 <b>X-DISK</b> · " + nome + ": ha chiesto il codice per recuperare la password (inviato per email).");
+        await approvazioneXd("XDISK_PASSWORD", l, "🔑 " + (l.nome_point || l.nome) + ": password dimenticata, codice inviato", "Il " + oraRoma() + " il Point ha chiesto il codice per recuperare la password della X-DISK. Codice inviato a " + String(j.email || "la sua email") + ". Approva per segnarla come vista. Se non è stato il Point, azzera la password da 📡 Dati ricevuti dai Point → 🔒 Accesso X-DISK.");
         return { status: "success", email: String(j.email || "") };
       }
       await avvisaCeo("🔑 <b>X-DISK</b> · " + nome + ": ha dimenticato la password" + (j.status === "no_email" ? " e non ha un'email registrata" : " ma l'email con il codice non è partita") + ". Azzerala dalla X-BOX: 📡 Dati ricevuti dai Point → 🔒 Accesso X-DISK.");
+      await approvazioneXd("XDISK_SBLOCCO", l, "🔑 " + (l.nome_point || l.nome) + ": chiede di azzerare la password", "Il " + oraRoma() + " il Point ha premuto «Password dimenticata?» ma " + (j.status === "no_email" ? "non ha un'email registrata" : "l'email con il codice non è partita") + ". Premi «Azzera la password»: la X-DISK torna ad accesso libero e il Point ne sceglie una nuova al prossimo ingresso.");
       return { status: "error", message: "Non riusciamo a mandarti il codice per email. Abbiamo avvisato la Presidenza, che ti sbloccherà a breve." };
     }
     case "xdisk_recupero_conferma": {
@@ -303,6 +310,10 @@ async function routeXdisk(b: J): Promise<J> {
       await db("DELETE", "xdisk_sessioni?point_id=eq." + enc(l.id), undefined, "return=minimal");
       const t = uuid();
       await db("POST", "xdisk_sessioni", [{ token: t, point_id: l.id, libero: false, ceo: false, scade: new Date(Date.now() + 6 * 3600e3).toISOString() }], "return=minimal");
+      try {
+        const ap = (await db("GET", "approvazioni?select=id,dettagli&tipo=eq.XDISK_PASSWORD&riferimento=eq." + enc(l.id) + "&order=creato_il.desc&limit=1"))[0];
+        if (ap) await db("PATCH", "approvazioni?id=eq." + ap.id, { dettagli: String(ap.dettagli || "").slice(0, 800) + " ✓ Password cambiata dal Point il " + oraRoma() + "." }, "return=minimal");
+      } catch (_) { /* non blocca */ }
       await evento(l.id, "xdisk_rec_ok"); await avvisaCeo("🔑 <b>X-DISK</b> · " + escTg(l.nome_point || l.nome) + ": password recuperata con il codice email.");
       return { status: "success", token: t, libero: false };
     }

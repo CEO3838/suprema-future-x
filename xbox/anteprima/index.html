@@ -390,9 +390,11 @@ var P={
      if(r.status!=='success'){box.innerHTML=nota(nonV34(r)?V34:(r.message||'Errore'));return}
      var L2=r.approvazioni||[];if(st==='in_attesa'){nAttesa=L2.length}
      box.innerHTML=L2.map(function(x){return '<div class="ap"><div><b>'+esc(x.titolo)+'</b><small>'+esc(x.dettagli||'')+'</small><small>'+esc(x.origine||'')+' · '+esc(quando(x.creato_il))+(x.riferimento?' · '+esc(x.riferimento):'')+(x.stato!=='in_attesa'?' · <b>'+esc(x.stato)+'</b>'+(x.nota_ceo?' · '+esc(x.nota_ceo):''):'')+'</small></div><div class="act">'+
-       (x.stato==='in_attesa'?'<button class="nb ok2" data-dec="approvato" data-id="'+x.id+'">✓ Approva</button><button class="nb no2" data-dec="rifiutato" data-id="'+x.id+'">✕ Rifiuta</button>':'<button class="nb" data-dec="in_attesa" data-id="'+x.id+'">↺ Rimetti in attesa</button>')+'</div></div>'}).join('')||'<p class="empty">Niente da mostrare qui. Ottimo lavoro.</p>';
+       (x.stato==='in_attesa'?'<button class="nb ok2" data-dec="approvato" data-id="'+x.id+'"'+(x.tipo==='XDISK_SBLOCCO'&&x.riferimento?' data-reset="'+esc(x.riferimento)+'">🔓 Azzera la password':(x.tipo==='XDISK_PASSWORD'?'>✓ Vista':'>✓ Approva'))+'</button><button class="nb no2" data-dec="rifiutato" data-id="'+x.id+'">✕ Rifiuta</button>':'<button class="nb" data-dec="in_attesa" data-id="'+x.id+'">↺ Rimetti in attesa</button>')+'</div></div>'}).join('')||'<p class="empty">Niente da mostrare qui. Ottimo lavoro.</p>';
      box.onclick=function(e){var b=e.target.closest('[data-dec]');if(!b)return;var nt='';b.disabled=true;
-       api({action:'decidi_approvazione',id:+b.dataset.id,stato:b.dataset.dec,nota:nt,sessionToken:ses},function(r2){if(r2.status==='success'){contaAttesa();P.approvazioni.r(el)}else{b.disabled=false;alertBox(box,r2.message)}})};
+       var decidi=function(){api({action:'decidi_approvazione',id:+b.dataset.id,stato:b.dataset.dec,nota:nt,sessionToken:ses},function(r2){if(r2.status==='success'){contaAttesa();P.approvazioni.r(el)}else{b.disabled=false;alertBox(box,r2.message)}})};
+       if(b.dataset.reset){if(!confirm('Azzerare la password della X-DISK di questo Point? Tornerà ad accesso libero finché non ne sceglie una nuova.')){b.disabled=false;return}nt='Password azzerata dalla X-BOX';api({action:'point_reset_password',id:b.dataset.reset,sessionToken:ses},function(r3){if(r3.status==='success')decidi();else{b.disabled=false;alertBox(box,r3.message||'Azzeramento non riuscito')}});return}
+       decidi()};
    });
  }},
  agenti:{t:'Agenti',ic:'🤖',d:'Alison e i 5 agenti: scopo, compiti, addestramento',parent:'home',menu:1,r:function(el){
