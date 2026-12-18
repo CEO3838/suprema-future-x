@@ -109,6 +109,8 @@ function entra(){
   $('fp').onsubmit=function(ev){ev.preventDefault();msg('pm','Controllo…');post({action:'xdisk_entra',id:id,password:$('pw').value}).then(function(x){if(x.status!=='success'){msg('pm',x.message||'Accesso non riuscito','err');return}dopoEntra(x)}).catch(function(){msg('pm','Connessione non riuscita','err')})};
  }).catch(function(){app.innerHTML='<div class="mask"><p class="mu">Connessione non riuscita: riprova.</p></div>'});
 }
+var PWR='Almeno 8 caratteri, con una lettera <b>maiuscola</b>, una <b>minuscola</b> e un <b>carattere speciale</b> (per esempio ! ? @ # $ %).';
+function pwForte(p){return p.length>=8&&/[A-Z]/.test(p)&&/[a-z]/.test(p)&&/[^A-Za-z0-9]/.test(p)}
 function recupero(nome){
  app.innerHTML='<div class="mask"><img src="/media/logo-sfx-tondo.png" alt=""><h2>Recupera la password</h2><p class="mu">Ti mandiamo un codice di 6 cifre all\'email registrata del tuo Point.</p><p><button class="btn" type="button" id="rmanda">Mandami il codice</button></p><div class="msg" id="rm" role="status"></div><p><button class="btn g" type="button" id="rtorna">← Torna all\'accesso</button></p></div>';
  $('rtorna').onclick=entra;
@@ -116,11 +118,11 @@ function recupero(nome){
   post({action:'xdisk_recupero_chiedi',id:id}).then(function(x){b.disabled=false;if(x.status!=='success'){msg('rm',x.message||'Invio non riuscito','err');return}codiceForm(x.email)}).catch(function(){b.disabled=false;msg('rm','Connessione non riuscita','err')})};
 }
 function codiceForm(em){
- app.innerHTML='<form class="mask" id="fr"><img src="/media/logo-sfx-tondo.png" alt=""><h2>Inserisci il codice</h2><p class="mu">Abbiamo mandato il codice a <b>'+e(em||'la tua email')+'</b>. Vale 15 minuti: se non lo trovi, guarda anche nello spam.</p><input id="rc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Codice di 6 cifre" aria-label="Codice di 6 cifre"><input type="password" id="rn" autocomplete="new-password" placeholder="Nuova password (almeno 8 caratteri)" aria-label="Nuova password" style="margin-top:8px"><p><button class="btn" type="submit">Salva ed entra</button></p><div class="msg" id="rm2" role="status"></div><p><button class="btn g" type="button" id="rdi">Mandami un codice nuovo</button> <button class="btn g" type="button" id="rtorna2">← Torna all\'accesso</button></p></form>';
+ app.innerHTML='<form class="mask" id="fr"><img src="/media/logo-sfx-tondo.png" alt=""><h2>Inserisci il codice</h2><p class="mu">Abbiamo mandato il codice a <b>'+e(em||'la tua email')+'</b>. Vale 15 minuti: se non lo trovi, guarda anche nello spam.</p><input id="rc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Codice di 6 cifre" aria-label="Codice di 6 cifre"><input type="password" id="rn" autocomplete="new-password" placeholder="Nuova password" aria-label="Nuova password" style="margin-top:8px"><input type="password" id="rn2" autocomplete="new-password" placeholder="Ripeti la nuova password" aria-label="Ripeti la nuova password" style="margin-top:8px"><p class="mu">'+PWR+'</p><p><button class="btn" type="submit">Salva ed entra</button></p><div class="msg" id="rm2" role="status"></div><p><button class="btn g" type="button" id="rdi">Mandami un codice nuovo</button> <button class="btn g" type="button" id="rtorna2">← Torna all\'accesso</button></p></form>';
  $('rc').focus();$('rtorna2').onclick=entra;$('rdi').onclick=function(){recupero()};
  $('fr').onsubmit=function(ev){ev.preventDefault();var c=$('rc').value.replace(/\D/g,''),n=$('rn').value;
   if(c.length!==6){msg('rm2','Il codice ha 6 cifre.','err');return}
-  if(n.length<8){msg('rm2','La password deve avere almeno 8 caratteri.','err');return}
+  if(!pwForte(n)){msg('rm2','La password non va bene: almeno 8 caratteri, con una maiuscola, una minuscola e un carattere speciale.','err');return}if(n!==$('rn2').value){msg('rm2','Le due password non coincidono.','err');return}
   msg('rm2','Controllo…');post({action:'xdisk_recupero_conferma',id:id,codice:c,nuova:n}).then(function(x){if(x.status!=='success'){msg('rm2',x.message||'Non riuscito','err');return}dopoEntra(x)}).catch(function(){msg('rm2','Connessione non riuscita','err')})};
 }
 function dopoEntra(x){if(!x||x.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(x&&x.message||'Accesso non riuscito')+'</p></div>';return}tok=x.token;try{sessionStorage.setItem(K,tok)}catch(_){}carica()}
@@ -523,11 +525,11 @@ function materiali(el){var p=D.point,u='https://supremafuturex.com/point/'+p.id;
 
 function accesso(el){
  el.innerHTML='<div class="card"><h2>🔒 Accesso alla X-DISK</h2><p>Entri sempre dalla tua pagina, toccando <b>tre volte</b> il logo in alto. Il link della pagina resta sempre lo stesso.</p>'+
- (D.libero?'<p>Ora la X-DISK è <b>ad accesso libero</b>: per vedere per intero nomi e numeri dei contatti imposta una password (almeno 8 caratteri). Da quel momento per entrare servirà la password.</p>':'<p>La tua X-DISK è <b>protetta da password</b>. Puoi cambiarla qui.</p><label for="pa">Password attuale</label><input id="pa" type="password" autocomplete="current-password">')+
- '<label for="pn">Nuova password</label><input id="pn" type="password" autocomplete="new-password"><label for="pn2">Ripeti la nuova password</label><input id="pn2" type="password" autocomplete="new-password"><p><button class="btn" type="button" id="ps">'+(D.libero?'Imposta la password':'Cambia password')+'</button></p><div class="msg" id="psm" role="status"></div></div>'+
+ (D.libero?'<p>Ora la X-DISK è <b>ad accesso libero</b>: per vedere per intero nomi e numeri dei contatti imposta una password. Da quel momento per entrare servirà la password.</p>':'<p>La tua X-DISK è <b>protetta da password</b>. Puoi cambiarla qui: scrivi solo quella nuova, due volte.</p>')+
+ '<label for="pn">Nuova password</label><input id="pn" type="password" autocomplete="new-password"><label for="pn2">Ripeti la nuova password</label><input id="pn2" type="password" autocomplete="new-password"><p class="mu">'+PWR+'</p><p><button class="btn" type="button" id="ps">'+(D.libero?'Imposta la password':'Cambia password')+'</button></p><div class="msg" id="psm" role="status"></div></div>'+
  '<div class="card"><h2>🚪 Esci</h2><p class="mu">Chiude la sessione su questo dispositivo.</p><button class="btn g" type="button" id="ex">Esci dalla X-DISK</button></div>';
- $('ps').onclick=function(){var n=$('pn').value,b=this;if(n.length<8){msg('psm','Almeno 8 caratteri.','err');return}if(n!==$('pn2').value){msg('psm','Le due password non coincidono.','err');return}
-  b.disabled=true;api({action:'xdisk_password',nuova:n,attuale:$('pa')?$('pa').value:''},function(r){b.disabled=false;if(r.status==='success'){msg('psm','✓ Password salvata.','ok');if(D.libero){D.libero=false;carica()}}else msg('psm',r.message||'Errore','err')})};
+ $('ps').onclick=function(){var n=$('pn').value,b=this;if(!pwForte(n)){msg('psm','La password non va bene: almeno 8 caratteri, con una maiuscola, una minuscola e un carattere speciale.','err');return}if(n!==$('pn2').value){msg('psm','Le due password non coincidono.','err');return}
+  b.disabled=true;api({action:'xdisk_password',nuova:n},function(r){b.disabled=false;if(r.status==='success'){msg('psm','✓ Password salvata.','ok');if(D.libero){D.libero=false;carica()}}else msg('psm',r.message||'Errore','err')})};
  $('ex').onclick=function(){esci()};
 }
 })();

@@ -117,6 +117,8 @@ async function ceo(sessionToken: unknown) {
   await db("POST", "ceo_sessioni_ok?on_conflict=hash", [{ hash: h, scade: new Date(Date.now() + 30 * 60e3).toISOString() }], "resolution=merge-duplicates,return=minimal");
 }
 async function hashPw(pw: string, sale: string) { return sale + "$" + await sha256(sale + "|" + pw + "|sfx-xdisk"); }
+const PW_REGOLA = "La password deve avere almeno 8 caratteri, con almeno una lettera maiuscola, una minuscola e un carattere speciale (per esempio ! ? @ # $ %).";
+const pwForte = (p: string) => p.length >= 8 && /[A-Z]/.test(p) && /[a-z]/.test(p) && /[^A-Za-z0-9]/.test(p);
 async function pwOk(pw: string, h: string) { const s = String(h || "").split("$")[0]; return !!s && (await hashPw(pw, s)) === h; }
 const nascondi = (t: string, v: unknown) => {
   const s = String(v || ""); if (!s) return "";
@@ -290,7 +292,7 @@ async function routeXdisk(b: J): Promise<J> {
       const l = await leader(b.id); if (!l) return { status: "error", message: "Point non trovato" };
       if (l.stato_percorso === "chiuso") return { status: "error", message: "Il tuo spazio X-DISK è chiuso. Per informazioni scrivi alla Presidenza di Suprema Future X." };
       const codice = String(b.codice || "").replace(/\D/g, ""), nuova = String(b.nuova || "");
-      if (nuova.length < 8) return { status: "error", message: "La password deve avere almeno 8 caratteri." };
+      if (!pwForte(nuova)) return { status: "error", message: PW_REGOLA };
       const err = await db("GET", "point_eventi?select=id&point_id=eq." + enc(l.id) + "&tipo=eq.xdisk_rec_errore&il=gte." + enc(iso(15 * 60e3)) + "&limit=10");
       if (err.length >= 5) return { status: "error", message: "Troppi tentativi: riprova tra 15 minuti." };
       const r = (await db("GET", "leader?select=xdisk_rec_hash,xdisk_rec_scade&id=eq." + enc(l.id)))[0] || {};
@@ -317,8 +319,8 @@ async function routeXdisk(b: J): Promise<J> {
     case "xdisk_lead": await richiediVoce(s, "contatti"); return leadAggiorna(s.id, b, s.ceo ? "CEO" : "corsista");
     case "xdisk_password": {
       const l = (await leader(s.id))!, nuova = String(b.nuova || "");
-      if (nuova.length < 8) return { status: "error", message: "La password deve avere almeno 8 caratteri." };
-      if (l.xdisk_hash && !(await pwOk(String(b.attuale || ""), l.xdisk_hash))) return { status: "error", message: "La password attuale non è corretta." };
+      if (!pwForte(nuova)) return { status: "error", message: PW_REGOLA };
+      if (l.xdisk_hash && s.libero && !(await pwOk(String(b.attuale || ""), l.xdisk_hash))) return { status: "error", message: "La password attuale non è corretta." };
       await db("PATCH", "leader?id=eq." + enc(l.id), { xdisk_hash: await hashPw(nuova, uuid().slice(0, 16)), xdisk_impostata_il: new Date().toISOString() }, "return=minimal");
       await db("PATCH", "xdisk_sessioni?token=eq." + enc(s.token), { libero: false }, "return=minimal");
       await evento(l.id, "xdisk_password"); await avvisaCeo("🔒 <b>X-DISK</b> · " + escTg(l.nome_point || l.nome) + ": password impostata.");
