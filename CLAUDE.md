@@ -50,7 +50,7 @@ Il documento completo e privato è su Google Drive (account ceo@supremafuturex.c
 | Script comuni | `js/sfx-nav.js` (barra Indietro/Avanti/Home/Esci), `js/traduci.js` (traduttore su tutte le pagine), `js/telefono-compatto.js` (landing compatta sul telefono), `js/point-compatto.js` (Point compatti sul telefono) |
 | Motore dei Point | `supabase/functions/sfx-point/index.ts` |
 | Notifiche push | `supabase/functions/sfx-push/index.ts` |
-| Motore Google (Tally, CRM, email, Telegram, agenti) | `google-apps-script/Codice-V57.gs` è l'ultimo (versione `V57-2026-12-11`), più `agenti/*.txt` (istruzioni degli agenti) |
+| Motore Google (Tally, CRM, email, Telegram, agenti) | `google-apps-script/Codice-V58.gs` è l'ultimo (versione `V58-2026-12-18`), più `agenti/*.txt` (istruzioni degli agenti) |
 | Schema del database | `google-apps-script/supabase-schema.sql` |
 | Standard dei Point | `docs/STANDARD-POINT.md` (leggilo prima di toccare Point, X-DISK o motore) |
 | Storico delle versioni | `google-apps-script/RIPARTENZA.md` |

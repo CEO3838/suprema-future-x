@@ -103,10 +103,25 @@ function entra(){
   if(!r||r.status!=='success'){var vec=/non riconosciuta/i.test(r&&r.message||'');app.innerHTML='<div class="mask"><h2>X-DISK non disponibile</h2><p class="mu">'+(vec?'La X-DISK si accende appena la Presidenza aggiorna il sistema. Riprova più tardi.':e(r&&r.message||'Point non trovato'))+'</p></div>';return}
   $('tt').textContent='X-DISK · '+r.nome;document.title='X-DISK · '+r.nome;
   if(!r.protetta){post({action:'xdisk_entra',id:id}).then(dopoEntra).catch(function(){app.innerHTML='<div class="mask"><p class="mu">Connessione non riuscita: riprova.</p></div>'});return}
-  app.innerHTML='<form class="mask" id="fp"><img src="/media/logo-sfx-tondo.png" alt=""><h2>X-DISK · '+e(r.nome)+'</h2><p class="mu">Inserisci la tua password per entrare.</p><input type="password" id="pw" autocomplete="current-password" aria-label="Password"><p><button class="btn" type="submit">Entra</button></p><div class="msg" id="pm" role="status"></div><p class="mu">Password dimenticata? Chiedi alla Presidenza di azzerarla.</p></form>';
+  app.innerHTML='<form class="mask" id="fp"><img src="/media/logo-sfx-tondo.png" alt=""><h2>X-DISK · '+e(r.nome)+'</h2><p class="mu">Inserisci la tua password per entrare.</p><input type="password" id="pw" autocomplete="current-password" aria-label="Password"><p><button class="btn" type="submit">Entra</button></p><div class="msg" id="pm" role="status"></div><p><button class="btn g" type="button" id="pdim">Password dimenticata?</button></p></form>';
   $('pw').focus();
+  $('pdim').onclick=function(){recupero(r.nome)};
   $('fp').onsubmit=function(ev){ev.preventDefault();msg('pm','Controllo…');post({action:'xdisk_entra',id:id,password:$('pw').value}).then(function(x){if(x.status!=='success'){msg('pm',x.message||'Accesso non riuscito','err');return}dopoEntra(x)}).catch(function(){msg('pm','Connessione non riuscita','err')})};
  }).catch(function(){app.innerHTML='<div class="mask"><p class="mu">Connessione non riuscita: riprova.</p></div>'});
+}
+function recupero(nome){
+ app.innerHTML='<div class="mask"><img src="/media/logo-sfx-tondo.png" alt=""><h2>Recupera la password</h2><p class="mu">Ti mandiamo un codice di 6 cifre all\'email registrata del tuo Point.</p><p><button class="btn" type="button" id="rmanda">Mandami il codice</button></p><div class="msg" id="rm" role="status"></div><p><button class="btn g" type="button" id="rtorna">← Torna all\'accesso</button></p></div>';
+ $('rtorna').onclick=entra;
+ $('rmanda').onclick=function(){var b=this;b.disabled=true;msg('rm','Invio del codice…');
+  post({action:'xdisk_recupero_chiedi',id:id}).then(function(x){b.disabled=false;if(x.status!=='success'){msg('rm',x.message||'Invio non riuscito','err');return}codiceForm(x.email)}).catch(function(){b.disabled=false;msg('rm','Connessione non riuscita','err')})};
+}
+function codiceForm(em){
+ app.innerHTML='<form class="mask" id="fr"><img src="/media/logo-sfx-tondo.png" alt=""><h2>Inserisci il codice</h2><p class="mu">Abbiamo mandato il codice a <b>'+e(em||'la tua email')+'</b>. Vale 15 minuti: se non lo trovi, guarda anche nello spam.</p><input id="rc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Codice di 6 cifre" aria-label="Codice di 6 cifre"><input type="password" id="rn" autocomplete="new-password" placeholder="Nuova password (almeno 8 caratteri)" aria-label="Nuova password" style="margin-top:8px"><p><button class="btn" type="submit">Salva ed entra</button></p><div class="msg" id="rm2" role="status"></div><p><button class="btn g" type="button" id="rdi">Mandami un codice nuovo</button> <button class="btn g" type="button" id="rtorna2">← Torna all\'accesso</button></p></form>';
+ $('rc').focus();$('rtorna2').onclick=entra;$('rdi').onclick=function(){recupero()};
+ $('fr').onsubmit=function(ev){ev.preventDefault();var c=$('rc').value.replace(/\D/g,''),n=$('rn').value;
+  if(c.length!==6){msg('rm2','Il codice ha 6 cifre.','err');return}
+  if(n.length<8){msg('rm2','La password deve avere almeno 8 caratteri.','err');return}
+  msg('rm2','Controllo…');post({action:'xdisk_recupero_conferma',id:id,codice:c,nuova:n}).then(function(x){if(x.status!=='success'){msg('rm2',x.message||'Non riuscito','err');return}dopoEntra(x)}).catch(function(){msg('rm2','Connessione non riuscita','err')})};
 }
 function dopoEntra(x){if(!x||x.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(x&&x.message||'Accesso non riuscito')+'</p></div>';return}tok=x.token;try{sessionStorage.setItem(K,tok)}catch(_){}carica()}
 function carica(){api({action:'xdisk_dati'},function(r){if(r.status!=='success'){app.innerHTML='<div class="mask"><p class="mu">'+e(r.message||'Errore')+'</p></div>';return}D=r;$('tt').textContent='X-DISK · '+D.point.nome_point;document.title='X-DISK · '+D.point.nome_point;if(T0&&TABS.some(function(t){return t[0]===T0})&&voceOn(T0)){tab=T0;T0=''}disegna();badgeApp()})}
