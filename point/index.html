@@ -94,7 +94,13 @@ body{overflow-x:hidden}
 .s5-abb .ab-btns .ab-go{margin-top:0;text-decoration:none}
 .s5-abb .ab-conf{border-radius:999px;padding:11px 20px;font-size:15px;font-weight:800;text-decoration:none;color:#0B4F4A;background:rgba(255,255,255,.75);border:2px solid #FF7A00}
 .s5-abb .ab-go:hover,.s5-abb .ab-conf:hover{filter:brightness(1.08)}
-.shnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;position:sticky;top:0;z-index:3;background:inherit;padding:6px 0}.shnav button{flex:1 1 auto;padding:8px 10px;border-radius:12px;border:1px solid rgba(212,175,55,.6);background:#fff;color:#0B192C;font:700 13px Inter,system-ui,sans-serif;cursor:pointer}.shnav button:disabled{opacity:.4;cursor:default}.shnav .h{background:#D4AF37;border-color:#D4AF37}#tfx{position:fixed;inset:0;z-index:9998;background:#F5F5DC;display:flex;flex-direction:column}#tfx .tb{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;background:#0B192C}#tfx .tb button{flex:1 1 auto;padding:10px;border-radius:12px;border:1px solid #D4AF37;background:#fff;color:#0B192C;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}#tfx .tb .h{background:#D4AF37}#tfx iframe{flex:1;width:100%;border:0;background:#F5F5DC}</style>
+.shnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;position:sticky;top:0;z-index:3;background:inherit;padding:6px 0}.shnav button{flex:1 1 auto;padding:8px 10px;border-radius:12px;border:1px solid rgba(212,175,55,.6);background:#fff;color:#0B192C;font:700 13px Inter,system-ui,sans-serif;cursor:pointer}.shnav button:disabled{opacity:.4;cursor:default}.shnav .h{background:#D4AF37;border-color:#D4AF37}#tfx{position:fixed;inset:0;z-index:9998;background:#F5F5DC;display:flex;flex-direction:column}#tfx .tb{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;background:#0B192C}#tfx .tb button{flex:1 1 auto;padding:10px;border-radius:12px;border:1px solid #D4AF37;background:#fff;color:#0B192C;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}#tfx .tb .h{background:#D4AF37}#tfx iframe{flex:1;width:100%;border:0;background:#F5F5DC}.pt-promo{flex:none;padding:7px 16px;border-radius:20px;background:linear-gradient(180deg,#F6D57A,#C9962B);color:#1a1205;font:900 13px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;white-space:nowrap;box-shadow:0 4px 14px rgba(201,150,43,.45);animation:ptPulse 2.2s ease-in-out infinite}
+@keyframes ptPulse{0%,100%{box-shadow:0 4px 14px rgba(201,150,43,.35)}50%{box-shadow:0 0 0 5px rgba(246,213,122,.35),0 6px 20px rgba(201,150,43,.6)}}
+@media (prefers-reduced-motion:reduce){.pt-promo{animation:none}}
+.prg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
+.prc{border-radius:16px;padding:16px;background:linear-gradient(180deg,#fff,#FAF5E8);box-shadow:inset 0 0 0 1.5px rgba(212,175,55,.8);display:flex;flex-direction:column;gap:6px}
+.prc p{margin:0}.prc .ey{font-size:11px;letter-spacing:.14em;font-weight:800;color:#9a7414}.prc b{font-size:19px}.prc .sc{font-weight:800;color:#7a1f1f;font-size:13.5px}.prc .btns{margin-top:auto}
+</style>
 </head>
 <body>
 <div class="pt-head">
@@ -103,6 +109,7 @@ body{overflow-x:hidden}
   <button class="pt-burger" id="burger" type="button" aria-label="Apri il menu" aria-expanded="false" aria-controls="menu">☰</button>
  </header>
  <div class="pt-bar" id="bar" aria-label="Barra di stato">
+  <a class="pt-promo" href="#promo">🔥 Promozioni</a>
   <button type="button" data-sheet="networking">Networking</button>
   <button type="button" data-sheet="community">Community</button>
   <button type="button" data-sheet="formazione">Formazione</button>
@@ -316,7 +323,12 @@ Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
  /* 9. Promozioni (SEC-PROMO) */
  h+=S('promo','🎁 Promozioni','<div class="cm-eye">Promozioni Suprema</div><h2 class="cm-h2" id="prT">'+e(LT('#prTitolo','Promozioni Suprema'))+'</h2><div class="two"><div id="prM"><img src="'+e(LA('#prFoto','src','/media/gold-card.webp'))+'" alt="Promozioni Suprema Future X" style="width:100%;border-radius:16px;display:block"></div>'+
   '<div><p style="margin-top:0;font-weight:700" id="prS">'+e(LT('#prSotto','Le offerte riservate della Presidenza di Suprema Future X.'))+'</p><div id="prD">'+(L('#prTesto')?L('#prTesto').innerHTML:'')+'</div><details id="prCB" hidden><summary>Condizioni della promozione</summary><div id="prC"></div></details><p class="cm-sub" id="prF" hidden></p>'+
-  '<div class="btns"><a class="cm-btn solid" id="prA" href="'+T('yXJYE4','promo')+'" target="_blank" rel="noopener">Avvisami della prossima promozione</a></div></div></div>'+abbBox());
+  '<div class="btns"><a class="cm-btn solid" id="prA" href="'+T('yXJYE4','promo')+'" target="_blank" rel="noopener">Avvisami della prossima promozione</a></div></div></div>'+
+  '<div class="prg">'+
+  '<div class="prc"><span class="ey">E-COMMERCE · LUXURY MODEL</span><b>SFX 365 · il 25% tutto l\'anno</b><p>Il 25% di sconto su tutto il catalogo, per 365 giorni. Account gratuito, nessun minimo d\'acquisto.</p><p class="sc">⏳ Adesioni fino al 31 gennaio 2027</p><div class="btns"><a class="cm-btn solid" href="'+T('J1z7BY','promo')+'" target="_blank" rel="noopener">Ottieni il 25% · account gratuito</a><button class="cm-btn" type="button" data-sheet="ecom-promo">Condizioni</button></div></div>'+
+  '<div class="prc"><span class="ey">ABBONAMENTO ENTERPRISE</span><b>29,90 € al mese per i primi 30</b><p>Per i primi 30 corsisti che si abbonano dal 1° gennaio al 30 marzo 2027, invece di 34 € al mese. Prezzo bloccato per tutto il 2027.</p><p class="sc">⏳ Solo 30 posti</p><div class="btns"><a class="cm-btn solid" href="/abbonamento/lancio/'+utm+'">Scopri la promo Enterprise</a></div></div>'+
+  '<div class="prc"><span class="ey">SUPREMA ACADEMY</span><b>Prova Suprema · 8 giorni gratis</b><p>Due sessioni live di gruppo con il CEO su Google Meet. Nessun pagamento e nessun rinnovo automatico.</p><p class="sc">⏳ Massimo 10 posti per ogni lunedì</p><div class="btns"><a class="cm-btn solid" href="'+T('rDPXQR','promo')+'" target="_blank" rel="noopener">Prenota la prova gratuita</a></div></div>'+
+  '</div>'+abbBox());
 
  /* 10. Social di Suprema e del corsista */
  var So=l.social||{},N={instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube',linkedin:'LinkedIn'},ks=Object.keys(N).filter(function(x){return ok(So[x])});
