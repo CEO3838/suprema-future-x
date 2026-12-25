@@ -117,6 +117,13 @@ async function ceo(sessionToken: unknown) {
   await db("POST", "ceo_sessioni_ok?on_conflict=hash", [{ hash: h, scade: new Date(Date.now() + 30 * 60e3).toISOString() }], "resolution=merge-duplicates,return=minimal");
 }
 async function hashPw(pw: string, sale: string) { return sale + "$" + await sha256(sale + "|" + pw + "|sfx-xdisk"); }
+/** Voce nelle «Approvazioni CEO» della X-BOX (si vede anche nel Cruscotto di oggi) */
+async function approvazioneXd(tipo: string, l: J, titolo: string, dettagli: string) {
+  try { await db("POST", "approvazioni", [{ tipo, titolo: titolo.slice(0, 200), dettagli: dettagli.slice(0, 1000), origine: "X-DISK", riferimento: l.id, stato: "in_attesa" }], "return=minimal"); } catch (_) { /* non blocca */ }
+}
+const oraRoma = () => new Date().toLocaleString("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const PW_REGOLA = "La password deve avere almeno 8 caratteri, con almeno una lettera maiuscola, una minuscola e un carattere speciale (per esempio ! ? @ # $ %).";
+const pwForte = (p: string) => p.length >= 8 && /[A-Z]/.test(p) && /[a-z]/.test(p) && /[^A-Za-z0-9]/.test(p);
 async function pwOk(pw: string, h: string) { const s = String(h || "").split("$")[0]; return !!s && (await hashPw(pw, s)) === h; }
 const nascondi = (t: string, v: unknown) => {
   const s = String(v || ""); if (!s) return "";
@@ -268,6 +275,48 @@ async function routeXdisk(b: J): Promise<J> {
       await evento(l.id, "xdisk_accesso", { libero: !l.xdisk_hash });
       return { status: "success", token: t, libero: !l.xdisk_hash };
     }
+    // Password dimenticata: lo script Google crea il codice di 6 cifre e lo manda all'email del Point
+    case "xdisk_recupero_chiedi": {
+      const l = await leader(b.id); if (!l) return { status: "error", message: "Point non trovato" };
+      if (l.stato_percorso === "chiuso") return { status: "error", message: "Il tuo spazio X-DISK è chiuso. Per informazioni scrivi alla Presidenza di Suprema Future X." };
+      if (!l.xdisk_hash) return { status: "error", message: "La tua X-DISK non ha ancora una password: ricarica la pagina ed entra." };
+      const ric = await db("GET", "point_eventi?select=id&point_id=eq." + enc(l.id) + "&tipo=eq.xdisk_rec_richiesta&il=gte." + enc(iso(3600e3)) + "&limit=10");
+      if (ric.length >= 3) return { status: "error", message: "Hai già chiesto 3 codici nell'ultima ora: controlla la posta (anche nello spam) oppure riprova più tardi." };
+      await evento(l.id, "xdisk_rec_richiesta");
+      let j: J = {};
+      try { const r = await fetch(GAS, { method: "POST", body: JSON.stringify({ action: "xdisk_recupero_mail", id: l.id }), redirect: "follow" }); j = JSON.parse(await r.text()); } catch (_) { /* */ }
+      const nome = escTg(l.nome_point || l.nome);
+      if (j.status === "success") {
+        await avvisaCeo("🔑 <b>X-DISK</b> · " + nome + ": ha chiesto il codice per recuperare la password (inviato per email).");
+        await approvazioneXd("XDISK_PASSWORD", l, "🔑 " + (l.nome_point || l.nome) + ": password dimenticata, codice inviato", "Il " + oraRoma() + " il Point ha chiesto il codice per recuperare la password della X-DISK. Codice inviato a " + String(j.email || "la sua email") + ". Approva per segnarla come vista. Se non è stato il Point, azzera la password da 📡 Dati ricevuti dai Point → 🔒 Accesso X-DISK.");
+        return { status: "success", email: String(j.email || "") };
+      }
+      await avvisaCeo("🔑 <b>X-DISK</b> · " + nome + ": ha dimenticato la password" + (j.status === "no_email" ? " e non ha un'email registrata" : " ma l'email con il codice non è partita") + ". Azzerala dalla X-BOX: 📡 Dati ricevuti dai Point → 🔒 Accesso X-DISK.");
+      await approvazioneXd("XDISK_SBLOCCO", l, "🔑 " + (l.nome_point || l.nome) + ": chiede di azzerare la password", "Il " + oraRoma() + " il Point ha premuto «Password dimenticata?» ma " + (j.status === "no_email" ? "non ha un'email registrata" : "l'email con il codice non è partita") + ". Premi «Azzera la password»: la X-DISK torna ad accesso libero e il Point ne sceglie una nuova al prossimo ingresso.");
+      return { status: "error", message: "Non riusciamo a mandarti il codice per email. Abbiamo avvisato la Presidenza, che ti sbloccherà a breve." };
+    }
+    case "xdisk_recupero_conferma": {
+      const l = await leader(b.id); if (!l) return { status: "error", message: "Point non trovato" };
+      if (l.stato_percorso === "chiuso") return { status: "error", message: "Il tuo spazio X-DISK è chiuso. Per informazioni scrivi alla Presidenza di Suprema Future X." };
+      const codice = String(b.codice || "").replace(/\D/g, ""), nuova = String(b.nuova || "");
+      if (!pwForte(nuova)) return { status: "error", message: PW_REGOLA };
+      const err = await db("GET", "point_eventi?select=id&point_id=eq." + enc(l.id) + "&tipo=eq.xdisk_rec_errore&il=gte." + enc(iso(15 * 60e3)) + "&limit=10");
+      if (err.length >= 5) return { status: "error", message: "Troppi tentativi: riprova tra 15 minuti." };
+      const r = (await db("GET", "leader?select=xdisk_rec_hash,xdisk_rec_scade&id=eq." + enc(l.id)))[0] || {};
+      const ok = codice.length === 6 && !!r.xdisk_rec_hash && !!r.xdisk_rec_scade && new Date(r.xdisk_rec_scade).getTime() > Date.now() && (await sha256("rec|" + l.id + "|" + codice)) === r.xdisk_rec_hash;
+      if (!ok) { await evento(l.id, "xdisk_rec_errore"); return { status: "error", message: "Codice non valido o scaduto. Controlla l'email oppure chiedi un codice nuovo." }; }
+      const ora = new Date().toISOString();
+      await db("PATCH", "leader?id=eq." + enc(l.id), { xdisk_hash: await hashPw(nuova, uuid().slice(0, 16)), xdisk_impostata_il: ora, xdisk_rec_hash: null, xdisk_rec_scade: null, xdisk_ultimo_accesso: ora }, "return=minimal");
+      await db("DELETE", "xdisk_sessioni?point_id=eq." + enc(l.id), undefined, "return=minimal");
+      const t = uuid();
+      await db("POST", "xdisk_sessioni", [{ token: t, point_id: l.id, libero: false, ceo: false, scade: new Date(Date.now() + 6 * 3600e3).toISOString() }], "return=minimal");
+      try {
+        const ap = (await db("GET", "approvazioni?select=id,dettagli&tipo=eq.XDISK_PASSWORD&riferimento=eq." + enc(l.id) + "&order=creato_il.desc&limit=1"))[0];
+        if (ap) await db("PATCH", "approvazioni?id=eq." + ap.id, { dettagli: String(ap.dettagli || "").slice(0, 800) + " ✓ Password cambiata dal Point il " + oraRoma() + "." }, "return=minimal");
+      } catch (_) { /* non blocca */ }
+      await evento(l.id, "xdisk_rec_ok"); await avvisaCeo("🔑 <b>X-DISK</b> · " + escTg(l.nome_point || l.nome) + ": password recuperata con il codice email.");
+      return { status: "success", token: t, libero: false };
+    }
     case "point_alison": return alison(b, "pagina");
     case "point_info": {
       const l = await leader(b.id); if (!l || l.stato !== "attiva") return { status: "error" };
@@ -281,8 +330,8 @@ async function routeXdisk(b: J): Promise<J> {
     case "xdisk_lead": await richiediVoce(s, "contatti"); return leadAggiorna(s.id, b, s.ceo ? "CEO" : "corsista");
     case "xdisk_password": {
       const l = (await leader(s.id))!, nuova = String(b.nuova || "");
-      if (nuova.length < 8) return { status: "error", message: "La password deve avere almeno 8 caratteri." };
-      if (l.xdisk_hash && !(await pwOk(String(b.attuale || ""), l.xdisk_hash))) return { status: "error", message: "La password attuale non è corretta." };
+      if (!pwForte(nuova)) return { status: "error", message: PW_REGOLA };
+      if (l.xdisk_hash && s.libero && !(await pwOk(String(b.attuale || ""), l.xdisk_hash))) return { status: "error", message: "La password attuale non è corretta." };
       await db("PATCH", "leader?id=eq." + enc(l.id), { xdisk_hash: await hashPw(nuova, uuid().slice(0, 16)), xdisk_impostata_il: new Date().toISOString() }, "return=minimal");
       await db("PATCH", "xdisk_sessioni?token=eq." + enc(s.token), { libero: false }, "return=minimal");
       await evento(l.id, "xdisk_password"); await avvisaCeo("🔒 <b>X-DISK</b> · " + escTg(l.nome_point || l.nome) + ": password impostata.");
@@ -1225,7 +1274,7 @@ async function routeMetaCeo(b: J): Promise<J> {
 }
 
 /* ---------------- ingresso ---------------- */
-const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo", "xdisk_email_lavoro", "xdisk_gruppi", "xdisk_gruppo", "xdisk_gruppo_scrivi", "xdisk_gruppo_mod", "xdisk_crm_collega", "xdisk_sponsor", "xdisk_push"];
+const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "xdisk_recupero_chiedi", "xdisk_recupero_conferma", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo", "xdisk_email_lavoro", "xdisk_gruppi", "xdisk_gruppo", "xdisk_gruppo_scrivi", "xdisk_gruppo_mod", "xdisk_crm_collega", "xdisk_sponsor", "xdisk_push"];
 const META_XD = ["xdisk_meta", "xdisk_meta_conto", "xdisk_meta_avvia", "xdisk_meta_ferma"];
 const META_CEO = ["meta_stato", "meta_collega", "meta_scegli", "meta_scollega", "meta_salva", "meta_crea", "meta_attiva", "meta_pausa", "meta_elimina", "meta_aggiorna"];
 const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "acad_doc_carica", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia", "point_rubrica", "point_rubrica_salva", "point_classroom", "point_sponsor", "point_cerca", "point_assegna", "gruppi_lista", "gruppo_salva", "gruppo_membri", "gruppo_chat", "gruppo_scrivi", "gruppo_msg"];

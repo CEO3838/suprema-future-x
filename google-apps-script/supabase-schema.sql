@@ -254,3 +254,6 @@ create table if not exists public.meta_campagne (
 create index if not exists meta_campagne_point_idx on public.meta_campagne(point_id);
 alter table public.meta_campagne enable row level security;
 alter table public.leader add column if not exists meta_conto text, add column if not exists meta_pagina text, add column if not exists meta_ok_il timestamptz;
+
+-- V58 · Password dimenticata della X-DISK: hash del codice email (valido 15 minuti)
+alter table public.leader add column if not exists xdisk_rec_hash text, add column if not exists xdisk_rec_scade timestamptz;

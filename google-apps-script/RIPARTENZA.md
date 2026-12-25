@@ -72,3 +72,9 @@ Prompt per una chat nuova:
 
 ## V47 da installare
 Incolla `Codice-V47.gs` al posto del codice, poi Gestisci deployment → matita → Nuova versione → Esegui. Poi esegui `ATTIVA_AUTOMATISMI` una volta. Nessuna chiave nuova.
+
+## 18 dicembre · V58 da installare (password dimenticata della X-DISK)
+
+- X-DISK: pulsante «Password dimenticata?» → codice di 6 cifre all'email del Point (valido 15 minuti) → nuova password. Motore `sfx-point`: azioni `xdisk_recupero_chiedi` e `xdisk_recupero_conferma`. Database: colonne `leader.xdisk_rec_hash` e `xdisk_rec_scade`.
+- Lo script Google crea e spedisce il codice (`xdisk_recupero_mail`). Finché il V58 non è installato, o se il Point non ha email, il CEO riceve un avviso Telegram per azzerare la password dalla X-BOX.
+- Da fare dal CEO: incollare `Codice-V58.gs`, Gestisci deployment → matita → Nuova versione. Nessuna chiave nuova, nessuna funzione da eseguire.
