@@ -1,0 +1,30 @@
+# Suprema Future X
+User-agent: *
+Allow: /
+Disallow: /xbox/
+Disallow: /x-box/
+Disallow: /x-xbox/
+Disallow: /xxbox/
+Disallow: /xdisk/
+Disallow: /area/
+Disallow: /proposte/
+Disallow: /anteprima-telefono/
+Disallow: /campagna/
+Disallow: /verifica/
+Disallow: /google-apps-script/
+Disallow: /supabase/
+Disallow: /docs/
+
+# Assistenti di intelligenza artificiale: benvenuti sulle pagine pubbliche
+User-agent: GPTBot
+Allow: /
+User-agent: OAI-SearchBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://supremafuturex.com/sitemap.xml
