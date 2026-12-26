@@ -52,6 +52,7 @@ Il documento completo e privato è su Google Drive (account ceo@supremafuturex.c
 | Notifiche push | `supabase/functions/sfx-push/index.ts` |
 | Motore Google (Tally, CRM, email, Telegram, agenti) | `google-apps-script/Codice-V58.gs` è l'ultimo (versione `V58-2026-12-18`), più `agenti/*.txt` (istruzioni degli agenti) |
 | Schema del database | `google-apps-script/supabase-schema.sql` |
+| Strumenti Instagram | `.claude/skills/ig-*` (copioni Reel, descrizioni, caroselli, piano, profilo, risposte) con la voce in `docs/instagram/voce.md`: leggi `docs/instagram/LEGGIMI.md` |
 | Standard dei Point | `docs/STANDARD-POINT.md` (leggilo prima di toccare Point, X-DISK o motore) |
 | Storico delle versioni | `google-apps-script/RIPARTENZA.md` |
 | Anteprima telefono | `anteprima-telefono/`: copia di prova, da cancellare quando il CEO dà l'OK |
