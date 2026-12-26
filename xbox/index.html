@@ -1907,12 +1907,12 @@ P.gruppipoint={t:'Gruppi',ic:'💬',d:'Chat dei Point con foto e video: crei i g
 /* ---------- 📣 Campagna e sponsorizzazioni: sito + social + pubblicità in un'unica sezione, l'agente controlla e tu approvi una volta ---------- */
 P.campagnasponsor={t:'Campagna e sponsorizzazioni',ic:'📣',d:'Sito, social e pubblicità insieme: l\'agente ti mostra tutto, tu approvi una volta',parent:'home',menu:1,r:function(el){
   el.onclick=null;el.onchange=null;var tab=el.dataset.tab||'tutto';
-  var T=[['tutto','✅ Rivedi e approva tutto'],['sito','🌐 Testi del sito e numeri'],['social','📱 Post e calendario'],['meta','🚀 Sponsorizzazioni Meta'],['sponsor','💶 Guida pubblicità a mano'],['puntisp','📣 Sponsorizzata per i Point']];
+  var T=[['tutto','✅ Rivedi e approva tutto'],['sito','🌐 Testi del sito e numeri'],['social','📱 Post e 📦 Pubblica sulla Pagina'],['meta','🚀 Sponsorizzazioni Meta'],['sponsor','💶 Guida pubblicità a mano'],['puntisp','📣 Sponsorizzata per i Point']];
   el.innerHTML='<h2 class="pt">📣 Campagna e sponsorizzazioni</h2><p class="ps">Tutto in un posto solo: la campagna sul sito (landing, tutti i Point, /campagna), i post sui social con il loro calendario e la pubblicità a pagamento. Nella prima scheda l\'agente controlla ogni cosa e ti mostra cosa uscirà e quando: tu guardi e approvi con un solo pulsante.</p><div class="tabs2" id="csT">'+T.map(function(x){return '<button type="button" data-tab="'+x[0]+'"'+(x[0]===tab?' class="on"':'')+'>'+x[1]+'</button>'}).join('')+'</div><div id="csx"><p class="empty">Caricamento…</p></div>';
   $('csT').onclick=function(e){var b=e.target.closest('button');if(!b)return;el.dataset.tab=b.dataset.tab;P.campagnasponsor.r(el)};
   var box=$('csx');
   if(tab==='sito'){P.campagna.r(box);return}
-  if(tab==='social'){box.dataset.tab=box.dataset.tab||'auto';P.social.r(box);return}
+  if(tab==='social'){box.dataset.tab=box.dataset.tab||'pagina';P.social.r(box);return}
   if(tab==='puntisp'){box.innerHTML='<p class="empty">Caricamento…</p>';
     var RS={corsista:'Corsisti',aspirante:'Aspiranti leader',leader:'Leader'},K={},AV=[],MED=[];
     var Ms=function(t,k){msgEl('spM',t,k)};
