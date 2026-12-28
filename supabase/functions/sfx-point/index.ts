@@ -1264,6 +1264,39 @@ async function routeMetaCeo(b: J): Promise<J> {
       else await aggCampagna(c.id, { stato: "eliminata" });
       return { status: "success", ...(await elenco()) };
     }
+    case "meta_cruscotto": {
+      const N = 7, giorno = (t: string | number | Date) => new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+      const giorni: string[] = []; for (let i = N - 1; i >= 0; i--) giorni.push(giorno(Date.now() - i * 86400000));
+      const da = new Date(Date.now() - (N + 1) * 86400000).toISOString();
+      const [L, PL, CR, PG, D] = await Promise.all([
+        db("GET", "leads?select=creato_il&creato_il=gte." + da + "&limit=5000"),
+        db("GET", "point_lead?select=creato_il&creato_il=gte." + da + "&limit=5000").catch(() => []),
+        db("GET", "corsisti?select=creato_il&creato_il=gte." + da + "&limit=5000"),
+        db("GET", "pagamenti_sumup?select=data,creato_il,importo,stato&creato_il=gte." + da + "&limit=5000"),
+        db("GET", "impostazioni?select=valore&chiave=eq.sponsor_diario"),
+      ]);
+      const conta = (R: J[], k = "creato_il") => giorni.map((g) => R.filter((r: J) => r[k] && giorno(r[k]) === g).length);
+      const okPag = (r: J) => !/fail|cancel|annull|rifiut|pending|attesa/i.test(String(r.stato || ""));
+      const diario: J = (D[0] && D[0].valore) || {};
+      return { status: "success", giorni, richieste: conta([...L, ...PL]), corsisti: conta(CR),
+        incassi: giorni.map((g) => PG.filter((r: J) => okPag(r) && giorno(r.data || r.creato_il) === g).reduce((a: number, r: J) => a + (Number(r.importo) || 0), 0)),
+        spesa: giorni.map((g) => diario[g] && diario[g].spesa != null ? Number(diario[g].spesa) : null),
+        cpm: giorni.map((g) => diario[g] && diario[g].cpm != null ? Number(diario[g].cpm) : null),
+        oggi: giorno(Date.now()) };
+    }
+    case "meta_spesa": {
+      const g = String(b.giorno || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(g)) return { status: "error", message: "Giorno non valido." };
+      const num = (v: unknown) => { const n = Number(String(v ?? "").replace(",", ".")); return String(v ?? "").trim() === "" ? null : (isFinite(n) && n >= 0 && n < 100000 ? Math.round(n * 100) / 100 : NaN); };
+      const spesa = num(b.spesa), cpm = num(b.cpm);
+      if (Number.isNaN(spesa) || Number.isNaN(cpm)) return { status: "error", message: "Scrivi solo numeri, per esempio 3 oppure 2,80." };
+      const D = await db("GET", "impostazioni?select=valore&chiave=eq.sponsor_diario");
+      const diario: J = (D[0] && D[0].valore) || {};
+      if (spesa === null && cpm === null) delete diario[g]; else diario[g] = { spesa, cpm };
+      const tieni = Object.keys(diario).sort().slice(-120), nuovo: J = {}; tieni.forEach((k) => nuovo[k] = diario[k]);
+      await db("POST", "impostazioni?on_conflict=chiave", [{ chiave: "sponsor_diario", valore: nuovo }], "resolution=merge-duplicates,return=minimal");
+      return { status: "success" };
+    }
     case "meta_aggiorna": {
       const C: J[] = await db("GET", "meta_campagne?select=" + COL_MC + "&stato=in.(in_pausa,attiva,rifiutata)" + (b.id ? "&id=eq." + (Number(b.id) || 0) : "") + "&limit=40");
       for (const c of C) await aggiornaDaMeta(c);
@@ -1276,7 +1309,7 @@ async function routeMetaCeo(b: J): Promise<J> {
 /* ---------------- ingresso ---------------- */
 const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "xdisk_recupero_chiedi", "xdisk_recupero_conferma", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo", "xdisk_email_lavoro", "xdisk_gruppi", "xdisk_gruppo", "xdisk_gruppo_scrivi", "xdisk_gruppo_mod", "xdisk_crm_collega", "xdisk_sponsor", "xdisk_push"];
 const META_XD = ["xdisk_meta", "xdisk_meta_conto", "xdisk_meta_avvia", "xdisk_meta_ferma"];
-const META_CEO = ["meta_stato", "meta_collega", "meta_scegli", "meta_scollega", "meta_salva", "meta_crea", "meta_attiva", "meta_pausa", "meta_elimina", "meta_aggiorna"];
+const META_CEO = ["meta_stato", "meta_collega", "meta_scegli", "meta_scollega", "meta_salva", "meta_crea", "meta_attiva", "meta_pausa", "meta_elimina", "meta_aggiorna", "meta_cruscotto", "meta_spesa"];
 const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "acad_doc_carica", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia", "point_rubrica", "point_rubrica_salva", "point_classroom", "point_sponsor", "point_cerca", "point_assegna", "gruppi_lista", "gruppo_salva", "gruppo_membri", "gruppo_chat", "gruppo_scrivi", "gruppo_msg"];
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";
