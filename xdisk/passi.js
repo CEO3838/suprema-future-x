@@ -28,6 +28,8 @@ window.SFX_PASSI=[
  {k:'condividi',g:'📇 Contatti e agenda',tipo:'fai',t:'Condividi il link della tua pagina',url:'#materiali',ruoli:['corsista','aspirante','leader'],testo:'Apri «🔗 Materiali», copia il link della tua pagina o scarica il QR e condividilo con le persone che conosci. Usa sempre quei link: così i contatti arrivano nel tuo CRM.'},
  {k:'contatti5',g:'📇 Contatti e agenda',tipo:'fai',t:'I tuoi primi 5 contatti',url:'#contatti',ruoli:['corsista','aspirante','leader'],testo:'Obiettivo: 5 persone nel CRM, contattate con rispetto e registrate nel diario. Puoi farti aiutare da Alison per i messaggi.'},
 
+ {k:'video',g:'🎬 La tua pagina personale',tipo:'fai',t:'Il tuo video e la tua pagina personale',url:'#pagina',ruoli:['corsista','aspirante','leader'],testo:'La base della tua pagina (Academy, promo, Alison) è uguale per tutti i Point e la cura la Presidenza. Quello che la rende tua sono la tua foto, la tua città, la tua storia e il tuo video di presentazione.\n\nQui sotto vedi cosa manca alla tua pagina e le 6 scene per girare il video con il telefono. Apertura e chiusura con la sigla Suprema le aggiunge la Presidenza: tu giri solo le scene centrali.'},
+
  {k:'pagina',g:'📝 La tua pagina Point',tipo:'fai',t:'Compila i dati della tua pagina e inviali alla Presidenza',url:'#pagina',ruoli:['aspirante','leader'],testo:'1. Apri «📝 La mia pagina».\n2. Compila presentazione, storia, foto, contatti e social.\n3. Guarda l\'anteprima e premi «Invia i dati definitivi».\n\nLa Presidenza controlla la pagina e la mette online.'},
 
  {k:'ent_crm',g:'🧰 Strumenti Enterprise',tipo:'link',t:'CRM personale (Google Fogli)',url:'https://docs.google.com/spreadsheets/d/1QIinFIOLnS6se76iwTiutyFVzIxr0jpKo089-NzFYr0/copy',ruoli:[],testo:'Contatti, appuntamenti, trattative, clienti e-commerce e riepilogo automatico. Premi «Apri» e poi «Crea una copia»: la copia è tua, nel tuo Google Drive.'},
@@ -43,5 +45,5 @@ window.SFX_PASSI=[
 ];
 window.SFX_PASSI_OBBL=['email','crm_copia','classroom'];
 /* voci date a tutti i Point, anche a quelli con un elenco scelto a mano */
-window.SFX_PASSI_SEMPRE=['app','fb_pagina','ig_pro','sponsor'];
+window.SFX_PASSI_SEMPRE=['app','video','fb_pagina','ig_pro','sponsor'];
 window.SFX_PASSI_DI=function(ruolo,scelti){return window.SFX_PASSI.filter(function(p){return Array.isArray(scelti)?(scelti.indexOf(p.k)>-1||window.SFX_PASSI_OBBL.indexOf(p.k)>-1||window.SFX_PASSI_SEMPRE.indexOf(p.k)>-1):p.ruoli.indexOf(ruolo||'corsista')>-1})};
