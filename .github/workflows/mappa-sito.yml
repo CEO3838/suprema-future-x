@@ -1,0 +1,22 @@
+# Ogni notte aggiorna sitemap.xml con i Point attivi, così Google li trova da solo.
+name: Mappa del sito (Point attivi)
+on:
+  schedule:
+    - cron: "17 2 * * *"   # ogni notte verso le 3 (ora italiana)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  mappa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - run: python3 scripts/mappa-sito.py
+      - name: Pubblica se cambiata
+        run: |
+          if git diff --quiet sitemap.xml; then echo "Nessun cambiamento"; exit 0; fi
+          git config user.name "Suprema Mappa"; git config user.email "segreteria@supremafuturex.com"
+          git add sitemap.xml && git commit -m "Mappa del sito: Point attivi aggiornati"
+          git push origin HEAD:main
+          git push origin HEAD:aggiorna-foto-video || echo "aggiorna-foto-video non aggiornato"

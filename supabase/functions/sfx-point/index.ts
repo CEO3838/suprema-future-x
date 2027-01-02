@@ -318,6 +318,10 @@ async function routeXdisk(b: J): Promise<J> {
       return { status: "success", token: t, libero: false };
     }
     case "point_alison": return alison(b, "pagina");
+    case "point_mappa": { /* solo gli id dei Point attivi, per la mappa del sito (indirizzi già pubblici) */
+      const r = await db("GET", "leader?select=id,aggiornato_il&stato=eq.attiva&order=id");
+      return { status: "success", point: (r || []).map((x: J) => ({ id: x.id, agg: x.aggiornato_il || null })) };
+    }
     case "point_info": {
       const l = await leader(b.id); if (!l || l.stato !== "attiva") return { status: "error" };
       if (!b.anteprima) await evento(l.id, "visita");
@@ -1307,7 +1311,7 @@ async function routeMetaCeo(b: J): Promise<J> {
 }
 
 /* ---------------- ingresso ---------------- */
-const PUBBLICHE = ["xdisk_stato", "xdisk_entra", "xdisk_recupero_chiedi", "xdisk_recupero_conferma", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo", "xdisk_email_lavoro", "xdisk_gruppi", "xdisk_gruppo", "xdisk_gruppo_scrivi", "xdisk_gruppo_mod", "xdisk_crm_collega", "xdisk_sponsor", "xdisk_push"];
+const PUBBLICHE = ["xdisk_stato", "point_mappa", "xdisk_entra", "xdisk_recupero_chiedi", "xdisk_recupero_conferma", "point_alison", "point_info", "xdisk_dati", "xdisk_lead", "xdisk_password", "xdisk_proposta", "xdisk_chiave", "xdisk_alison", "xdisk_esci", "xdisk_apri", "xdisk_fatto", "xdisk_msg", "xdisk_lead_nuovo", "xdisk_lead_attivita", "xdisk_scheda", "xdisk_foto", "xdisk_risposta", "xdisk_agenda", "xdisk_passo", "xdisk_email_lavoro", "xdisk_gruppi", "xdisk_gruppo", "xdisk_gruppo_scrivi", "xdisk_gruppo_mod", "xdisk_crm_collega", "xdisk_sponsor", "xdisk_push"];
 const META_XD = ["xdisk_meta", "xdisk_meta_conto", "xdisk_meta_avvia", "xdisk_meta_ferma"];
 const META_CEO = ["meta_stato", "meta_collega", "meta_scegli", "meta_scollega", "meta_salva", "meta_crea", "meta_attiva", "meta_pausa", "meta_elimina", "meta_aggiorna", "meta_cruscotto", "meta_spesa"];
 const CEO = ["point_panoramica", "point_dettaglio", "point_istruzioni", "point_reset_password", "point_lead_ceo", "point_modifica_esito", "acad_dati", "acad_point", "acad_classe", "acad_elemento", "acad_pacchetti", "acad_msg", "acad_thread", "acad_doc_carica", "point_crea", "point_scheda_applica", "point_scheda_rimanda", "acad_kit_invia", "point_rubrica", "point_rubrica_salva", "point_classroom", "point_sponsor", "point_cerca", "point_assegna", "gruppi_lista", "gruppo_salva", "gruppo_membri", "gruppo_chat", "gruppo_scrivi", "gruppo_msg"];
