@@ -247,7 +247,7 @@ Promise.all([pLeader,pLanding]).then(function(a){var r=a[0];
  $('brand').href='/'+utm;$('menuSito').href='/'+utm;
  document.title=nomeP+' di '+l.nome+' · Suprema Future X';
  document.querySelector('meta[name=description]').content=(nomeP+' di '+l.nome+(l.citta?' a '+l.citta:'')+': una sede di Suprema Future X. '+(l.bio||'')).slice(0,155);
- document.querySelector('link[rel=canonical]').href=url;
+ document.querySelector('link[rel=canonical]').href='https://supremafuturex.com/point/?id='+encodeURIComponent(l.id); /* per Google: /point/nome risponde 404 */
  var wa=String(l.whatsapp||'').replace(/[^0-9]/g,'');
  var vOk=okm(l.video_url);
  var sez=[];function S(id,tit,html){sez.push([id,tit]);return '<section class="cm-card'+(/^(inizio|presidenza|luxury|academy)$/.test(id)?' cm-glow':'')+'" id="'+id+'">'+html+'</section>'}
